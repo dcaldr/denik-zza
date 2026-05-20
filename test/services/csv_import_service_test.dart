@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:denik_zza/input/csv_review_models.dart';
 import 'package:denik_zza/input/input_parser.dart';
 import 'package:denik_zza/services/csv_import_service.dart';
@@ -52,6 +54,22 @@ void main() {
         (CsvReviewMessage message) =>
             message.message == CsvReviewMessageCatalog.missingFirstNameValue,
       ), isTrue);
+    });
+
+    test('loadCsv preserves warn status for missing rodne cislo', () async {
+      final tempDir = await Directory.systemTemp.createTemp('csv_warn_');
+      try {
+        final csvFile = File('${tempDir.path}/warn.csv');
+        await csvFile.writeAsString(
+          'jméno,příjmení,rodné číslo\nJan,Novák,\n',
+        );
+
+        final CsvImportSession session = await service.loadCsv(csvFile.path);
+        expect(session.review.rows, hasLength(1));
+        expect(session.review.rows.first.status, CsvRowReviewStatus.warn);
+      } finally {
+        await tempDir.delete(recursive: true);
+      }
     });
   });
 }

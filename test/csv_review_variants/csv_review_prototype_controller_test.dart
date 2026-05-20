@@ -32,6 +32,24 @@ void main() {
       expect(controller.duplicateRowCount, equals(1));
     });
 
+    test('validRowCount and selectAllValid include ok/info/warn only',
+        () async {
+      final _MixedStatusCsvReviewService mixedService =
+          _MixedStatusCsvReviewService();
+      final CsvReviewPrototypeController mixedController =
+          CsvReviewPrototypeController.fromPath(
+        path: 'mixed.csv',
+        service: mixedService,
+      );
+
+      await mixedController.load();
+
+      expect(mixedController.validRowCount, equals(3));
+
+      mixedController.selectAllValid();
+      expect(mixedController.selectedRows, equals(<int>{1, 2, 3}));
+    });
+
     test('decision helpers mutate state consistently', () async {
       await controller.load();
 
@@ -285,6 +303,83 @@ class _FakeCsvReviewService implements CsvImportService {
         ),
       ],
     };
+  }
+}
+
+class _MixedStatusCsvReviewService implements CsvImportService {
+  _MixedStatusCsvReviewService()
+      : _rows = <CsvReviewRow>[
+          CsvReviewRowBuilder.build(
+            index: 1,
+            firstName: 'Alena',
+            lastName: 'Nováková',
+            status: CsvRowReviewStatus.ok,
+          ),
+          CsvReviewRowBuilder.build(
+            index: 2,
+            firstName: 'Jana',
+            lastName: 'Svobodová',
+            status: CsvRowReviewStatus.info,
+          ),
+          CsvReviewRowBuilder.buildWithWarning(
+            index: 3,
+            firstName: 'Eva',
+            lastName: 'Dvořáková',
+            warningMessage: 'Zkontrolujte telefonní číslo.',
+          ),
+          CsvReviewRowBuilder.buildWithError(
+            index: 4,
+            firstName: 'Tomáš',
+            lastName: 'Král',
+            errorMessage: 'Jméno nesmí být prázdné.',
+          ),
+        ];
+
+  final List<CsvReviewRow> _rows;
+
+  @override
+  Future<CsvImportSession> loadCsv(String path) async {
+    final CsvImportReview review = CsvImportReview(
+      unparsedColumns: const <String>[],
+      rows: _rows,
+    );
+    return CsvImportSession(
+      review: review,
+      personResult: PersonResult(<Answer>[]),
+    );
+  }
+
+  @override
+  Future<CsvImportSession> loadCsvFromPayload(CsvImportPayload payload) {
+    if (payload.hasPath) {
+      return loadCsv(payload.path!);
+    }
+    throw UnsupportedError('In-memory payloads not supported in this test.');
+  }
+
+  @override
+  Future<CsvReviewRow> reparseRow(Map<String, String?> updatedFields) async {
+    return _rows.first;
+  }
+
+  @override
+  Future<CsvFinalizeResult> finalizeImport({
+    required CsvImportSession session,
+    required Map<int, CsvRowDecision> decisions,
+  }) async {
+    return CsvFinalizeResult(
+      approvedCount: 0,
+      rejectedCount: 0,
+      savedRowIndices: const <int>[],
+      failures: const <CsvFinalizeFailure>[],
+    );
+  }
+
+  @override
+  Future<Map<int, List<CsvDuplicateCandidate>>> findPotentialDuplicates({
+    required CsvImportSession session,
+  }) async {
+    return const <int, List<CsvDuplicateCandidate>>{};
   }
 }
 

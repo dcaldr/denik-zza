@@ -475,12 +475,17 @@ class FileManager {
   /// Uploads a zpusobilost (qualification document) file to the event directory.
   /// Returns the filename on success. Throws FileOperationException on any failure.
   Future<String> putZpusobilost(File pickedFile) async {
+    if (_mode == FileManagerMode.inMemory) {
+      final originalName = pickedFile.uri.pathSegments.last;
+      final sanitizedName = originalName.isEmpty
+          ? 'zpusobilost'
+          : originalName.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
+      logger.d('Zpusobilost upload skipped (memory mode): $sanitizedName');
+      return 'memory://zpusobilosti/$sanitizedName';
+    }
     if (eventDir == null) {
-      if (_mode != FileManagerMode.inMemory) {
-        logger.e('Event directory is null');
-        throw FileOperationException('Event directory is null; cannot upload zpusobilost file');
-      }
-      throw FileOperationException('Event directory not set');
+      logger.e('Event directory is null');
+      throw FileOperationException('Event directory is null; cannot upload zpusobilost file');
     }
 
     // Validate file size and name to avoid surprising large uploads or bad names.

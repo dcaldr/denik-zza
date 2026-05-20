@@ -188,6 +188,16 @@ void main() {
         await eventsRoot.delete(recursive: true);
       }
     });
+
+    test('backupDB throws when eventDir is null', () async {
+      final fm = FileManager(isTesting: false);
+      fm.eventDir = null;
+
+      expect(
+        () async => await fm.backupDB(),
+        throwsA(isA<FileOperationException>()),
+      );
+    });
   });
 
   group('FileManager event creation integration', () {
