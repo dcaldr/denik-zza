@@ -78,7 +78,30 @@ The Jurský Park E2E test is our "Holy Canary" test. It must survive and continu
 
 ---
 
-## 4. Phase-by-Phase Release Stabilization Checklist
+## 4. Setup & Teardown Lifecycle (State Isolation & Resource Protection)
+
+To avoid database locking, connection timeouts, and state leaks between individual test runs, we enforce strict setup and teardown protocols managed by our global test configuration and helper utilities.
+
+### A. Global Lifecycle Configuration
+All integration tests run within the wrapper framework defined in [flutter_test_config.dart](./flutter_test_config.dart):
+* **Single Run ID Grouping:** A unique timestamp-based `runId` is generated once at the start of a test run. This groups all temporary file writes under a single directory.
+* **Global Cleanup:** The global `tearDown` ensures that the database connection is cleanly disposed of and temporary PDF output artifacts are deleted.
+* **State Resets:** Hardware keyboard states are cleared automatically between tests to prevent stuck key events.
+
+### B. Double-Disposal Prevention (`TeardownRegistry`)
+Because both the global `tearDown` loop and individual test files may need to trigger database reset or resource cleanup, we use the singleton `TeardownRegistry` to manage ownership:
+* **Disposal Guard:** Resources like the database connection or file artifacts are claimed using `TeardownRegistry.instance.claimOwnership('resource_name', TeardownScope.testLevel)`.
+* **Lock & Timeout Protection:** If a resource has already been claimed for disposal, subsequent disposal calls return false immediately. This prevents duplicate closures which cause `ConnectionClosedException` or test runner hangs.
+
+### C. Test-Level Isolation & Same-As-Main Configuration (`TestHarness`)
+Every integration test runner file must configure its setup using our centralized test harness, which is built to mimic the main run settings:
+1. **Initialize Binding & Locale:** Always call `await TestHarness.setUp()` inside the main `setUp` block to configure localization formats and binding instances.
+2. **Same-As-Main UI Config:** When launching the app, tests call `await TestHarness.pumpApp(tester)`. This boots `const MyApp()` from `lib/main.dart` directly. By pumping the production root widget, tests automatically inherit identical themes, routing observer observers, locale delegations, and the responsive layout switcher builder (`ZzaAppConfig.responsiveBuilder`) from the real app.
+3. **Mock overrides:** While using the main app's configuration, the harness overlays integration-specific environment properties (like `ModeCoordinator.setIntegrationTestMode()`) to safely isolate the filesystem and prevent touching production databases.
+
+---
+
+## 5. Phase-by-Phase Release Stabilization Checklist
 
 - **Phase A: Infrastructure Setup**
   * Create the scenarios directory: `integration_test/infrastructure/scenarios/`.
