@@ -74,4 +74,4 @@ To prevent committing changes where you modified a database table but forgot to 
    chmod +x .git/hooks/pre-commit
    ```
 
-*(Note: If you ever need to bypass the hook for a specific commit, run `git commit -m "your message" --no-verify`.)*
+*(Note: If you ever need to bypass the hook for a specific commit, run `git commit -m "your message" --no-verify`.) -- try to avoid this * 
