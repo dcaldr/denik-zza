@@ -237,9 +237,42 @@ class $ZzaActionsTable extends ZzaActions
   late final GeneratedColumn<String> homeDirectory = GeneratedColumn<String>(
       'home_directory', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _syncConnectionNameMeta =
+      const VerificationMeta('syncConnectionName');
   @override
-  List<GeneratedColumn> get $columns =>
-      [id, actionTitle, actionDescription, dateFrom, dateTo, homeDirectory];
+  late final GeneratedColumn<String> syncConnectionName =
+      GeneratedColumn<String>('sync_connection_name', aliasedName, true,
+          type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _enableBirthdayRemindersMeta =
+      const VerificationMeta('enableBirthdayReminders');
+  @override
+  late final GeneratedColumn<bool> enableBirthdayReminders =
+      GeneratedColumn<bool>('enable_birthday_reminders', aliasedName, false,
+          type: DriftSqlType.bool,
+          requiredDuringInsert: false,
+          defaultConstraints: GeneratedColumn.constraintIsAlways(
+              'CHECK ("enable_birthday_reminders" IN (0, 1))'),
+          defaultValue: const Constant(true));
+  static const VerificationMeta _recordPrintModeMeta =
+      const VerificationMeta('recordPrintMode');
+  @override
+  late final GeneratedColumn<int> recordPrintMode = GeneratedColumn<int>(
+      'record_print_mode', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(1));
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        actionTitle,
+        actionDescription,
+        dateFrom,
+        dateTo,
+        homeDirectory,
+        syncConnectionName,
+        enableBirthdayReminders,
+        recordPrintMode
+      ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -285,6 +318,25 @@ class $ZzaActionsTable extends ZzaActions
           homeDirectory.isAcceptableOrUnknown(
               data['home_directory']!, _homeDirectoryMeta));
     }
+    if (data.containsKey('sync_connection_name')) {
+      context.handle(
+          _syncConnectionNameMeta,
+          syncConnectionName.isAcceptableOrUnknown(
+              data['sync_connection_name']!, _syncConnectionNameMeta));
+    }
+    if (data.containsKey('enable_birthday_reminders')) {
+      context.handle(
+          _enableBirthdayRemindersMeta,
+          enableBirthdayReminders.isAcceptableOrUnknown(
+              data['enable_birthday_reminders']!,
+              _enableBirthdayRemindersMeta));
+    }
+    if (data.containsKey('record_print_mode')) {
+      context.handle(
+          _recordPrintModeMeta,
+          recordPrintMode.isAcceptableOrUnknown(
+              data['record_print_mode']!, _recordPrintModeMeta));
+    }
     return context;
   }
 
@@ -306,6 +358,13 @@ class $ZzaActionsTable extends ZzaActions
           .read(DriftSqlType.dateTime, data['${effectivePrefix}date_to'])!,
       homeDirectory: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}home_directory']),
+      syncConnectionName: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}sync_connection_name']),
+      enableBirthdayReminders: attachedDatabase.typeMapping.read(
+          DriftSqlType.bool,
+          data['${effectivePrefix}enable_birthday_reminders'])!,
+      recordPrintMode: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}record_print_mode'])!,
     );
   }
 
@@ -322,13 +381,19 @@ class ZzaAction extends DataClass implements Insertable<ZzaAction> {
   final DateTime dateFrom;
   final DateTime dateTo;
   final String? homeDirectory;
+  final String? syncConnectionName;
+  final bool enableBirthdayReminders;
+  final int recordPrintMode;
   const ZzaAction(
       {required this.id,
       required this.actionTitle,
       this.actionDescription,
       required this.dateFrom,
       required this.dateTo,
-      this.homeDirectory});
+      this.homeDirectory,
+      this.syncConnectionName,
+      required this.enableBirthdayReminders,
+      required this.recordPrintMode});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -342,6 +407,11 @@ class ZzaAction extends DataClass implements Insertable<ZzaAction> {
     if (!nullToAbsent || homeDirectory != null) {
       map['home_directory'] = Variable<String>(homeDirectory);
     }
+    if (!nullToAbsent || syncConnectionName != null) {
+      map['sync_connection_name'] = Variable<String>(syncConnectionName);
+    }
+    map['enable_birthday_reminders'] = Variable<bool>(enableBirthdayReminders);
+    map['record_print_mode'] = Variable<int>(recordPrintMode);
     return map;
   }
 
@@ -357,6 +427,11 @@ class ZzaAction extends DataClass implements Insertable<ZzaAction> {
       homeDirectory: homeDirectory == null && nullToAbsent
           ? const Value.absent()
           : Value(homeDirectory),
+      syncConnectionName: syncConnectionName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(syncConnectionName),
+      enableBirthdayReminders: Value(enableBirthdayReminders),
+      recordPrintMode: Value(recordPrintMode),
     );
   }
 
@@ -371,6 +446,11 @@ class ZzaAction extends DataClass implements Insertable<ZzaAction> {
       dateFrom: serializer.fromJson<DateTime>(json['dateFrom']),
       dateTo: serializer.fromJson<DateTime>(json['dateTo']),
       homeDirectory: serializer.fromJson<String?>(json['homeDirectory']),
+      syncConnectionName:
+          serializer.fromJson<String?>(json['syncConnectionName']),
+      enableBirthdayReminders:
+          serializer.fromJson<bool>(json['enableBirthdayReminders']),
+      recordPrintMode: serializer.fromJson<int>(json['recordPrintMode']),
     );
   }
   @override
@@ -383,6 +463,10 @@ class ZzaAction extends DataClass implements Insertable<ZzaAction> {
       'dateFrom': serializer.toJson<DateTime>(dateFrom),
       'dateTo': serializer.toJson<DateTime>(dateTo),
       'homeDirectory': serializer.toJson<String?>(homeDirectory),
+      'syncConnectionName': serializer.toJson<String?>(syncConnectionName),
+      'enableBirthdayReminders':
+          serializer.toJson<bool>(enableBirthdayReminders),
+      'recordPrintMode': serializer.toJson<int>(recordPrintMode),
     };
   }
 
@@ -392,7 +476,10 @@ class ZzaAction extends DataClass implements Insertable<ZzaAction> {
           Value<String?> actionDescription = const Value.absent(),
           DateTime? dateFrom,
           DateTime? dateTo,
-          Value<String?> homeDirectory = const Value.absent()}) =>
+          Value<String?> homeDirectory = const Value.absent(),
+          Value<String?> syncConnectionName = const Value.absent(),
+          bool? enableBirthdayReminders,
+          int? recordPrintMode}) =>
       ZzaAction(
         id: id ?? this.id,
         actionTitle: actionTitle ?? this.actionTitle,
@@ -403,6 +490,12 @@ class ZzaAction extends DataClass implements Insertable<ZzaAction> {
         dateTo: dateTo ?? this.dateTo,
         homeDirectory:
             homeDirectory.present ? homeDirectory.value : this.homeDirectory,
+        syncConnectionName: syncConnectionName.present
+            ? syncConnectionName.value
+            : this.syncConnectionName,
+        enableBirthdayReminders:
+            enableBirthdayReminders ?? this.enableBirthdayReminders,
+        recordPrintMode: recordPrintMode ?? this.recordPrintMode,
       );
   ZzaAction copyWithCompanion(ZzaActionsCompanion data) {
     return ZzaAction(
@@ -417,6 +510,15 @@ class ZzaAction extends DataClass implements Insertable<ZzaAction> {
       homeDirectory: data.homeDirectory.present
           ? data.homeDirectory.value
           : this.homeDirectory,
+      syncConnectionName: data.syncConnectionName.present
+          ? data.syncConnectionName.value
+          : this.syncConnectionName,
+      enableBirthdayReminders: data.enableBirthdayReminders.present
+          ? data.enableBirthdayReminders.value
+          : this.enableBirthdayReminders,
+      recordPrintMode: data.recordPrintMode.present
+          ? data.recordPrintMode.value
+          : this.recordPrintMode,
     );
   }
 
@@ -428,14 +530,25 @@ class ZzaAction extends DataClass implements Insertable<ZzaAction> {
           ..write('actionDescription: $actionDescription, ')
           ..write('dateFrom: $dateFrom, ')
           ..write('dateTo: $dateTo, ')
-          ..write('homeDirectory: $homeDirectory')
+          ..write('homeDirectory: $homeDirectory, ')
+          ..write('syncConnectionName: $syncConnectionName, ')
+          ..write('enableBirthdayReminders: $enableBirthdayReminders, ')
+          ..write('recordPrintMode: $recordPrintMode')
           ..write(')'))
         .toString();
   }
 
   @override
   int get hashCode => Object.hash(
-      id, actionTitle, actionDescription, dateFrom, dateTo, homeDirectory);
+      id,
+      actionTitle,
+      actionDescription,
+      dateFrom,
+      dateTo,
+      homeDirectory,
+      syncConnectionName,
+      enableBirthdayReminders,
+      recordPrintMode);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -445,7 +558,10 @@ class ZzaAction extends DataClass implements Insertable<ZzaAction> {
           other.actionDescription == this.actionDescription &&
           other.dateFrom == this.dateFrom &&
           other.dateTo == this.dateTo &&
-          other.homeDirectory == this.homeDirectory);
+          other.homeDirectory == this.homeDirectory &&
+          other.syncConnectionName == this.syncConnectionName &&
+          other.enableBirthdayReminders == this.enableBirthdayReminders &&
+          other.recordPrintMode == this.recordPrintMode);
 }
 
 class ZzaActionsCompanion extends UpdateCompanion<ZzaAction> {
@@ -455,6 +571,9 @@ class ZzaActionsCompanion extends UpdateCompanion<ZzaAction> {
   final Value<DateTime> dateFrom;
   final Value<DateTime> dateTo;
   final Value<String?> homeDirectory;
+  final Value<String?> syncConnectionName;
+  final Value<bool> enableBirthdayReminders;
+  final Value<int> recordPrintMode;
   const ZzaActionsCompanion({
     this.id = const Value.absent(),
     this.actionTitle = const Value.absent(),
@@ -462,6 +581,9 @@ class ZzaActionsCompanion extends UpdateCompanion<ZzaAction> {
     this.dateFrom = const Value.absent(),
     this.dateTo = const Value.absent(),
     this.homeDirectory = const Value.absent(),
+    this.syncConnectionName = const Value.absent(),
+    this.enableBirthdayReminders = const Value.absent(),
+    this.recordPrintMode = const Value.absent(),
   });
   ZzaActionsCompanion.insert({
     this.id = const Value.absent(),
@@ -470,6 +592,9 @@ class ZzaActionsCompanion extends UpdateCompanion<ZzaAction> {
     required DateTime dateFrom,
     required DateTime dateTo,
     this.homeDirectory = const Value.absent(),
+    this.syncConnectionName = const Value.absent(),
+    this.enableBirthdayReminders = const Value.absent(),
+    this.recordPrintMode = const Value.absent(),
   })  : actionTitle = Value(actionTitle),
         dateFrom = Value(dateFrom),
         dateTo = Value(dateTo);
@@ -480,6 +605,9 @@ class ZzaActionsCompanion extends UpdateCompanion<ZzaAction> {
     Expression<DateTime>? dateFrom,
     Expression<DateTime>? dateTo,
     Expression<String>? homeDirectory,
+    Expression<String>? syncConnectionName,
+    Expression<bool>? enableBirthdayReminders,
+    Expression<int>? recordPrintMode,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -488,6 +616,11 @@ class ZzaActionsCompanion extends UpdateCompanion<ZzaAction> {
       if (dateFrom != null) 'date_from': dateFrom,
       if (dateTo != null) 'date_to': dateTo,
       if (homeDirectory != null) 'home_directory': homeDirectory,
+      if (syncConnectionName != null)
+        'sync_connection_name': syncConnectionName,
+      if (enableBirthdayReminders != null)
+        'enable_birthday_reminders': enableBirthdayReminders,
+      if (recordPrintMode != null) 'record_print_mode': recordPrintMode,
     });
   }
 
@@ -497,7 +630,10 @@ class ZzaActionsCompanion extends UpdateCompanion<ZzaAction> {
       Value<String?>? actionDescription,
       Value<DateTime>? dateFrom,
       Value<DateTime>? dateTo,
-      Value<String?>? homeDirectory}) {
+      Value<String?>? homeDirectory,
+      Value<String?>? syncConnectionName,
+      Value<bool>? enableBirthdayReminders,
+      Value<int>? recordPrintMode}) {
     return ZzaActionsCompanion(
       id: id ?? this.id,
       actionTitle: actionTitle ?? this.actionTitle,
@@ -505,6 +641,10 @@ class ZzaActionsCompanion extends UpdateCompanion<ZzaAction> {
       dateFrom: dateFrom ?? this.dateFrom,
       dateTo: dateTo ?? this.dateTo,
       homeDirectory: homeDirectory ?? this.homeDirectory,
+      syncConnectionName: syncConnectionName ?? this.syncConnectionName,
+      enableBirthdayReminders:
+          enableBirthdayReminders ?? this.enableBirthdayReminders,
+      recordPrintMode: recordPrintMode ?? this.recordPrintMode,
     );
   }
 
@@ -529,6 +669,16 @@ class ZzaActionsCompanion extends UpdateCompanion<ZzaAction> {
     if (homeDirectory.present) {
       map['home_directory'] = Variable<String>(homeDirectory.value);
     }
+    if (syncConnectionName.present) {
+      map['sync_connection_name'] = Variable<String>(syncConnectionName.value);
+    }
+    if (enableBirthdayReminders.present) {
+      map['enable_birthday_reminders'] =
+          Variable<bool>(enableBirthdayReminders.value);
+    }
+    if (recordPrintMode.present) {
+      map['record_print_mode'] = Variable<int>(recordPrintMode.value);
+    }
     return map;
   }
 
@@ -540,7 +690,10 @@ class ZzaActionsCompanion extends UpdateCompanion<ZzaAction> {
           ..write('actionDescription: $actionDescription, ')
           ..write('dateFrom: $dateFrom, ')
           ..write('dateTo: $dateTo, ')
-          ..write('homeDirectory: $homeDirectory')
+          ..write('homeDirectory: $homeDirectory, ')
+          ..write('syncConnectionName: $syncConnectionName, ')
+          ..write('enableBirthdayReminders: $enableBirthdayReminders, ')
+          ..write('recordPrintMode: $recordPrintMode')
           ..write(')'))
         .toString();
   }
@@ -695,6 +848,16 @@ class $ParticipantsTable extends Participants
   late final GeneratedColumn<String> eligibleConfirmationPath =
       GeneratedColumn<String>('eligible_confirmation_path', aliasedName, true,
           type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _isDeletedMeta =
+      const VerificationMeta('isDeleted');
+  @override
+  late final GeneratedColumn<bool> isDeleted = GeneratedColumn<bool>(
+      'is_deleted', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_deleted" IN (0, 1))'),
+      defaultValue: const Constant(false));
   static const VerificationMeta _insuranceCompanyFKMeta =
       const VerificationMeta('insuranceCompanyFK');
   @override
@@ -732,6 +895,7 @@ class $ParticipantsTable extends Participants
         note,
         arrivedConfirmation,
         eligibleConfirmationPath,
+        isDeleted,
         insuranceCompanyFK,
         zzaActionFK
       ];
@@ -836,6 +1000,10 @@ class $ParticipantsTable extends Participants
               data['eligible_confirmation_path']!,
               _eligibleConfirmationPathMeta));
     }
+    if (data.containsKey('is_deleted')) {
+      context.handle(_isDeletedMeta,
+          isDeleted.isAcceptableOrUnknown(data['is_deleted']!, _isDeletedMeta));
+    }
     if (data.containsKey('insurance_company_f_k')) {
       context.handle(
           _insuranceCompanyFKMeta,
@@ -895,6 +1063,8 @@ class $ParticipantsTable extends Participants
       eligibleConfirmationPath: attachedDatabase.typeMapping.read(
           DriftSqlType.string,
           data['${effectivePrefix}eligible_confirmation_path']),
+      isDeleted: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_deleted'])!,
       insuranceCompanyFK: attachedDatabase.typeMapping.read(
           DriftSqlType.int, data['${effectivePrefix}insurance_company_f_k']),
       zzaActionFK: attachedDatabase.typeMapping
@@ -926,6 +1096,7 @@ class Participant extends DataClass implements Insertable<Participant> {
   final String? note;
   final bool arrivedConfirmation;
   final String? eligibleConfirmationPath;
+  final bool isDeleted;
   final int? insuranceCompanyFK;
   final int zzaActionFK;
   const Participant(
@@ -946,6 +1117,7 @@ class Participant extends DataClass implements Insertable<Participant> {
       this.note,
       required this.arrivedConfirmation,
       this.eligibleConfirmationPath,
+      required this.isDeleted,
       this.insuranceCompanyFK,
       required this.zzaActionFK});
   @override
@@ -990,6 +1162,7 @@ class Participant extends DataClass implements Insertable<Participant> {
       map['eligible_confirmation_path'] =
           Variable<String>(eligibleConfirmationPath);
     }
+    map['is_deleted'] = Variable<bool>(isDeleted);
     if (!nullToAbsent || insuranceCompanyFK != null) {
       map['insurance_company_f_k'] = Variable<int>(insuranceCompanyFK);
     }
@@ -1033,6 +1206,7 @@ class Participant extends DataClass implements Insertable<Participant> {
       eligibleConfirmationPath: eligibleConfirmationPath == null && nullToAbsent
           ? const Value.absent()
           : Value(eligibleConfirmationPath),
+      isDeleted: Value(isDeleted),
       insuranceCompanyFK: insuranceCompanyFK == null && nullToAbsent
           ? const Value.absent()
           : Value(insuranceCompanyFK),
@@ -1066,6 +1240,7 @@ class Participant extends DataClass implements Insertable<Participant> {
           serializer.fromJson<bool>(json['arrivedConfirmation']),
       eligibleConfirmationPath:
           serializer.fromJson<String?>(json['eligibleConfirmationPath']),
+      isDeleted: serializer.fromJson<bool>(json['isDeleted']),
       insuranceCompanyFK: serializer.fromJson<int?>(json['insuranceCompanyFK']),
       zzaActionFK: serializer.fromJson<int>(json['zzaActionFK']),
     );
@@ -1093,6 +1268,7 @@ class Participant extends DataClass implements Insertable<Participant> {
       'arrivedConfirmation': serializer.toJson<bool>(arrivedConfirmation),
       'eligibleConfirmationPath':
           serializer.toJson<String?>(eligibleConfirmationPath),
+      'isDeleted': serializer.toJson<bool>(isDeleted),
       'insuranceCompanyFK': serializer.toJson<int?>(insuranceCompanyFK),
       'zzaActionFK': serializer.toJson<int>(zzaActionFK),
     };
@@ -1116,6 +1292,7 @@ class Participant extends DataClass implements Insertable<Participant> {
           Value<String?> note = const Value.absent(),
           bool? arrivedConfirmation,
           Value<String?> eligibleConfirmationPath = const Value.absent(),
+          bool? isDeleted,
           Value<int?> insuranceCompanyFK = const Value.absent(),
           int? zzaActionFK}) =>
       Participant(
@@ -1141,6 +1318,7 @@ class Participant extends DataClass implements Insertable<Participant> {
         eligibleConfirmationPath: eligibleConfirmationPath.present
             ? eligibleConfirmationPath.value
             : this.eligibleConfirmationPath,
+        isDeleted: isDeleted ?? this.isDeleted,
         insuranceCompanyFK: insuranceCompanyFK.present
             ? insuranceCompanyFK.value
             : this.insuranceCompanyFK,
@@ -1179,6 +1357,7 @@ class Participant extends DataClass implements Insertable<Participant> {
       eligibleConfirmationPath: data.eligibleConfirmationPath.present
           ? data.eligibleConfirmationPath.value
           : this.eligibleConfirmationPath,
+      isDeleted: data.isDeleted.present ? data.isDeleted.value : this.isDeleted,
       insuranceCompanyFK: data.insuranceCompanyFK.present
           ? data.insuranceCompanyFK.value
           : this.insuranceCompanyFK,
@@ -1207,6 +1386,7 @@ class Participant extends DataClass implements Insertable<Participant> {
           ..write('note: $note, ')
           ..write('arrivedConfirmation: $arrivedConfirmation, ')
           ..write('eligibleConfirmationPath: $eligibleConfirmationPath, ')
+          ..write('isDeleted: $isDeleted, ')
           ..write('insuranceCompanyFK: $insuranceCompanyFK, ')
           ..write('zzaActionFK: $zzaActionFK')
           ..write(')'))
@@ -1232,6 +1412,7 @@ class Participant extends DataClass implements Insertable<Participant> {
       note,
       arrivedConfirmation,
       eligibleConfirmationPath,
+      isDeleted,
       insuranceCompanyFK,
       zzaActionFK);
   @override
@@ -1255,6 +1436,7 @@ class Participant extends DataClass implements Insertable<Participant> {
           other.note == this.note &&
           other.arrivedConfirmation == this.arrivedConfirmation &&
           other.eligibleConfirmationPath == this.eligibleConfirmationPath &&
+          other.isDeleted == this.isDeleted &&
           other.insuranceCompanyFK == this.insuranceCompanyFK &&
           other.zzaActionFK == this.zzaActionFK);
 }
@@ -1277,6 +1459,7 @@ class ParticipantsCompanion extends UpdateCompanion<Participant> {
   final Value<String?> note;
   final Value<bool> arrivedConfirmation;
   final Value<String?> eligibleConfirmationPath;
+  final Value<bool> isDeleted;
   final Value<int?> insuranceCompanyFK;
   final Value<int> zzaActionFK;
   const ParticipantsCompanion({
@@ -1297,6 +1480,7 @@ class ParticipantsCompanion extends UpdateCompanion<Participant> {
     this.note = const Value.absent(),
     this.arrivedConfirmation = const Value.absent(),
     this.eligibleConfirmationPath = const Value.absent(),
+    this.isDeleted = const Value.absent(),
     this.insuranceCompanyFK = const Value.absent(),
     this.zzaActionFK = const Value.absent(),
   });
@@ -1318,6 +1502,7 @@ class ParticipantsCompanion extends UpdateCompanion<Participant> {
     this.note = const Value.absent(),
     this.arrivedConfirmation = const Value.absent(),
     this.eligibleConfirmationPath = const Value.absent(),
+    this.isDeleted = const Value.absent(),
     this.insuranceCompanyFK = const Value.absent(),
     required int zzaActionFK,
   })  : firstName = Value(firstName),
@@ -1341,6 +1526,7 @@ class ParticipantsCompanion extends UpdateCompanion<Participant> {
     Expression<String>? note,
     Expression<bool>? arrivedConfirmation,
     Expression<String>? eligibleConfirmationPath,
+    Expression<bool>? isDeleted,
     Expression<int>? insuranceCompanyFK,
     Expression<int>? zzaActionFK,
   }) {
@@ -1366,6 +1552,7 @@ class ParticipantsCompanion extends UpdateCompanion<Participant> {
         'arrived_confirmation': arrivedConfirmation,
       if (eligibleConfirmationPath != null)
         'eligible_confirmation_path': eligibleConfirmationPath,
+      if (isDeleted != null) 'is_deleted': isDeleted,
       if (insuranceCompanyFK != null)
         'insurance_company_f_k': insuranceCompanyFK,
       if (zzaActionFK != null) 'zza_action_f_k': zzaActionFK,
@@ -1390,6 +1577,7 @@ class ParticipantsCompanion extends UpdateCompanion<Participant> {
       Value<String?>? note,
       Value<bool>? arrivedConfirmation,
       Value<String?>? eligibleConfirmationPath,
+      Value<bool>? isDeleted,
       Value<int?>? insuranceCompanyFK,
       Value<int>? zzaActionFK}) {
     return ParticipantsCompanion(
@@ -1412,6 +1600,7 @@ class ParticipantsCompanion extends UpdateCompanion<Participant> {
       arrivedConfirmation: arrivedConfirmation ?? this.arrivedConfirmation,
       eligibleConfirmationPath:
           eligibleConfirmationPath ?? this.eligibleConfirmationPath,
+      isDeleted: isDeleted ?? this.isDeleted,
       insuranceCompanyFK: insuranceCompanyFK ?? this.insuranceCompanyFK,
       zzaActionFK: zzaActionFK ?? this.zzaActionFK,
     );
@@ -1473,6 +1662,9 @@ class ParticipantsCompanion extends UpdateCompanion<Participant> {
       map['eligible_confirmation_path'] =
           Variable<String>(eligibleConfirmationPath.value);
     }
+    if (isDeleted.present) {
+      map['is_deleted'] = Variable<bool>(isDeleted.value);
+    }
     if (insuranceCompanyFK.present) {
       map['insurance_company_f_k'] = Variable<int>(insuranceCompanyFK.value);
     }
@@ -1502,6 +1694,7 @@ class ParticipantsCompanion extends UpdateCompanion<Participant> {
           ..write('note: $note, ')
           ..write('arrivedConfirmation: $arrivedConfirmation, ')
           ..write('eligibleConfirmationPath: $eligibleConfirmationPath, ')
+          ..write('isDeleted: $isDeleted, ')
           ..write('insuranceCompanyFK: $insuranceCompanyFK, ')
           ..write('zzaActionFK: $zzaActionFK')
           ..write(')'))
@@ -1975,6 +2168,26 @@ class $RecordsTable extends Records with TableInfo<$RecordsTable, Record> {
   late final GeneratedColumn<String> picturePath = GeneratedColumn<String>(
       'picture_path', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _isDeletedMeta =
+      const VerificationMeta('isDeleted');
+  @override
+  late final GeneratedColumn<bool> isDeleted = GeneratedColumn<bool>(
+      'is_deleted', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_deleted" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  static const VerificationMeta _isSyncedMeta =
+      const VerificationMeta('isSynced');
+  @override
+  late final GeneratedColumn<bool> isSynced = GeneratedColumn<bool>(
+      'is_synced', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_synced" IN (0, 1))'),
+      defaultValue: const Constant(false));
   static const VerificationMeta _paramedicFKMeta =
       const VerificationMeta('paramedicFK');
   @override
@@ -2004,6 +2217,8 @@ class $RecordsTable extends Records with TableInfo<$RecordsTable, Record> {
         note,
         temperature,
         picturePath,
+        isDeleted,
+        isSynced,
         paramedicFK,
         participantFK
       ];
@@ -2068,6 +2283,14 @@ class $RecordsTable extends Records with TableInfo<$RecordsTable, Record> {
           picturePath.isAcceptableOrUnknown(
               data['picture_path']!, _picturePathMeta));
     }
+    if (data.containsKey('is_deleted')) {
+      context.handle(_isDeletedMeta,
+          isDeleted.isAcceptableOrUnknown(data['is_deleted']!, _isDeletedMeta));
+    }
+    if (data.containsKey('is_synced')) {
+      context.handle(_isSyncedMeta,
+          isSynced.isAcceptableOrUnknown(data['is_synced']!, _isSyncedMeta));
+    }
     if (data.containsKey('paramedic_f_k')) {
       context.handle(
           _paramedicFKMeta,
@@ -2111,6 +2334,10 @@ class $RecordsTable extends Records with TableInfo<$RecordsTable, Record> {
           .read(DriftSqlType.double, data['${effectivePrefix}temperature']),
       picturePath: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}picture_path']),
+      isDeleted: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_deleted'])!,
+      isSynced: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_synced'])!,
       paramedicFK: attachedDatabase.typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}paramedic_f_k'])!,
       participantFK: attachedDatabase.typeMapping
@@ -2134,6 +2361,8 @@ class Record extends DataClass implements Insertable<Record> {
   final String? note;
   final double? temperature;
   final String? picturePath;
+  final bool isDeleted;
+  final bool isSynced;
   final int paramedicFK;
   final int participantFK;
   const Record(
@@ -2146,6 +2375,8 @@ class Record extends DataClass implements Insertable<Record> {
       this.note,
       this.temperature,
       this.picturePath,
+      required this.isDeleted,
+      required this.isSynced,
       required this.paramedicFK,
       required this.participantFK});
   @override
@@ -2168,6 +2399,8 @@ class Record extends DataClass implements Insertable<Record> {
     if (!nullToAbsent || picturePath != null) {
       map['picture_path'] = Variable<String>(picturePath);
     }
+    map['is_deleted'] = Variable<bool>(isDeleted);
+    map['is_synced'] = Variable<bool>(isSynced);
     map['paramedic_f_k'] = Variable<int>(paramedicFK);
     map['participant_f_k'] = Variable<int>(participantFK);
     return map;
@@ -2190,6 +2423,8 @@ class Record extends DataClass implements Insertable<Record> {
       picturePath: picturePath == null && nullToAbsent
           ? const Value.absent()
           : Value(picturePath),
+      isDeleted: Value(isDeleted),
+      isSynced: Value(isSynced),
       paramedicFK: Value(paramedicFK),
       participantFK: Value(participantFK),
     );
@@ -2208,6 +2443,8 @@ class Record extends DataClass implements Insertable<Record> {
       note: serializer.fromJson<String?>(json['note']),
       temperature: serializer.fromJson<double?>(json['temperature']),
       picturePath: serializer.fromJson<String?>(json['picturePath']),
+      isDeleted: serializer.fromJson<bool>(json['isDeleted']),
+      isSynced: serializer.fromJson<bool>(json['isSynced']),
       paramedicFK: serializer.fromJson<int>(json['paramedicFK']),
       participantFK: serializer.fromJson<int>(json['participantFK']),
     );
@@ -2225,6 +2462,8 @@ class Record extends DataClass implements Insertable<Record> {
       'note': serializer.toJson<String?>(note),
       'temperature': serializer.toJson<double?>(temperature),
       'picturePath': serializer.toJson<String?>(picturePath),
+      'isDeleted': serializer.toJson<bool>(isDeleted),
+      'isSynced': serializer.toJson<bool>(isSynced),
       'paramedicFK': serializer.toJson<int>(paramedicFK),
       'participantFK': serializer.toJson<int>(participantFK),
     };
@@ -2240,6 +2479,8 @@ class Record extends DataClass implements Insertable<Record> {
           Value<String?> note = const Value.absent(),
           Value<double?> temperature = const Value.absent(),
           Value<String?> picturePath = const Value.absent(),
+          bool? isDeleted,
+          bool? isSynced,
           int? paramedicFK,
           int? participantFK}) =>
       Record(
@@ -2252,6 +2493,8 @@ class Record extends DataClass implements Insertable<Record> {
         note: note.present ? note.value : this.note,
         temperature: temperature.present ? temperature.value : this.temperature,
         picturePath: picturePath.present ? picturePath.value : this.picturePath,
+        isDeleted: isDeleted ?? this.isDeleted,
+        isSynced: isSynced ?? this.isSynced,
         paramedicFK: paramedicFK ?? this.paramedicFK,
         participantFK: participantFK ?? this.participantFK,
       );
@@ -2271,6 +2514,8 @@ class Record extends DataClass implements Insertable<Record> {
           data.temperature.present ? data.temperature.value : this.temperature,
       picturePath:
           data.picturePath.present ? data.picturePath.value : this.picturePath,
+      isDeleted: data.isDeleted.present ? data.isDeleted.value : this.isDeleted,
+      isSynced: data.isSynced.present ? data.isSynced.value : this.isSynced,
       paramedicFK:
           data.paramedicFK.present ? data.paramedicFK.value : this.paramedicFK,
       participantFK: data.participantFK.present
@@ -2291,6 +2536,8 @@ class Record extends DataClass implements Insertable<Record> {
           ..write('note: $note, ')
           ..write('temperature: $temperature, ')
           ..write('picturePath: $picturePath, ')
+          ..write('isDeleted: $isDeleted, ')
+          ..write('isSynced: $isSynced, ')
           ..write('paramedicFK: $paramedicFK, ')
           ..write('participantFK: $participantFK')
           ..write(')'))
@@ -2308,6 +2555,8 @@ class Record extends DataClass implements Insertable<Record> {
       note,
       temperature,
       picturePath,
+      isDeleted,
+      isSynced,
       paramedicFK,
       participantFK);
   @override
@@ -2323,6 +2572,8 @@ class Record extends DataClass implements Insertable<Record> {
           other.note == this.note &&
           other.temperature == this.temperature &&
           other.picturePath == this.picturePath &&
+          other.isDeleted == this.isDeleted &&
+          other.isSynced == this.isSynced &&
           other.paramedicFK == this.paramedicFK &&
           other.participantFK == this.participantFK);
 }
@@ -2337,6 +2588,8 @@ class RecordsCompanion extends UpdateCompanion<Record> {
   final Value<String?> note;
   final Value<double?> temperature;
   final Value<String?> picturePath;
+  final Value<bool> isDeleted;
+  final Value<bool> isSynced;
   final Value<int> paramedicFK;
   final Value<int> participantFK;
   const RecordsCompanion({
@@ -2349,6 +2602,8 @@ class RecordsCompanion extends UpdateCompanion<Record> {
     this.note = const Value.absent(),
     this.temperature = const Value.absent(),
     this.picturePath = const Value.absent(),
+    this.isDeleted = const Value.absent(),
+    this.isSynced = const Value.absent(),
     this.paramedicFK = const Value.absent(),
     this.participantFK = const Value.absent(),
   });
@@ -2362,6 +2617,8 @@ class RecordsCompanion extends UpdateCompanion<Record> {
     this.note = const Value.absent(),
     this.temperature = const Value.absent(),
     this.picturePath = const Value.absent(),
+    this.isDeleted = const Value.absent(),
+    this.isSynced = const Value.absent(),
     required int paramedicFK,
     required int participantFK,
   })  : dateAndTime = Value(dateAndTime),
@@ -2379,6 +2636,8 @@ class RecordsCompanion extends UpdateCompanion<Record> {
     Expression<String>? note,
     Expression<double>? temperature,
     Expression<String>? picturePath,
+    Expression<bool>? isDeleted,
+    Expression<bool>? isSynced,
     Expression<int>? paramedicFK,
     Expression<int>? participantFK,
   }) {
@@ -2392,6 +2651,8 @@ class RecordsCompanion extends UpdateCompanion<Record> {
       if (note != null) 'note': note,
       if (temperature != null) 'temperature': temperature,
       if (picturePath != null) 'picture_path': picturePath,
+      if (isDeleted != null) 'is_deleted': isDeleted,
+      if (isSynced != null) 'is_synced': isSynced,
       if (paramedicFK != null) 'paramedic_f_k': paramedicFK,
       if (participantFK != null) 'participant_f_k': participantFK,
     });
@@ -2407,6 +2668,8 @@ class RecordsCompanion extends UpdateCompanion<Record> {
       Value<String?>? note,
       Value<double?>? temperature,
       Value<String?>? picturePath,
+      Value<bool>? isDeleted,
+      Value<bool>? isSynced,
       Value<int>? paramedicFK,
       Value<int>? participantFK}) {
     return RecordsCompanion(
@@ -2419,6 +2682,8 @@ class RecordsCompanion extends UpdateCompanion<Record> {
       note: note ?? this.note,
       temperature: temperature ?? this.temperature,
       picturePath: picturePath ?? this.picturePath,
+      isDeleted: isDeleted ?? this.isDeleted,
+      isSynced: isSynced ?? this.isSynced,
       paramedicFK: paramedicFK ?? this.paramedicFK,
       participantFK: participantFK ?? this.participantFK,
     );
@@ -2454,6 +2719,12 @@ class RecordsCompanion extends UpdateCompanion<Record> {
     if (picturePath.present) {
       map['picture_path'] = Variable<String>(picturePath.value);
     }
+    if (isDeleted.present) {
+      map['is_deleted'] = Variable<bool>(isDeleted.value);
+    }
+    if (isSynced.present) {
+      map['is_synced'] = Variable<bool>(isSynced.value);
+    }
     if (paramedicFK.present) {
       map['paramedic_f_k'] = Variable<int>(paramedicFK.value);
     }
@@ -2475,6 +2746,8 @@ class RecordsCompanion extends UpdateCompanion<Record> {
           ..write('note: $note, ')
           ..write('temperature: $temperature, ')
           ..write('picturePath: $picturePath, ')
+          ..write('isDeleted: $isDeleted, ')
+          ..write('isSynced: $isSynced, ')
           ..write('paramedicFK: $paramedicFK, ')
           ..write('participantFK: $participantFK')
           ..write(')'))
@@ -3691,6 +3964,9 @@ typedef $$ZzaActionsTableCreateCompanionBuilder = ZzaActionsCompanion Function({
   required DateTime dateFrom,
   required DateTime dateTo,
   Value<String?> homeDirectory,
+  Value<String?> syncConnectionName,
+  Value<bool> enableBirthdayReminders,
+  Value<int> recordPrintMode,
 });
 typedef $$ZzaActionsTableUpdateCompanionBuilder = ZzaActionsCompanion Function({
   Value<int> id,
@@ -3699,6 +3975,9 @@ typedef $$ZzaActionsTableUpdateCompanionBuilder = ZzaActionsCompanion Function({
   Value<DateTime> dateFrom,
   Value<DateTime> dateTo,
   Value<String?> homeDirectory,
+  Value<String?> syncConnectionName,
+  Value<bool> enableBirthdayReminders,
+  Value<int> recordPrintMode,
 });
 
 final class $$ZzaActionsTableReferences
@@ -3748,6 +4027,18 @@ class $$ZzaActionsTableFilterComposer
 
   ColumnFilters<String> get homeDirectory => $composableBuilder(
       column: $table.homeDirectory, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get syncConnectionName => $composableBuilder(
+      column: $table.syncConnectionName,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get enableBirthdayReminders => $composableBuilder(
+      column: $table.enableBirthdayReminders,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get recordPrintMode => $composableBuilder(
+      column: $table.recordPrintMode,
+      builder: (column) => ColumnFilters(column));
 
   Expression<bool> participantsRefs(
       Expression<bool> Function($$ParticipantsTableFilterComposer f) f) {
@@ -3799,6 +4090,18 @@ class $$ZzaActionsTableOrderingComposer
   ColumnOrderings<String> get homeDirectory => $composableBuilder(
       column: $table.homeDirectory,
       builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get syncConnectionName => $composableBuilder(
+      column: $table.syncConnectionName,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get enableBirthdayReminders => $composableBuilder(
+      column: $table.enableBirthdayReminders,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get recordPrintMode => $composableBuilder(
+      column: $table.recordPrintMode,
+      builder: (column) => ColumnOrderings(column));
 }
 
 class $$ZzaActionsTableAnnotationComposer
@@ -3827,6 +4130,15 @@ class $$ZzaActionsTableAnnotationComposer
 
   GeneratedColumn<String> get homeDirectory => $composableBuilder(
       column: $table.homeDirectory, builder: (column) => column);
+
+  GeneratedColumn<String> get syncConnectionName => $composableBuilder(
+      column: $table.syncConnectionName, builder: (column) => column);
+
+  GeneratedColumn<bool> get enableBirthdayReminders => $composableBuilder(
+      column: $table.enableBirthdayReminders, builder: (column) => column);
+
+  GeneratedColumn<int> get recordPrintMode => $composableBuilder(
+      column: $table.recordPrintMode, builder: (column) => column);
 
   Expression<T> participantsRefs<T extends Object>(
       Expression<T> Function($$ParticipantsTableAnnotationComposer a) f) {
@@ -3879,6 +4191,9 @@ class $$ZzaActionsTableTableManager extends RootTableManager<
             Value<DateTime> dateFrom = const Value.absent(),
             Value<DateTime> dateTo = const Value.absent(),
             Value<String?> homeDirectory = const Value.absent(),
+            Value<String?> syncConnectionName = const Value.absent(),
+            Value<bool> enableBirthdayReminders = const Value.absent(),
+            Value<int> recordPrintMode = const Value.absent(),
           }) =>
               ZzaActionsCompanion(
             id: id,
@@ -3887,6 +4202,9 @@ class $$ZzaActionsTableTableManager extends RootTableManager<
             dateFrom: dateFrom,
             dateTo: dateTo,
             homeDirectory: homeDirectory,
+            syncConnectionName: syncConnectionName,
+            enableBirthdayReminders: enableBirthdayReminders,
+            recordPrintMode: recordPrintMode,
           ),
           createCompanionCallback: ({
             Value<int> id = const Value.absent(),
@@ -3895,6 +4213,9 @@ class $$ZzaActionsTableTableManager extends RootTableManager<
             required DateTime dateFrom,
             required DateTime dateTo,
             Value<String?> homeDirectory = const Value.absent(),
+            Value<String?> syncConnectionName = const Value.absent(),
+            Value<bool> enableBirthdayReminders = const Value.absent(),
+            Value<int> recordPrintMode = const Value.absent(),
           }) =>
               ZzaActionsCompanion.insert(
             id: id,
@@ -3903,6 +4224,9 @@ class $$ZzaActionsTableTableManager extends RootTableManager<
             dateFrom: dateFrom,
             dateTo: dateTo,
             homeDirectory: homeDirectory,
+            syncConnectionName: syncConnectionName,
+            enableBirthdayReminders: enableBirthdayReminders,
+            recordPrintMode: recordPrintMode,
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (
@@ -3968,6 +4292,7 @@ typedef $$ParticipantsTableCreateCompanionBuilder = ParticipantsCompanion
   Value<String?> note,
   Value<bool> arrivedConfirmation,
   Value<String?> eligibleConfirmationPath,
+  Value<bool> isDeleted,
   Value<int?> insuranceCompanyFK,
   required int zzaActionFK,
 });
@@ -3990,6 +4315,7 @@ typedef $$ParticipantsTableUpdateCompanionBuilder = ParticipantsCompanion
   Value<String?> note,
   Value<bool> arrivedConfirmation,
   Value<String?> eligibleConfirmationPath,
+  Value<bool> isDeleted,
   Value<int?> insuranceCompanyFK,
   Value<int> zzaActionFK,
 });
@@ -4143,6 +4469,9 @@ class $$ParticipantsTableFilterComposer
   ColumnFilters<String> get eligibleConfirmationPath => $composableBuilder(
       column: $table.eligibleConfirmationPath,
       builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get isDeleted => $composableBuilder(
+      column: $table.isDeleted, builder: (column) => ColumnFilters(column));
 
   $$InsuranceCompaniesTableFilterComposer get insuranceCompanyFK {
     final $$InsuranceCompaniesTableFilterComposer composer = $composerBuilder(
@@ -4314,6 +4643,9 @@ class $$ParticipantsTableOrderingComposer
       column: $table.eligibleConfirmationPath,
       builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<bool> get isDeleted => $composableBuilder(
+      column: $table.isDeleted, builder: (column) => ColumnOrderings(column));
+
   $$InsuranceCompaniesTableOrderingComposer get insuranceCompanyFK {
     final $$InsuranceCompaniesTableOrderingComposer composer = $composerBuilder(
         composer: this,
@@ -4414,6 +4746,9 @@ class $$ParticipantsTableAnnotationComposer
 
   GeneratedColumn<String> get eligibleConfirmationPath => $composableBuilder(
       column: $table.eligibleConfirmationPath, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDeleted =>
+      $composableBuilder(column: $table.isDeleted, builder: (column) => column);
 
   $$InsuranceCompaniesTableAnnotationComposer get insuranceCompanyFK {
     final $$InsuranceCompaniesTableAnnotationComposer composer =
@@ -4567,6 +4902,7 @@ class $$ParticipantsTableTableManager extends RootTableManager<
             Value<String?> note = const Value.absent(),
             Value<bool> arrivedConfirmation = const Value.absent(),
             Value<String?> eligibleConfirmationPath = const Value.absent(),
+            Value<bool> isDeleted = const Value.absent(),
             Value<int?> insuranceCompanyFK = const Value.absent(),
             Value<int> zzaActionFK = const Value.absent(),
           }) =>
@@ -4588,6 +4924,7 @@ class $$ParticipantsTableTableManager extends RootTableManager<
             note: note,
             arrivedConfirmation: arrivedConfirmation,
             eligibleConfirmationPath: eligibleConfirmationPath,
+            isDeleted: isDeleted,
             insuranceCompanyFK: insuranceCompanyFK,
             zzaActionFK: zzaActionFK,
           ),
@@ -4609,6 +4946,7 @@ class $$ParticipantsTableTableManager extends RootTableManager<
             Value<String?> note = const Value.absent(),
             Value<bool> arrivedConfirmation = const Value.absent(),
             Value<String?> eligibleConfirmationPath = const Value.absent(),
+            Value<bool> isDeleted = const Value.absent(),
             Value<int?> insuranceCompanyFK = const Value.absent(),
             required int zzaActionFK,
           }) =>
@@ -4630,6 +4968,7 @@ class $$ParticipantsTableTableManager extends RootTableManager<
             note: note,
             arrivedConfirmation: arrivedConfirmation,
             eligibleConfirmationPath: eligibleConfirmationPath,
+            isDeleted: isDeleted,
             insuranceCompanyFK: insuranceCompanyFK,
             zzaActionFK: zzaActionFK,
           ),
@@ -5041,6 +5380,8 @@ typedef $$RecordsTableCreateCompanionBuilder = RecordsCompanion Function({
   Value<String?> note,
   Value<double?> temperature,
   Value<String?> picturePath,
+  Value<bool> isDeleted,
+  Value<bool> isSynced,
   required int paramedicFK,
   required int participantFK,
 });
@@ -5054,6 +5395,8 @@ typedef $$RecordsTableUpdateCompanionBuilder = RecordsCompanion Function({
   Value<String?> note,
   Value<double?> temperature,
   Value<String?> picturePath,
+  Value<bool> isDeleted,
+  Value<bool> isSynced,
   Value<int> paramedicFK,
   Value<int> participantFK,
 });
@@ -5128,6 +5471,12 @@ class $$RecordsTableFilterComposer
 
   ColumnFilters<String> get picturePath => $composableBuilder(
       column: $table.picturePath, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get isDeleted => $composableBuilder(
+      column: $table.isDeleted, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get isSynced => $composableBuilder(
+      column: $table.isSynced, builder: (column) => ColumnFilters(column));
 
   $$ParamedicsTableFilterComposer get paramedicFK {
     final $$ParamedicsTableFilterComposer composer = $composerBuilder(
@@ -5206,6 +5555,12 @@ class $$RecordsTableOrderingComposer
   ColumnOrderings<String> get picturePath => $composableBuilder(
       column: $table.picturePath, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<bool> get isDeleted => $composableBuilder(
+      column: $table.isDeleted, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get isSynced => $composableBuilder(
+      column: $table.isSynced, builder: (column) => ColumnOrderings(column));
+
   $$ParamedicsTableOrderingComposer get paramedicFK {
     final $$ParamedicsTableOrderingComposer composer = $composerBuilder(
         composer: this,
@@ -5283,6 +5638,12 @@ class $$RecordsTableAnnotationComposer
   GeneratedColumn<String> get picturePath => $composableBuilder(
       column: $table.picturePath, builder: (column) => column);
 
+  GeneratedColumn<bool> get isDeleted =>
+      $composableBuilder(column: $table.isDeleted, builder: (column) => column);
+
+  GeneratedColumn<bool> get isSynced =>
+      $composableBuilder(column: $table.isSynced, builder: (column) => column);
+
   $$ParamedicsTableAnnotationComposer get paramedicFK {
     final $$ParamedicsTableAnnotationComposer composer = $composerBuilder(
         composer: this,
@@ -5356,6 +5717,8 @@ class $$RecordsTableTableManager extends RootTableManager<
             Value<String?> note = const Value.absent(),
             Value<double?> temperature = const Value.absent(),
             Value<String?> picturePath = const Value.absent(),
+            Value<bool> isDeleted = const Value.absent(),
+            Value<bool> isSynced = const Value.absent(),
             Value<int> paramedicFK = const Value.absent(),
             Value<int> participantFK = const Value.absent(),
           }) =>
@@ -5369,6 +5732,8 @@ class $$RecordsTableTableManager extends RootTableManager<
             note: note,
             temperature: temperature,
             picturePath: picturePath,
+            isDeleted: isDeleted,
+            isSynced: isSynced,
             paramedicFK: paramedicFK,
             participantFK: participantFK,
           ),
@@ -5382,6 +5747,8 @@ class $$RecordsTableTableManager extends RootTableManager<
             Value<String?> note = const Value.absent(),
             Value<double?> temperature = const Value.absent(),
             Value<String?> picturePath = const Value.absent(),
+            Value<bool> isDeleted = const Value.absent(),
+            Value<bool> isSynced = const Value.absent(),
             required int paramedicFK,
             required int participantFK,
           }) =>
@@ -5395,6 +5762,8 @@ class $$RecordsTableTableManager extends RootTableManager<
             note: note,
             temperature: temperature,
             picturePath: picturePath,
+            isDeleted: isDeleted,
+            isSynced: isSynced,
             paramedicFK: paramedicFK,
             participantFK: participantFK,
           ),

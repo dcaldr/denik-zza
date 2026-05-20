@@ -14,6 +14,9 @@ class ZzaActions extends Table {
   DateTimeColumn get dateTo => dateTime()();
   //note: přidáno
 TextColumn get homeDirectory => text().nullable()();
+  TextColumn get syncConnectionName => text().nullable()();
+  BoolColumn get enableBirthdayReminders => boolean().withDefault(const Constant(true))();
+  IntColumn get recordPrintMode => integer().withDefault(const Constant(1))();
 }
 
 // Represents a table for storing information about participants.
@@ -36,6 +39,7 @@ class Participants extends Table {
   TextColumn get note => text().nullable()();
   BoolColumn get arrivedConfirmation => boolean().withDefault(const Constant(false))();
   TextColumn get eligibleConfirmationPath => text().nullable()();
+  BoolColumn get isDeleted => boolean().withDefault(const Constant(false))();
 
   // Foreign keys
   IntColumn get insuranceCompanyFK => integer().references(InsuranceCompanies, #id).nullable()();
@@ -65,6 +69,8 @@ class Records extends Table {
   TextColumn get note => text().nullable()();
   RealColumn get temperature => real().nullable()();
   TextColumn get picturePath => text().nullable()();
+  BoolColumn get isDeleted => boolean().withDefault(const Constant(false))();
+  BoolColumn get isSynced => boolean().withDefault(const Constant(false))();
 
   // Foreign keys
   IntColumn get paramedicFK => integer().references(Paramedics,  #id)();
