@@ -26,7 +26,7 @@ class IntakeRobot extends BaseRobot {
   Future<void> verifyPageShown() async {
     await pumpAndSettle();
     // Check for title text (the only guaranteed element)
-    expect(find.text('Intake Form (Improved)'), findsOneWidget);
+    expect(find.byKey(const Key('IntakeForm_title_text')), findsOneWidget);
   }
 
   /// Taps "uložit a přišel" button (save and mark as arrived).
