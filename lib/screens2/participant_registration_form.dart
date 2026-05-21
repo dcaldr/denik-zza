@@ -514,8 +514,18 @@ class ParticipantRegistrationFormState
         // Row 3: Guardian contact info
         _buildFormRow([
           _buildTextField('jmenoRodice', 'Jméno rodiče', null),
-          _buildTextField('emailRodice', 'Email rodiče', null),
-          _buildTextField('telefonRodice', 'Telefon rodiče', null),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                  flex: 1,
+                  child: _buildTextField('emailRodice', 'Email rodiče', null)),
+              const SizedBox(width: AppSpacing.s),
+              Expanded(
+                  flex: 1,
+                  child: _buildTextField('telefonRodice', 'Telefon rodiče', null)),
+            ],
+          ),
         ], columnCount),
       ],
     );

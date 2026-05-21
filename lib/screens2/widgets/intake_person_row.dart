@@ -26,7 +26,6 @@ class IntakePersonRow extends StatelessWidget {
           : AppSpacing.containerPadding,
       child: Row(
         children: [
-          if (!isMobile) const Text('Select Person: '),
           Expanded(
             child: Container(
               padding: EdgeInsets.all(isMobile ? 2 : AppSpacing.xs),

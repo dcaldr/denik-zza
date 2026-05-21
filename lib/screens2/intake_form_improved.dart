@@ -219,7 +219,7 @@ class _NewIntakeFormImprovedState extends State<NewIntakeFormImproved> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Intake Form (Improved)'),
+        title: const Text('Příjímací formulář'),
       ),
       drawer: const AppDrawer(),
       body: _isLoading
