@@ -10,6 +10,7 @@ import 'package:denik_zza/design_system/tokens/app_spacing.dart';
 import 'package:denik_zza/design_system/tokens/app_breakpoints.dart';
 import 'package:denik_zza/screens2/widgets/zza_scrollable.dart';
 import 'package:denik_zza/design_system/tokens/app_colors.dart';
+import 'package:path/path.dart' as path;
 
 /// Custom ScrollBehavior that enables mouse drag for PageView on desktop.
 class _MouseDragScrollBehavior extends MaterialScrollBehavior {
@@ -57,7 +58,9 @@ class _IntakeMainContentState extends State<IntakeMainContent> {
   /// Gets the full file path for the current person's file
   String? _buildFullFilePath() {
     if (!_hasUploadedFile) return null;
-    return '${widget.zpusobilostFolder!.path}/${widget.selectedPerson!.potvrzeniPath}';
+    final p = widget.selectedPerson!.potvrzeniPath!;
+    if (path.isAbsolute(p)) return p;
+    return '${widget.zpusobilostFolder!.path}/$p';
   }
 
   @override

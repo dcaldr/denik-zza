@@ -476,12 +476,8 @@ class FileManager {
   /// Returns the filename on success. Throws FileOperationException on any failure.
   Future<String> putZpusobilost(File pickedFile) async {
     if (_mode == FileManagerMode.inMemory) {
-      final originalName = pickedFile.uri.pathSegments.last;
-      final sanitizedName = originalName.isEmpty
-          ? 'zpusobilost'
-          : originalName.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
-      logger.d('Zpusobilost upload skipped (memory mode): $sanitizedName');
-      return 'memory://zpusobilosti/$sanitizedName';
+      logger.d('Zpusobilost upload skipped (memory mode) - returning absolute path');
+      return pickedFile.path;
     }
     if (eventDir == null) {
       logger.e('Event directory is null');
@@ -547,7 +543,9 @@ class FileManager {
     if (osoba.potvrzeniPath == null) {
       return true; // Not an error - file is optional
     }
-    final expectedFile = File(path.join(zpusobilostDir.path, osoba.potvrzeniPath!));
+    final expectedFile = path.isAbsolute(osoba.potvrzeniPath!)
+        ? File(osoba.potvrzeniPath!)
+        : File(path.join(zpusobilostDir.path, osoba.potvrzeniPath!));
     if (await expectedFile.exists()) {
       try {
         await expectedFile.openRead().first;
