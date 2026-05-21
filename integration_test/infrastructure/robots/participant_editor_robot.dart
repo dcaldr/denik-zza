@@ -210,7 +210,7 @@ class ParticipantEditorRobot extends BaseRobot {
   Future<void> setBezinfekcnost(bool value) async {
     await ensureVisible(bezinfekcnostCheckbox);
     await pump();
-    final checkbox = tester.widget<CheckboxListTile>(bezinfekcnostCheckbox);
+    final checkbox = tester.widget<Checkbox>(bezinfekcnostCheckbox);
     final currentValue = checkbox.value ?? false;
 
     if (currentValue != value) {
@@ -220,7 +220,7 @@ class ParticipantEditorRobot extends BaseRobot {
 
       // Strict assertion
       final updatedCheckbox =
-          tester.widget<CheckboxListTile>(bezinfekcnostCheckbox);
+          tester.widget<Checkbox>(bezinfekcnostCheckbox);
       expect(updatedCheckbox.value, equals(value),
           reason: 'Bezinfekčnost checkbox should be $value');
     }
@@ -232,7 +232,7 @@ class ParticipantEditorRobot extends BaseRobot {
   Future<void> setZpusobilost(bool value) async {
     await ensureVisible(zpusobilostCheckbox);
     await pump();
-    final checkbox = tester.widget<CheckboxListTile>(zpusobilostCheckbox);
+    final checkbox = tester.widget<Checkbox>(zpusobilostCheckbox);
     final currentValue = checkbox.value ?? false;
 
     if (currentValue != value) {
@@ -242,7 +242,7 @@ class ParticipantEditorRobot extends BaseRobot {
 
       // Strict assertion
       final updatedCheckbox =
-          tester.widget<CheckboxListTile>(zpusobilostCheckbox);
+          tester.widget<Checkbox>(zpusobilostCheckbox);
       expect(updatedCheckbox.value, equals(value),
           reason: 'Způsobilost checkbox should be $value');
     }
@@ -805,10 +805,10 @@ class ParticipantEditorRobot extends BaseRobot {
     expect(nameField.controller?.text, isEmpty, reason: 'Form Name field should be empty');
 
     // Check checkboxes are unchecked
-    final bezinfekcnost = tester.widget<CheckboxListTile>(bezinfekcnostCheckbox);
+    final bezinfekcnost = tester.widget<Checkbox>(bezinfekcnostCheckbox);
     expect(bezinfekcnost.value, isFalse, reason: 'Bezinfekcnost should be unchecked on clean form');
 
-    final zpusobilost = tester.widget<CheckboxListTile>(zpusobilostCheckbox);
+    final zpusobilost = tester.widget<Checkbox>(zpusobilostCheckbox);
     expect(zpusobilost.value, isFalse, reason: 'Zpusobilost should be unchecked on clean form');
   }
 

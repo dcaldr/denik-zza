@@ -273,5 +273,34 @@ void main() {
 
       expect(find.text('Alergie na peří'), findsWidgets);
     });
+
+    testWidgets('setBezinfekcnost and setZpusobilost checkbox operations work',
+        (tester) async {
+      await tester.pumpWidget(
+        const BaseTestWidget(
+          child: SingleChildScrollView(child: ParticipantRegistrationForm()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final robot = ParticipantEditorRobot(tester);
+
+      // Verify assertFormClean is initially satisfied
+      await robot.assertFormClean();
+
+      // Check bezinfekcnost
+      await robot.setBezinfekcnost(true);
+      expect(tester.widget<Checkbox>(robot.bezinfekcnostCheckbox).value, isTrue);
+
+      await robot.setBezinfekcnost(false);
+      expect(tester.widget<Checkbox>(robot.bezinfekcnostCheckbox).value, isFalse);
+
+      // Check zpusobilost
+      await robot.setZpusobilost(true);
+      expect(tester.widget<Checkbox>(robot.zpusobilostCheckbox).value, isTrue);
+
+      await robot.setZpusobilost(false);
+      expect(tester.widget<Checkbox>(robot.zpusobilostCheckbox).value, isFalse);
+    });
   });
 }
