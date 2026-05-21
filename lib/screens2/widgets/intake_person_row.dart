@@ -23,7 +23,7 @@ class IntakePersonRow extends StatelessWidget {
     return Padding(
       padding: isMobile
           ? const EdgeInsets.symmetric(horizontal: 8, vertical: 4)
-          : AppSpacing.containerPadding,
+          : const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: Row(
         children: [
           Expanded(

@@ -27,6 +27,7 @@ class IntakeMainContent extends StatefulWidget {
   final Function(String) onFileUploaded;
   final Directory? zpusobilostFolder;
   final ParticipantRegistrationForm participantRegistrationForm;
+  final Widget personRow;
 
   const IntakeMainContent({
     super.key,
@@ -34,6 +35,7 @@ class IntakeMainContent extends StatefulWidget {
     required this.onFileUploaded,
     required this.zpusobilostFolder,
     required this.participantRegistrationForm,
+    required this.personRow,
   });
 
   @override
@@ -221,27 +223,23 @@ class _IntakeMainContentState extends State<IntakeMainContent> {
           }
 
           // Desktop/Tablet: Side-by-side
-          // Use wideContentMaxWidth for the row
-          return Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                  maxWidth: AppBreakpoints.wideContentMaxWidth),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Left Column: Form
-                  Expanded(
-                    flex: 4,
-                    child: _buildLeftColumn(context, constraints, isNarrow),
-                  ),
-                  const SizedBox(width: AppSpacing.xxl),
-                  // Right Column: Camera/Gallery (Always fills remaining vertical space)
-                  Expanded(
-                    flex: 3,
-                    child: _buildRightColumn(context, constraints, isNarrow),
-                  ),
-                ],
-              ),
+          return Align(
+            alignment: Alignment.topCenter,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Left Column: Form
+                Expanded(
+                  flex: 3,
+                  child: _buildLeftColumn(context, constraints, isNarrow),
+                ),
+                const SizedBox(width: AppSpacing.xxl),
+                // Right Column: Camera/Gallery (Always fills remaining vertical space)
+                Expanded(
+                  flex: 2,
+                  child: _buildRightColumn(context, constraints, isNarrow),
+                ),
+              ],
             ),
           );
         },
@@ -252,20 +250,15 @@ class _IntakeMainContentState extends State<IntakeMainContent> {
   Widget _buildLeftColumn(
       BuildContext context, BoxConstraints constraints, bool isNarrow) {
     if (isNarrow) {
-      // Mobile: Just return the form.
-      // The parent (build method) will wrap this in a ScrollView/Column.
-      return widget.participantRegistrationForm;
+      // Mobile: Return Column with personRow and form.
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          widget.personRow,
+          widget.participantRegistrationForm,
+        ],
+      );
     }
-
-    // --- Bell Curve Density (Using SCREEN dimensions) ---
-    // Mobile (<600): Standard (Touch)
-    // Tablet/Laptop (600-1399 OR short): Compact (Dense)
-    // Desktop (Width>=1400 AND Height>=900): Standard (Breathing room)
-    final screenWidth = MediaQuery.sizeOf(context).width;
-    final screenHeight = MediaQuery.sizeOf(context).height;
-    final isMobile = screenWidth < 600;
-    final isDesktop = screenWidth >= 1400 && screenHeight >= 900;
-    final bool useStandardDensity = isMobile || isDesktop;
 
     // 2. Layout (Scroll): Depends on HEIGHT.
     // If we don't have enough vertical space for the Fixed Layout, use Scrollable.
@@ -273,38 +266,34 @@ class _IntakeMainContentState extends State<IntakeMainContent> {
     final bool useScrollableLayout =
         AppBreakpoints.isCompactHeight(constraints.maxHeight);
 
-    // Create the appropriate Theme (Density + Padding)
-    final themeData = Theme.of(context).copyWith(
-      visualDensity: useStandardDensity
-          ? VisualDensity.standard
-          : VisualDensity.compact,
-      inputDecorationTheme: Theme.of(context).inputDecorationTheme.copyWith(
-            isDense: !useStandardDensity,
-            // Use default Material padding for Standard, dense for Compact
-            contentPadding: useStandardDensity
-                ? null 
-                : const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-          ),
-    );
-
-    final themedForm = Theme(
-      data: themeData,
-      child: widget.participantRegistrationForm,
-    );
-
     if (useScrollableLayout) {
       // < 800px Height: Wrap in ScrollView to handle overflow gracefully
       return ZzaScrollable(
         controller: _formScrollController,
         child: SingleChildScrollView(
           controller: _formScrollController,
-          child: themedForm,
+          child: Padding(
+            padding: const EdgeInsets.only(right: 8.0, bottom: 8.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                widget.personRow,
+                widget.participantRegistrationForm,
+              ],
+            ),
+          ),
         ),
       );
     }
 
-    // Default Desktop (> 800px Height): Return validation form directly (Fixed Layout).
-    return themedForm;
+    // >= 800px Height: Fixed Layout (no scrolling)
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        widget.personRow,
+        Expanded(child: widget.participantRegistrationForm),
+      ],
+    );
   }
 
   Widget _buildRightColumn(

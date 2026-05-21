@@ -26,8 +26,9 @@ class AppBreakpoints {
   static const double tablet = 900.0;
   static const double desktop = 1200.0;
 
-  // Height breakpoint for compact vertical layouts
-  static const double compactHeight = 800.0;
+  /// Height below which the app should switch to a compact (scrollable) layout.
+  /// Adjusted to 700.0 so default 720p screens do not trigger unnecessary scrolling.
+  static const double compactHeight = 700.0;
 
   // Default Window Dimensions (Windows Runner)
   // Matches windows/runner/main.cpp - "flutter run" size

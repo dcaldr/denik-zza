@@ -29,9 +29,6 @@ class _NewIntakeFormImprovedState extends State<NewIntakeFormImproved> {
   final GlobalKey<ParticipantRegistrationFormState> _participantFormKey =
       GlobalKey<ParticipantRegistrationFormState>();
 
-  // Widget instances
-  ParticipantRegistrationForm? _participantRegistrationForm;
-
   // Key for PersonAutocomplete to force rebuild
   Key _personAutocompleteKey = UniqueKey();
 
@@ -44,7 +41,6 @@ class _NewIntakeFormImprovedState extends State<NewIntakeFormImproved> {
     _controller = IntakeController();
     _controller.addListener(_onControllerStateChanged);
     _initializeController();
-    _initializeWidgets();
   }
 
   @override
@@ -60,9 +56,6 @@ class _NewIntakeFormImprovedState extends State<NewIntakeFormImproved> {
       return;
     }
     setState(() {
-      // Rebuild participant form when person changes (always show form)
-      _participantRegistrationForm = _createParticipantForm();
-
       // Only regenerate key for actual UI reset (when creating truly new person)
       // Add null safety check
       if (_controller.isNewPerson &&
@@ -96,11 +89,7 @@ class _NewIntakeFormImprovedState extends State<NewIntakeFormImproved> {
     }
   }
 
-  void _initializeWidgets() {
-    _participantRegistrationForm = _createParticipantForm();
-  }
-
-  ParticipantRegistrationForm _createParticipantForm() {
+  ParticipantRegistrationForm _createParticipantForm({int? columnsOverride}) {
     return ParticipantRegistrationForm(
       key: _participantFormKey,
       osoba: _controller.selectedPerson,
@@ -109,6 +98,7 @@ class _NewIntakeFormImprovedState extends State<NewIntakeFormImproved> {
       onRefresh: _refreshPage,
       enableStickyFooter:
           true, // Hide internal button (handled by IntakeBottomRow)
+      columnsOverride: columnsOverride,
       // Inject shared logic instances so restrictions added in the UI
       // are saved when IntakeController.saveData() calls update().
       omezeniLogic: _controller.omezeniLogic,
@@ -217,6 +207,23 @@ class _NewIntakeFormImprovedState extends State<NewIntakeFormImproved> {
 
   @override
   Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    final formWidget = _createParticipantForm(
+      columnsOverride: width >= 1200 ? 3 : null,
+    );
+
+    final personRow = ListenableBuilder(
+      listenable: _controller,
+      builder: (context, child) {
+        return IntakePersonRow(
+          key: _personAutocompleteKey,
+          onPersonSelected: _onPersonSelected,
+          onRefresh: _refreshPage,
+          availablePersons: _controller.availablePersons,
+        );
+      },
+    );
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Příjímací formulář', key: Key('IntakeForm_title_text')),
@@ -232,25 +239,14 @@ class _NewIntakeFormImprovedState extends State<NewIntakeFormImproved> {
           constraints: const BoxConstraints(maxWidth: 1600),
           child: Column(
             children: [
-              ListenableBuilder(
-                listenable: _controller,
-                builder: (context, child) {
-                  return IntakePersonRow(
-                    key: _personAutocompleteKey,
-                    onPersonSelected: _onPersonSelected,
-                    onRefresh: _refreshPage,
-                    availablePersons: _controller.availablePersons,
-                  );
-                },
-              ),
-              // Always show the form since we always have a person (even if new)
               // Always show the form since we always have a person (even if new)
               Expanded(
                 child: IntakeMainContent(
                   selectedPerson: _controller.selectedPerson,
                   onFileUploaded: _onFileUploaded,
                   zpusobilostFolder: _controller.zpusobilostFolder,
-                  participantRegistrationForm: _participantRegistrationForm!,
+                  participantRegistrationForm: formWidget,
+                  personRow: personRow,
                 ),
               ),
               // Always show the bottom row since we always have a form
@@ -259,7 +255,7 @@ class _NewIntakeFormImprovedState extends State<NewIntakeFormImproved> {
                 selectedPerson: _controller.selectedPerson,
                 onFileUploaded: _onFileUploaded,
                 handleSave: _handleSave,
-                participantRegistrationForm: _participantRegistrationForm!,
+                participantRegistrationForm: formWidget,
                 onCancel: _refreshPage,
               ),
             ],

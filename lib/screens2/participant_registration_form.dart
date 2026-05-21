@@ -25,6 +25,7 @@ class ParticipantRegistrationForm extends StatefulWidget {
   final Function(bool Function())? onValidate;
   final Function(MemoryOsoba)? onOsobaEdited;
   final VoidCallback? onRefresh;
+  final int? columnsOverride;
 
   /// Optional: inject shared logic instances so the caller controls saving.
   /// When null the form creates its own instances (standalone page behaviour).
@@ -39,6 +40,7 @@ class ParticipantRegistrationForm extends StatefulWidget {
     this.onRefresh,
     this.enableStickyFooter = false,
     this.bypassLayoutBuilder = false,
+    this.columnsOverride,
     this.omezeniLogic,
     this.lekLogic,
   });
@@ -368,7 +370,7 @@ class ParticipantRegistrationFormState
         // Use CONSTRAINTS width for proper split-screen support.
         // This ensures the form adapts to its actual available space,
         // not the full screen width.
-        final columnCount = AppBreakpoints.getColumnCount(width);
+        final columnCount = widget.columnsOverride ?? AppBreakpoints.getColumnCount(width);
 
         // 3. Determine Layout Mode (Mobile vs Desktop)
         //    We use width for this decision, consistent with AppBreakpoints
@@ -376,7 +378,9 @@ class ParticipantRegistrationFormState
 
         // 4. Build Content
         return Padding(
-          padding: AppSpacing.containerPadding,
+          padding: isMobile
+              ? AppSpacing.containerPadding
+              : const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Form(
             key: _formKey,
             child: Column(
@@ -601,42 +605,75 @@ class ParticipantRegistrationFormState
   }
 
   Widget _buildCheckboxSection() {
+    final titleStyle = Theme.of(context).textTheme.titleSmall ??
+        const TextStyle(fontWeight: FontWeight.bold);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           'Potvrzení',
-          style: Theme.of(context).textTheme.titleMedium,
+          style: titleStyle,
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 4),
         Row(
           children: [
             Expanded(
-              child: CheckboxListTile(
-                key: const Key(
-                    'ParticipantRegistrationForm_bezinfekcnost_checkbox'),
-                title: const Text('Má bezinfekčnost'),
-                value: _bezinfekcnost,
-                onChanged: (bool? value) {
-                  setState(() {
-                    _bezinfekcnost = value ?? false;
-                  });
-                },
-                controlAffinity: ListTileControlAffinity.leading,
+              child: InkWell(
+                onTap: () => setState(() => _bezinfekcnost = !_bezinfekcnost),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Checkbox(
+                        key: const Key('ParticipantRegistrationForm_bezinfekcnost_checkbox'),
+                        value: _bezinfekcnost,
+                        onChanged: (bool? value) {
+                          setState(() {
+                            _bezinfekcnost = value ?? false;
+                          });
+                        },
+                      ),
+                      const SizedBox(width: 4),
+                      const Expanded(
+                        child: Text(
+                          'Má bezinfekčnost',
+                          style: TextStyle(fontSize: 13),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
             Expanded(
-              child: CheckboxListTile(
-                key: const Key(
-                    'ParticipantRegistrationForm_zpusobilost_checkbox'),
-                title: const Text('Má potvrzení o způsobilosti'),
-                value: _zpusobilost,
-                onChanged: (bool? value) {
-                  setState(() {
-                    _zpusobilost = value ?? false;
-                  });
-                },
-                controlAffinity: ListTileControlAffinity.leading,
+              child: InkWell(
+                onTap: () => setState(() => _zpusobilost = !_zpusobilost),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Checkbox(
+                        key: const Key('ParticipantRegistrationForm_zpusobilost_checkbox'),
+                        value: _zpusobilost,
+                        onChanged: (bool? value) {
+                          setState(() {
+                            _zpusobilost = value ?? false;
+                          });
+                        },
+                      ),
+                      const SizedBox(width: 4),
+                      const Expanded(
+                        child: Text(
+                          'Má potvrzení o způsobilosti',
+                          style: TextStyle(fontSize: 13),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ],
@@ -748,38 +785,13 @@ class _ParticipantRegistrationPageState
           final _ = constraints.maxWidth; // Reserved for future responsive use
           final height = constraints.maxHeight;
 
-          // --- Density Logic (Medical-first: Standard by default) ---
-          // Standard density for touch devices (larger touch targets)
-          // Compact density for desktop with reasonable height (<750px)
-          final screenHeight = MediaQuery.sizeOf(context).height;
-          final isTouch = AppBreakpoints.useTouchMode(context);
-          final useCompactDensity = !isTouch && screenHeight < 750;
-
           // Layout: Scrollable if short height
           final useScrollableLayout = AppBreakpoints.isCompactHeight(height);
 
-          // Theme for density
-          final themeData = Theme.of(context).copyWith(
-            visualDensity: useCompactDensity
-                ? VisualDensity.compact
-                : VisualDensity.standard,
-            inputDecorationTheme:
-                Theme.of(context).inputDecorationTheme.copyWith(
-                      isDense: useCompactDensity,
-                      contentPadding: useCompactDensity
-                          ? const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 10)  // 10px for breathing room
-                          : null,
-                    ),
-          );
-
-          // Form widget with theme applied
-          final formWidget = Theme(
-            data: themeData,
-            child: ParticipantRegistrationForm(
-              key: _formKey,
-              enableStickyFooter: !useScrollableLayout,
-            ),
+          // Form widget without local theme override (inherits global ZzaTheme)
+          final formWidget = ParticipantRegistrationForm(
+            key: _formKey,
+            enableStickyFooter: !useScrollableLayout,
           );
 
           if (useScrollableLayout) {

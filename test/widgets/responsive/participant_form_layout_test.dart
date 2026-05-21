@@ -105,10 +105,9 @@ void main() {
       expect(find.byType(CustomScrollView), findsNothing);
     });
     
-    // NEW TEST: Verify Standard Laptop (1366x768) uses SCROLLABLE layout logic
-    // 768px - 56px (AppBar) = 712px < 800px Threshold -> Scrollable Mode
+    // Laptop Size (1366x768): Fits Without Scrolling (712px height > 700px threshold)
     testWidgets(
-        'Laptop Size (1366x768): Uses Scrollable Layout (Safety)',
+        'Laptop Size (1366x768): Fits Without Scrolling',
         (WidgetTester tester) async {
       // 1. Set Laptop Size
       tester.view.physicalSize = const Size(1366, 768);
@@ -118,9 +117,9 @@ void main() {
           .pumpWidget(const MaterialApp(home: ParticipantRegistrationPage()));
       await tester.pumpAndSettle();
 
-      // 2. Expect ScrollView (Compact Layout) because 712 < 800 (Safety Threshold)
-      // This allows the BIG standard fields to fit via scrolling.
-      expect(find.byType(SingleChildScrollView), findsOneWidget);
+      // 2. Expect no ScrollView (Fit to Screen) because 712 > 700 (Compact Height Breakpoint)
+      expect(find.byType(SingleChildScrollView), findsNothing);
+      expect(find.byType(CustomScrollView), findsNothing);
     });
   });
 }

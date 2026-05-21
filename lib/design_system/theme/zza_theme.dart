@@ -40,7 +40,7 @@ class ZzaTheme {
       fontFamily: AppTypography.fontFamily,
 
       // Visual density
-      visualDensity: VisualDensity.comfortable,
+      visualDensity: VisualDensity.adaptivePlatformDensity,
 
       // ========================================
       // BUTTON THEMES
@@ -187,12 +187,13 @@ class ZzaTheme {
           ),
         ),
 
-        // Padding (responsive: touch=16px, desktop=12px)
+        isDense: !isTouch,
+        // Padding (responsive: touch=16px, desktop=10px)
         contentPadding: isTouch
             ? const EdgeInsets.all(AppSpacing.l)  // 16px (touch-friendly)
             : const EdgeInsets.symmetric(
-                vertical: AppSpacing.m,    // 12px (desktop compact)
-                horizontal: AppSpacing.l,  // 16px
+                vertical: 10,    // 10px (desktop compact)
+                horizontal: 8,   // 8px
               ),
 
         // Fill (minimalistic - no background fill)

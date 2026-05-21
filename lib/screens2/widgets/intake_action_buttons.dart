@@ -37,60 +37,72 @@ class IntakeActionButtons extends StatelessWidget {
         ? 'uložit a přišla'
         : 'uložit a přišel';
 
+    Widget buildButton({
+      required Key key,
+      required VoidCallback? onPressed,
+      required IconData icon,
+      required String labelText,
+      required Color color,
+    }) {
+      final style = ElevatedButton.styleFrom(
+        foregroundColor: Colors.white,
+        backgroundColor: color,
+        padding: buttonPadding,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+        ),
+      );
+      if (isMobile) {
+        return ElevatedButton(
+          key: key,
+          onPressed: onPressed,
+          style: style,
+          child: Icon(icon, color: Colors.white, size: iconSize),
+        );
+      } else {
+        return ElevatedButton.icon(
+          key: key,
+          onPressed: onPressed,
+          icon: Icon(icon, color: Colors.white, size: iconSize),
+          label: Text(labelText),
+          style: style,
+        );
+      }
+    }
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.end,
       children: [
         Tooltip(
           message: arrivedLabel,
-          child: ElevatedButton.icon(
+          child: buildButton(
             key: const Key('IntakeForm_saveAndArrived_button'),
             onPressed: () => handleSave(true),
-            icon: Icon(Icons.check_circle, color: Colors.white, size: iconSize),
-            label: isMobile ? const SizedBox.shrink() : Text(arrivedLabel),
-            style: ElevatedButton.styleFrom(
-              foregroundColor: Colors.white,
-              backgroundColor: Colors.green,
-              padding: buttonPadding,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
+            icon: Icons.check_circle,
+            labelText: arrivedLabel,
+            color: Colors.green,
           ),
         ),
         SizedBox(width: spacing),
         Tooltip(
           message: 'uložit',
-          child: ElevatedButton.icon(
+          child: buildButton(
             key: const Key('IntakeBottomRow_save_button'),
             onPressed: () => handleSave(false),
-            icon: Icon(Icons.save, color: Colors.white, size: iconSize),
-            label: isMobile ? const SizedBox.shrink() : const Text('uložit'),
-            style: ElevatedButton.styleFrom(
-              foregroundColor: Colors.white,
-              backgroundColor: Colors.blue,
-              padding: buttonPadding,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
+            icon: Icons.save,
+            labelText: 'uložit',
+            color: Colors.blue,
           ),
         ),
         SizedBox(width: spacing),
         Tooltip(
           message: 'neukládat',
-          child: ElevatedButton.icon(
+          child: buildButton(
             key: const Key('IntakeForm_cancel_button'),
             onPressed: onCancel,
-            icon: Icon(Icons.cancel, color: Colors.white, size: iconSize),
-            label: isMobile ? const SizedBox.shrink() : const Text('neukládat'),
-            style: ElevatedButton.styleFrom(
-              foregroundColor: Colors.white,
-              backgroundColor: Colors.red,
-              padding: buttonPadding,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
+            icon: Icons.cancel,
+            labelText: 'neukládat',
+            color: Colors.red,
           ),
         ),
       ],

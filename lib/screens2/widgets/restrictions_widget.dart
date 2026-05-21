@@ -166,9 +166,8 @@ class _RestrictionsWidgetState extends State<RestrictionsWidget> {
     // which fall outside the global 'compact' (600px) definition but still need space optimization.
     final isBrief = screenHeight < 800;
 
-    // 2.7 items for compact (ensure peek + fit 720p), 3.7 for tall
-    // Increased from 2.3/3.3 to guarantee "next item" peek is visible behind the 32px gradient
-    final targetItems = isBrief ? 2.7 : 3.7;
+    // 2.2 items for compact (ensure peek + fit 720p), 3.7 for tall
+    final targetItems = isBrief ? 2.2 : 3.7;
 
     final listHeight =
         AppBreakpoints.getListHeight(context, itemCount: 1) * targetItems;

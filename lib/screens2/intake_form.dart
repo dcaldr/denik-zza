@@ -17,9 +17,11 @@ class OldIntakeForm extends StatefulWidget {
   const OldIntakeForm({super.key});
 
   @override
+  // ignore: deprecated_member_use_from_same_package
   State<OldIntakeForm> createState() => _OldIntakeFormState();
 }
 
+// ignore: deprecated_member_use_from_same_package
 class _OldIntakeFormState extends State<OldIntakeForm> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   
@@ -168,21 +170,21 @@ class _OldIntakeFormState extends State<OldIntakeForm> {
                 child: SingleChildScrollView(
                   child: ConstrainedBox(
                     constraints: BoxConstraints(
-                      minHeight: MediaQuery.of(context).size.height
+                      minHeight: MediaQuery.of(context).size.height,
                     ),
                     child: Column(
-                      children: [          
-                             IntakePersonRow(
-                          onPersonSelected: _onPersonSelected, 
-                          onRefresh: _refreshPage,
-                          availablePersons: _availablePersons,
-                        ),
+                      children: [
                         if (_participantRegistrationForm != null)
                           IntakeMainContent(
                             selectedPerson: selectedPerson,
                             onFileUploaded: _onFileUploaded,
                             zpusobilostFolder: zpusobilostFolder,
                             participantRegistrationForm: _participantRegistrationForm!,
+                            personRow: IntakePersonRow(
+                              onPersonSelected: _onPersonSelected,
+                              onRefresh: _refreshPage,
+                              availablePersons: _availablePersons,
+                            ),
                           ),
                       ],
                     ),

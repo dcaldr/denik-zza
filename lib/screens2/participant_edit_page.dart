@@ -4,7 +4,7 @@ import 'package:denik_zza/design_system/tokens/app_spacing.dart';
 import 'package:denik_zza/screens2/participant_registration_form.dart';
 import 'package:denik_zza/screens2/services/participant_registration_service.dart';
 import 'package:denik_zza/screens2/widgets/memory_restriction_widget.dart';
-import 'package:denik_zza/design_system/tokens/app_breakpoints.dart';
+
 
 class ParticipantEditPage extends StatefulWidget {
   final MemoryOsoba participant;
@@ -109,35 +109,13 @@ class _ParticipantEditPageState extends State<ParticipantEditPage> {
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
-          final screenHeight = MediaQuery.sizeOf(context).height;
-          final isTouch = AppBreakpoints.useTouchMode(context);
-          final useCompactDensity = !isTouch && screenHeight < 750;
-
           return Padding(
             padding: AppSpacing.screenPadding,
             child: Column(
               children: [
                 Expanded(
                   child: SingleChildScrollView(
-                    child: Theme(
-                      data: useCompactDensity
-                          ? Theme.of(context).copyWith(
-                              visualDensity: VisualDensity.compact,
-                              inputDecorationTheme: Theme.of(context)
-                                  .inputDecorationTheme
-                                  .copyWith(
-                                    isDense: useCompactDensity,
-                                    contentPadding: useCompactDensity
-                                        ? const EdgeInsets.symmetric(
-                                            horizontal: 8,
-                                            vertical: 10,
-                                          )
-                                        : null,
-                                  ),
-                            )
-                          : Theme.of(context),
-                      child: _participantRegistrationForm ?? const SizedBox(),
-                    ),
+                    child: _participantRegistrationForm ?? const SizedBox(),
                   ),
                 ),
                 AppSpacing.mediumGap,
