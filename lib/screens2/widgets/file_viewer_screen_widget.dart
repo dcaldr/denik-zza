@@ -207,15 +207,37 @@ class _FileViewerScreenState extends State<FileViewerScreen> {
   }
 
   Widget _buildView(String extension) {
+    Widget content;
     if (extension == '.pdf') {
-      return _buildPDFView();
+      content = _buildPDFView();
     } else if (extension == '.jpg' ||
         extension == '.jpeg' ||
         extension == '.png') {
-      return _buildImageView();
+      content = _buildImageView();
     } else {
-      return const Center(child: Text('Nepodporovaný formát souboru'));
+      content = const Center(child: Text('Nepodporovaný formát souboru'));
     }
+
+    return Stack(
+      children: [
+        content,
+        if (widget.onReset != null)
+          Positioned(
+            top: 8,
+            right: 8,
+            child: Material(
+              color: Colors.black54,
+              shape: const CircleBorder(),
+              clipBehavior: Clip.hardEdge,
+              child: IconButton(
+                icon: const Icon(Icons.close, color: Colors.white),
+                tooltip: 'Odstranit soubor',
+                onPressed: widget.onReset,
+              ),
+            ),
+          ),
+      ],
+    );
   }
 
   Widget _buildPDFView() {

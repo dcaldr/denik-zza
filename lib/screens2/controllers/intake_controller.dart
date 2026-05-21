@@ -88,7 +88,14 @@ class IntakeController extends SafeChangeNotifier {
     /// Handle file upload
   void uploadFile(String newFilePath) {
     if (selectedPerson != null) {
-      selectedPerson!.potvrzeniPath = newFilePath;
+      // TODO: Orphaned File Cleanup
+      // In production mode, files are copied immediately to the app's folder upon selection.
+      // If a user removes the file here (newFilePath is empty), the copied file remains orphaned on disk.
+      // We should eventually delete it to save space, but with strict safety checks:
+      // 1. Ensure we ONLY delete from our app's specific 'zpusobilost' folder.
+      // 2. Be extremely careful in inMemory mode, as the path is the absolute path to the user's original file!
+      // (Note: Deleting won't affect other participants because each upload gets a unique timestamped filename).
+      selectedPerson!.potvrzeniPath = newFilePath.isEmpty ? null : newFilePath;
       notifyListeners();
     }
   }
