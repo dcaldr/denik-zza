@@ -45,12 +45,16 @@ class FileViewerScreen extends StatefulWidget {
   /// Parent can cache these bytes and pass back via [cachedBytes].
   final void Function(Uint8List bytes, String forPath)? onBytesLoaded;
 
+  /// Callback when the user wants to reset/remove the file.
+  final VoidCallback? onReset;
+
   const FileViewerScreen({
     super.key,
     required this.initialFilePath,
     this.fileReader,
     this.cachedBytes,
     this.onBytesLoaded,
+    this.onReset,
   });
 
   @override
@@ -176,9 +180,21 @@ class _FileViewerScreenState extends State<FileViewerScreen> {
             const SizedBox(height: 8),
             Text(_errorMessage!, style: const TextStyle(color: Colors.red)),
             const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: _loadFileAsync,
-              child: const Text('Zkusit znovu'),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                ElevatedButton(
+                  onPressed: _loadFileAsync,
+                  child: const Text('Zkusit znovu'),
+                ),
+                if (widget.onReset != null) ...[
+                  const SizedBox(width: 16),
+                  OutlinedButton(
+                    onPressed: widget.onReset,
+                    child: const Text('Zrušit'),
+                  ),
+                ],
+              ],
             ),
           ],
         ),

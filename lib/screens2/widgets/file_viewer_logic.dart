@@ -59,7 +59,15 @@ class _FileViewerLogicState extends State<FileViewerLogic> {
   @override
   Widget build(BuildContext context) {
     return _filePath != null && _filePath!.isNotEmpty
-        ? FileViewerScreen(initialFilePath: _filePath!)
+        ? FileViewerScreen(
+            initialFilePath: _filePath!,
+            onReset: () {
+              setState(() {
+                _filePath = null;
+              });
+              widget.onFileUploaded('');
+            },
+          )
         : LayoutBuilder(
             builder: (context, constraints) {
               // If height is too small, show a simplified version

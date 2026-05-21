@@ -345,6 +345,7 @@ class _IntakeMainContentState extends State<IntakeMainContent> {
         initialFilePath: currentPath,
         cachedBytes: bytesToUse,
         onBytesLoaded: _handleBytesLoaded,
+        onReset: () => widget.onFileUploaded(''),
       );
     } else {
       return FileViewerLogic(onFileUploaded: widget.onFileUploaded);
