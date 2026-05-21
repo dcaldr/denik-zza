@@ -31,6 +31,9 @@ import '../../infrastructure/data/models/test_participant.dart';
 import '../../infrastructure/data/expected_world_state.dart';
 import '../../infrastructure/helpers/bounded_settle.dart';
 import '../../infrastructure/helpers/test_step_logger.dart';
+import '../../infrastructure/scenarios/event_setup_scenario.dart';
+import '../../infrastructure/scenarios/participant_registration_scenario.dart';
+import '../../infrastructure/scenarios/process_intake_scenario.dart';
 import '../../../test/setup_templates/hardcoded_setup.dart';
 import '../../../test/utils/capturing_system_interface.dart';
 
@@ -655,16 +658,14 @@ void main() {
         });
 
         await logger.step('Create Event: ${jurskyParkEvent.title}', () async {
-          await dashboard.tapCreateNewEvent();
-          await dashboard.waitForKey('EventRegistrationForm_nadpis_input');
-
-          await eventEditor.enterEventName(jurskyParkEvent.title);
-          await eventEditor.enterDescription(jurskyParkEvent.description);
-          await eventEditor.enterDates(
-            DateTime.parse(jurskyParkEvent.dateFrom),
-            DateTime.parse(jurskyParkEvent.dateTo),
+          await runEventSetupScenario(
+            dashboard: dashboard,
+            eventEditor: eventEditor,
+            title: jurskyParkEvent.title,
+            description: jurskyParkEvent.description,
+            dateFrom: DateTime.parse(jurskyParkEvent.dateFrom),
+            dateTo: DateTime.parse(jurskyParkEvent.dateTo),
           );
-          await eventEditor.submit();
 
           // Wait for event to appear
           final eventFound = await dashboard.waitForText(jurskyParkEvent.title,
@@ -692,86 +693,18 @@ void main() {
                   () async {
             // Ensure form is clean (checkboxes reset) before starting
             // This catches bugs where previous participant's flags persist
-            await participantEditor.assertFormClean();
-
             // Fill basic form data
             // STRATEGY: Skip manual DOB/Gender entry for most to verify Autocomplete
             // EXCEPTION: Explicitly enter for P3 and P7 to verify manual override works
             final bool manualEntry =
                 (i == 2 || i == 6); // P3 (Jan Hus), P7 (Karel IV)
 
-            await participantEditor.fillFromTestData(
-              p,
-              skipDatumNarozeni: !manualEntry,
-              skipPohlavi: !manualEntry,
+            await runParticipantRegistrationScenario(
+              participantEditor: participantEditor,
+              participant: p,
+              manualEntry: manualEntry,
+              index: i,
             );
-
-            // SPECIAL CHECKS FOR P3 and P5 (New Data Coverage)
-            if (i == 2) {
-              // P3 Jan Hus (Only Zpusobilost)
-              // Robot fillFromTestData already handles setting the checkboxes based on the model
-              // We just trust the robot here, verification happens in DB check
-            }
-
-            // Medication Tests
-            for (int j = 0; j < p.leky.length; j++) {
-              final med = p.leky[j];
-              // Build the same formatted string that addMedication() uses, to keep
-              // addMedicationViaEnter in sync with what _parseMedicationInput expects.
-              final medParts = <String>[];
-              if (med.davkovani != null) medParts.add(med.davkovani!);
-              if (med.kdy != null) medParts.add(med.kdy!);
-              final medText = medParts.isEmpty
-                  ? med.nazev
-                  : '${med.nazev} (${medParts.join(', ')})';
-
-              if (i == 5 && j == 0) {
-                await participantEditor.addMedicationViaEnter(medText);
-              } else if (i == 12 && j == 2) {
-                await participantEditor.addMedicationViaTab(
-                    'Ibal', 'Ibalgin 400mg (1 tableta, Při bolesti)');
-              } else {
-                await participantEditor.addMedication(med);
-              }
-            }
-
-            // Restriction Tests
-            for (int j = 0; j < p.omezeni.length; j++) {
-              final r = p.omezeni[j];
-              if (i == 2 && j == 0) {
-                await participantEditor.addRestrictionViaEnter(r.popis);
-              } else if (i == 6 && j == 0) {
-                // Milada is the FIRST participant with this latex allergy — no DB entry to Tab-complete yet.
-                // Autocomplete of this entry is tested via i==7 TabThenModify (Seifert, after Milada is saved).
-                await participantEditor.addRestriction(r);
-              } else if (i == 7 && j == 0) {
-                await participantEditor.addRestrictionViaTabThenModify(
-                    'Alergie na l',
-                    'Alergie na latex (používat nitrilové rukavice)',
-                    r.popis);
-              } else if (i == 8 && j == 0) {
-                await participantEditor.addRestrictionViaClearAfterTab(
-                    'Alergie na pr',
-                    'Alergie na prach (knihy, staré prostory)',
-                    r.popis);
-              } else if (i == 12 && j == 0) {
-                await participantEditor.addRestrictionViaDropdownClick(
-                    'Alergie na pr',
-                    'Alergie na prach (knihy, staré prostory)');
-                await participantEditor.addRestriction(r);
-              } else if (i == 12 && j == 1) {
-                await participantEditor.addRestrictionRejectSuggestion(
-                    'Alergie na', r.popis);
-              } else if (i == 12 && j == 2) {
-                await participantEditor.addRestrictionViaTab('Alergie na pr',
-                    'Alergie na prach (knihy, staré prostory)');
-              } else {
-                await participantEditor.addRestriction(r);
-              }
-            }
-
-            await participantEditor.tapSubmit();
-            await participantEditor.waitForFormReady();
 
             await dbHelpers.waitForParticipantPersisted(
               jmeno: p.jmeno,
@@ -850,21 +783,6 @@ void main() {
           await intake.waitForFormReady();
         }
 
-        Future<void> fillParticipantInIntakeForm(TestParticipant p) async {
-          await participantEditor.fillFromTestData(
-            p,
-            skipDatumNarozeni: false,
-            skipPohlavi: false,
-            checkSubmitButton: false,
-          );
-          for (final med in p.leky) {
-            await participantEditor.addMedication(med);
-          }
-          for (final r in p.omezeni) {
-            await participantEditor.addRestriction(r);
-          }
-        }
-
         final intakeOrder = List<int>.generate(
           jurskyParkParticipants.length,
           (idx) => idx,
@@ -872,57 +790,38 @@ void main() {
           ..remove(jaraDatasetIndex)
           ..insert(jaraIntakePosition, jaraDatasetIndex);
 
-        // Process all 16 participants with various scenarios
-        for (int turn = 0; turn < intakeOrder.length; turn++) {
-          final i = intakeOrder[turn];
-          final p = jurskyParkParticipants[i];
-
-          await logger.step(
-              'Intake ${turn + 1}/${jurskyParkParticipants.length}: ${p.jmeno} ${p.prijmeni}',
-              () async {
-            if (i == jaraDatasetIndex) {
-              // Jára Cimrman - Create during Intake
-              // Exercise the "new person via intake search" route:
-              // Type name → no autocomplete match → form stays in new-person mode (id=-1).
-              // This is the route that was previously untested/forgotten.
-              await intake.searchForNewPerson('${p.jmeno} ${p.prijmeni}');
-
-              // --- TEST CANCEL FLOW ---
-              await fillParticipantInIntakeForm(p);
-
-              await intake.tapCancel();
-              await intake.waitForFormReady();
-
-              // Verify DB didn't save anything
+        // Process all 16 participants via the scenario.
+        // DB assertions and world-state mutations are kept here (test runner responsibility).
+        await logger.step(
+            'Intake: Process all ${jurskyParkParticipants.length} participants',
+            () async {
+          await runProcessIntakeScenario(
+            intake: intake,
+            participantEditor: participantEditor,
+            participants: jurskyParkParticipants,
+            intakeOrder: intakeOrder,
+            jaraDatasetIndex: jaraDatasetIndex,
+            onJaraCancelVerify: (p) async {
+              // Verify DB didn't save anything on cancel
               await dbHelpers.verifyParticipantDoesNotExist(
                   jmeno: p.jmeno, prijmeni: p.prijmeni);
-
-              // --- NOW CREATE FOR REAL ---
-              await fillParticipantInIntakeForm(p);
-
-              await intake.tapSaveAndArrived();
-
+            },
+            onJaraCreated: (p) async {
+              // After the real save:
               await dbHelpers.waitForParticipantPersisted(
                   jmeno: p.jmeno, prijmeni: p.prijmeni);
               await dbHelpers
                   .verifyCompleteParticipant(p.copyWith(prisel: true));
               await verifyIntakeSave(p, true);
-
               // Update ExpectedWorldState so subsequent checks pass
               world.addNewParticipant(p);
               jaraWorldIndex = world.participants.length - 1;
               world.markArrived(jaraWorldIndex!);
-              return; // Skip the rest of the loop for this participant
-            }
-
-            // Always select existing participant first
-            await intake.selectParticipant('${p.jmeno} ${p.prijmeni}');
-
-            // Different scenarios based on participant index
-            switch (i) {
-              case 1: // P2 Božena - Modify Note
-                await intake.modifyNote('Poznámka intake: Dorazil včas');
-                await intake.tapSaveAndArrived();
+            },
+            onParticipantSaved: (p, arrived) async {
+              if (p.jmeno == jurskyParkParticipants[1].jmeno &&
+                  p.prijmeni == jurskyParkParticipants[1].prijmeni) {
+                // P2 Božena - verify note persisted
                 await dbHelpers.waitForNotePersisted(
                   jmeno: p.jmeno,
                   prijmeni: p.prijmeni,
@@ -932,39 +831,11 @@ void main() {
                     jmeno: p.jmeno,
                     prijmeni: p.prijmeni,
                     expectedNote: 'Poznámka intake:');
-                await verifyIntakeSave(p, true);
-                break;
-
-              case 2: // P3 Jan Hus - Add Restriction during intake
-                await participantEditor.addRestriction(
-                  TestRestriction.omezeni(
-                      'Kontrola slunečního krému provedena'),
-                );
-                await intake.tapSaveAndArrived();
-                // Hard Gate: Jan Hus path is slower (restriction update + save).
-                await verifyIntakeSave(p, true);
-                break;
-
-              case 3: // P4 Tomáš - Save only (NOT marked arrived)
-                await intake.tapSave();
-                await verifyIntakeSave(p, false);
-                break;
-
-              case 6: // P7 Milada - Cancel then retry
-                await intake.tapCancel();
-                await intake.waitForFormReady();
-                await intake.selectParticipant('${p.jmeno} ${p.prijmeni}');
-                await intake.tapSaveAndArrived();
-                // Hard Gate: wait for persisted DB state after retry save.
-                await verifyIntakeSave(p, true);
-                break;
-
-              default: // Basic flow
-                await intake.tapSaveAndArrived();
-                await verifyIntakeSave(p, true);
-            }
-          });
-        }
+              }
+              await verifyIntakeSave(p, arrived);
+            },
+          );
+        });
 
         await logger.step('Verify Arrived Count', () async {
           // 15 arrived (P4 Tomáš used save-only, all others arrived incl. Jára)
