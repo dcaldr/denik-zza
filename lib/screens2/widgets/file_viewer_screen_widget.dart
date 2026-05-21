@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:denik_zza/utils/app_logger.dart';
 import 'package:logger/logger.dart';
 import 'package:path/path.dart' as path;
+import 'package:pdf/pdf.dart';
 import 'package:printing/printing.dart';
 
 /// Function type for reading file bytes.
@@ -247,6 +248,7 @@ class _FileViewerScreenState extends State<FileViewerScreen> {
       builder: (context, constraints) {
         return PdfPreview(
           build: (format) => _fileBytes!,
+          initialPageFormat: PdfPageFormat.a4,
           maxPageWidth: constraints.maxWidth * 2,
         );
       },
