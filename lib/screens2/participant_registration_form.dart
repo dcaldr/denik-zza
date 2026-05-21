@@ -376,25 +376,36 @@ class ParticipantRegistrationFormState
         //    We use width for this decision, consistent with AppBreakpoints
         final isMobile = AppBreakpoints.isMobile(width);
 
+        final gap = AppSpacing.getFormRowGap(context);
+        final theme = Theme.of(context);
+        final localTheme = theme.copyWith(
+          inputDecorationTheme: theme.inputDecorationTheme.copyWith(
+            isDense: AppBreakpoints.isCompactHeight(MediaQuery.sizeOf(context).height),
+            contentPadding: AppSpacing.getFormFieldPadding(context),
+          ),
+        );
+
         // 4. Build Content
         return Padding(
           padding: isMobile
               ? AppSpacing.containerPadding
               : const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Form(
-            key: _formKey,
-            child: Column(
+          child: Theme(
+            data: localTheme,
+            child: Form(
+              key: _formKey,
+              child: Column(
                 mainAxisSize: constraints.hasBoundedHeight
                     ? MainAxisSize.max
                     : MainAxisSize.min, // Shrink wrap content if unbounded
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (_lastAddedName != null) _buildSuccessMessage(),
-                  _buildGridView(columnCount),
-                  const SizedBox(height: 2),
+                  _buildGridView(columnCount, gap),
+                  SizedBox(height: gap),
                   _buildTextField('poznamka', 'Poznámka', null,
                       minLines: 2, maxLines: 7),
-                  const SizedBox(height: 2),
+                  SizedBox(height: gap),
                   _buildCheckboxSection(),
                   const SizedBox(height: AppSpacing.xs),
 
@@ -438,7 +449,8 @@ class ParticipantRegistrationFormState
                 ],
               ),
             ),
-          );
+          ),
+        );
       },
     );
   }
@@ -484,7 +496,7 @@ class ParticipantRegistrationFormState
 
   // Deprecated _buildFormContent removed - logic moved to build()
 
-  Widget _buildGridView(int columnCount) {
+  Widget _buildGridView(int columnCount, double gap) {
     return Column(
       children: [
         // Row 1: Basic identification
@@ -492,8 +504,8 @@ class ParticipantRegistrationFormState
           _buildTextField('jmeno', 'Jméno', 'Jméno je povinné pole'),
           _buildTextField('prijmeni', 'Příjmení', 'Příjmení je povinné pole'),
           _buildTextField('cisloPojisteni', 'Číslo Pojištěnce', null),
-        ], columnCount),
-        const SizedBox(height: 2),
+        ], columnCount, gap),
+        SizedBox(height: gap),
         // Row 2: Birth details and insurance
         _buildFormRow([
           Row(
@@ -513,8 +525,8 @@ class ParticipantRegistrationFormState
           ),
           _buildTextField('zdravotniPojistovna', 'Zdravotní Pojišťovna', null),
           _buildTextField('adresa', 'Adresa', null),
-        ], columnCount),
-        const SizedBox(height: 2),
+        ], columnCount, gap),
+        SizedBox(height: gap),
         // Row 3: Guardian contact info
         _buildFormRow([
           _buildTextField('jmenoRodice', 'Jméno rodiče', null),
@@ -530,7 +542,7 @@ class ParticipantRegistrationFormState
                   child: _buildTextField('telefonRodice', 'Telefon rodiče', null)),
             ],
           ),
-        ], columnCount),
+        ], columnCount, gap),
       ],
     );
   }
@@ -539,10 +551,8 @@ class ParticipantRegistrationFormState
   Widget _buildFormRow(
     List<Widget> fields,
     int columns,
+    double gap,
   ) {
-    // Minimal spacing for maximum compactness inside form
-    const double gap = 2.0;
-
     if (columns == 1) {
       // Mobile: Stack vertically with spacing
       return Column(
@@ -783,10 +793,12 @@ class _ParticipantRegistrationPageState
       body: LayoutBuilder(
         builder: (context, constraints) {
           final _ = constraints.maxWidth; // Reserved for future responsive use
-          final height = constraints.maxHeight;
+          final screenHeight = MediaQuery.sizeOf(context).height;
 
-          // Layout: Scrollable if short height
-          final useScrollableLayout = AppBreakpoints.isCompactHeight(height);
+          // Layout: Scrollable if short height OR mobile width (1 column forces height stretch)
+          final useScrollableLayout =
+              AppBreakpoints.isCompactHeight(screenHeight) ||
+              constraints.maxWidth < AppBreakpoints.mobile;
 
           // Form widget without local theme override (inherits global ZzaTheme)
           final formWidget = ParticipantRegistrationForm(

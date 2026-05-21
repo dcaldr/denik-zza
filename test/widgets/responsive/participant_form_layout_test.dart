@@ -70,10 +70,9 @@ void main() {
       expect(buttonFinder, findsOneWidget);
     });
 
-    // UPDATED TEST: Verify default window size (1280x720) fits WITH SCROLLING
-    // because 720px < 800px Safety Limit -> Compact Mode
+    // UPDATED TEST: Verify default window size (1280x720) fits WITHOUT SCROLLING
     testWidgets(
-        'Default Windows Size (1280x720): Uses Compact Mode (Scrollable)',
+        'Default Windows Size (1280x720): Fits Without Scrolling',
         (WidgetTester tester) async {
       // 1. Set Default Windows Size
       tester.view.physicalSize = const Size(1280, 720);
@@ -83,9 +82,9 @@ void main() {
           .pumpWidget(const MaterialApp(home: ParticipantRegistrationPage()));
       await tester.pumpAndSettle();
 
-      // 2. Find the ScrollView
-      // At 720px, we expect Compact Mode -> SingleChildScrollView (Safety First)
-      expect(find.byType(SingleChildScrollView), findsOneWidget);
+      // 2. Expect No ScrollView (Fit to Screen) because 720 > 700 (Compact Height Breakpoint)
+      expect(find.byType(SingleChildScrollView), findsNothing);
+      expect(find.byType(CustomScrollView), findsNothing);
     });
 
     // NEW TEST: Verify Tall Window (1280x900) fits WITHOUT SCROLLING

@@ -260,11 +260,15 @@ class _IntakeMainContentState extends State<IntakeMainContent> {
       );
     }
 
-    // 2. Layout (Scroll): Depends on HEIGHT.
+    // 2. Layout (Scroll): Depends on HEIGHT and width.
     // If we don't have enough vertical space for the Fixed Layout, use Scrollable.
     // Laptops (768px) usually fall into 'isCompactHeight' (< 800), so they get scrolling.
+    // Also, if the form is narrow (e.g. tablet portrait), it forces a 1-column layout,
+    // which is very tall and requires scrolling.
+    final double formWidth = constraints.maxWidth * 0.6;
     final bool useScrollableLayout =
-        AppBreakpoints.isCompactHeight(constraints.maxHeight);
+        AppBreakpoints.isCompactHeight(MediaQuery.sizeOf(context).height) ||
+        AppBreakpoints.getColumnCount(formWidth) == 1;
 
     if (useScrollableLayout) {
       // < 800px Height: Wrap in ScrollView to handle overflow gracefully

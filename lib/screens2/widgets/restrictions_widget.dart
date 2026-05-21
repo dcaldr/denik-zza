@@ -118,8 +118,16 @@ class _RestrictionsWidgetState extends State<RestrictionsWidget> {
 
   @override
   Widget build(BuildContext context) {
+    // Determine the minimum height based on screen size
+    final screenHeight = MediaQuery.sizeOf(context).height;
+    final isBrief = screenHeight < 800;
+    // 2.2 items for compact (ensure peek + fit 720p), 2.7 for tall
+    final targetItems = isBrief ? 2.2 : 2.7;
+    final minListHeight =
+        AppBreakpoints.getListHeight(context, itemCount: 1) * targetItems;
+
     // Structure depends on whether parent provides bounded height
-    // BOUNDED: Column(max) fills parent, Expanded list fills remaining
+    // BOUNDED: Column(max) fills parent, Flexible list fills remaining (groups components at top)
     // UNBOUNDED: Column(min) shrink-wraps, fixed height list
     return Column(
       mainAxisSize: widget.isBounded ? MainAxisSize.max : MainAxisSize.min,
@@ -133,11 +141,18 @@ class _RestrictionsWidgetState extends State<RestrictionsWidget> {
         ),
         const SizedBox(height: AppSpacing.xs),
 
-        // List: Expanded if bounded, SizedBox if unbounded
+        // List: Flexible with ConstrainedBox if bounded, SizedBox if unbounded
         if (widget.isBounded)
-          Expanded(child: _buildListContent())
+          Flexible(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: minListHeight,
+              ),
+              child: _buildListContent(shrinkWrap: true),
+            ),
+          )
         else
-          _buildBoundedList(),
+          _buildBoundedList(minListHeight),
 
         // Input area
         Padding(
@@ -156,30 +171,16 @@ class _RestrictionsWidgetState extends State<RestrictionsWidget> {
   }
 
   /// Builds fixed-height list for UNBOUNDED (scroll) mode only.
-  /// In bounded mode, Expanded is used instead (see build method).
-  Widget _buildBoundedList() {
-    // UNBOUNDED: Use fixed height based on available screen height
-    // on 720p (Compact), show ~2 items + peek to ensure it fits without page scroll.
-    // on Tall screens, show ~3 items + peek for better visibility.
-    final screenHeight = MediaQuery.sizeOf(context).height;
-    // We use a local threshold of 800px here to catch standard 720p laptops
-    // which fall outside the global 'compact' (600px) definition but still need space optimization.
-    final isBrief = screenHeight < 800;
-
-    // 2.2 items for compact (ensure peek + fit 720p), 3.7 for tall
-    final targetItems = isBrief ? 2.2 : 3.7;
-
-    final listHeight =
-        AppBreakpoints.getListHeight(context, itemCount: 1) * targetItems;
-
+  /// In bounded mode, Flexible and ConstrainedBox are used instead (see build method).
+  Widget _buildBoundedList(double minListHeight) {
     return SizedBox(
-      height: listHeight,
-      child: _buildListContent(),
+      height: minListHeight,
+      child: _buildListContent(shrinkWrap: false),
     );
   }
 
   /// Builds the actual list content with standard scroll signaling
-  Widget _buildListContent() {
+  Widget _buildListContent({bool shrinkWrap = false}) {
     // Wrap ZzaScrollable with Scrollbar so the thumb renders ON TOP of the gradients
     // This requires ZzaScrollable to bubble scroll events or share controller.
     // ZzaScrollable uses the SAME controller, so Scrollbar here works perfectly.
@@ -190,7 +191,7 @@ class _RestrictionsWidgetState extends State<RestrictionsWidget> {
         controller: _scrollController,
         child: ListView.builder(
           controller: _scrollController,
-          shrinkWrap: false, // Let it fill available space
+          shrinkWrap: shrinkWrap, // Let it shrink wrap if requested in bounded layouts
           physics: const ClampingScrollPhysics(),
           itemCount: _logic.items.length,
           itemBuilder: (context, index) {

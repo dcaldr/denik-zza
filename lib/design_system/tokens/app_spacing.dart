@@ -42,4 +42,22 @@ class AppSpacing {
 
   // Button spacing (from CSV: SizedBox(width: 16))
   static const SizedBox buttonGap = SizedBox(width: l);
+
+  /// Returns responsive gap height/width between form rows depending on window height.
+  /// Tall window (height > 700): 12px
+  /// Compact window (height <= 700): 2px
+  static double getFormRowGap(BuildContext context) {
+    final height = MediaQuery.sizeOf(context).height;
+    return height <= 700.0 ? 2.0 : 12.0;
+  }
+
+  /// Returns responsive padding for form text fields depending on window height.
+  /// Tall window (height > 700): 16px vertical, 12px horizontal
+  /// Compact window (height <= 700): 10px vertical, 8px horizontal
+  static EdgeInsets getFormFieldPadding(BuildContext context) {
+    final height = MediaQuery.sizeOf(context).height;
+    return height <= 700.0
+        ? const EdgeInsets.symmetric(vertical: 10.0, horizontal: 8.0)
+        : const EdgeInsets.symmetric(vertical: 16.0, horizontal: 12.0);
+  }
 }
