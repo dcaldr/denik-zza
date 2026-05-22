@@ -202,7 +202,7 @@ class ParticipantRegistrationFormState
       _controllers['datumNarozeni']!.text =
           DateFormat('dd.MM.yyyy').format(osoba.datumNarozeni!);
     }
-    _controllers['pohlavi']!.text = osoba.pohlavi?.toString() ?? '';
+    _controllers['pohlavi']!.text = _formatGenderForDisplay(osoba.pohlavi);
     _controllers['zdravotniPojistovna']!.text = osoba.zdravotniPojistovna ?? '';
     _controllers['adresa']!.text = osoba.adresa ?? '';
     _controllers['jmenoRodice']!.text = osoba.jmenoRodice ?? '';
@@ -347,9 +347,16 @@ class ParticipantRegistrationFormState
       }
       if (_controllers['pohlavi']!.text.isEmpty) {
         _controllers['pohlavi']!.text =
-            TextTools.formatGenderLabel(pohlavi.toString());
+            _formatGenderForDisplay(pohlavi);
       }
     }
+  }
+
+  String _formatGenderForDisplay(int? pohlavi) {
+    if (pohlavi == null) {
+      return '';
+    }
+    return TextTools.formatGenderLabel(pohlavi.toString());
   }
 
   @override
@@ -593,6 +600,7 @@ class ParticipantRegistrationFormState
     return TextFormField(
       key: Key('ParticipantRegistrationForm_${key}_input'),
       controller: _controllers[key],
+      onChanged: key == 'pohlavi' ? _normalizeGenderDisplay : null,
       decoration: InputDecoration(
         labelText: labelText,
         hintText: hintText,
@@ -611,6 +619,24 @@ class ParticipantRegistrationFormState
       },
       minLines: minLines,
       maxLines: maxLines,
+    );
+  }
+
+  void _normalizeGenderDisplay(String value) {
+    final normalized = TextTools.formatGenderLabel(value);
+    if (normalized.isEmpty || normalized == value) {
+      return;
+    }
+
+    final controller = _controllers['pohlavi'];
+    if (controller == null) {
+      return;
+    }
+
+    controller.value = controller.value.copyWith(
+      text: normalized,
+      selection: TextSelection.collapsed(offset: normalized.length),
+      composing: TextRange.empty,
     );
   }
 

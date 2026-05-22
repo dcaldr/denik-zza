@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:denik_zza/database/database_interface.dart';
+import 'package:denik_zza/input/input_hold.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
 import 'package:denik_zza/utils/record_sort_utils.dart';
 
@@ -49,7 +50,7 @@ class DbVerificationHelpers {
     required String prijmeni,
     String? rodneCislo,
     DateTime? datumNarozeni,
-    int? pohlavi,
+    Object? pohlavi,
     String? pojistovna,
     String? adresa,
     String? telefonRodice,
@@ -91,8 +92,12 @@ class DbVerificationHelpers {
     }
 
     if (pohlavi != null) {
-      expect(p.pohlavi, equals(pohlavi),
-          reason: 'Pohlavi mismatch for $jmeno $prijmeni');
+      final int? expectedPohlavi = _normalizeGenderValue(pohlavi);
+      expect(expectedPohlavi, isNotNull,
+        reason:
+          'Pohlavi expected value "$pohlavi" is not a recognized gender token');
+      expect(p.pohlavi, equals(expectedPohlavi),
+        reason: 'Pohlavi mismatch for $jmeno $prijmeni');
     }
 
     if (pojistovna != null) {
@@ -159,6 +164,14 @@ class DbVerificationHelpers {
     }
 
     return p;
+  }
+
+  int? _normalizeGenderValue(Object? value) {
+    if (value == null) {
+      return null;
+    }
+
+    return PohlaviHold.full(value.toString()).output as int?;
   }
 
   /// Verifies participant does NOT exist in the database.
