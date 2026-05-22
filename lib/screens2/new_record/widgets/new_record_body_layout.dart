@@ -9,6 +9,7 @@ import 'package:denik_zza/screens2/new_record/widgets/new_record_form_fields.dar
 import 'package:denik_zza/screens2/new_record/widgets/new_record_health_info.dart';
 import 'package:denik_zza/screens2/new_record/widgets/new_record_header_section.dart';
 import 'package:denik_zza/screens2/new_record/widgets/new_record_history_section.dart';
+import 'package:denik_zza/screens2/new_record/widgets/new_record_action_buttons.dart';
 
 class NewRecordBodyLayout extends StatelessWidget {
   final bool isCompact;
@@ -51,6 +52,9 @@ class NewRecordBodyLayout extends StatelessWidget {
   final ValueChanged<MemoryOsoba>? onParticipantTapped;
   final VoidCallback onBirthdateInfo;
   final ValueChanged<int> onRecordsLoaded;
+  final bool isSaving;
+  final VoidCallback? onSave;
+  final VoidCallback? onCancel;
 
   const NewRecordBodyLayout({
     super.key,
@@ -94,6 +98,9 @@ class NewRecordBodyLayout extends StatelessWidget {
     this.onParticipantTapped,
     required this.onBirthdateInfo,
     required this.onRecordsLoaded,
+    required this.isSaving,
+    required this.onSave,
+    required this.onCancel,
   });
 
   @override
@@ -160,23 +167,29 @@ class NewRecordBodyLayout extends StatelessWidget {
       selectedParticipant: selectedParticipant,
       refreshCounter: refreshCounter,
       onRecordsLoaded: onRecordsLoaded,
+      physics: isNarrow ? const NeverScrollableScrollPhysics() : null,
     );
 
-    final historyBlock = scrollMetrics.shouldUsePageScroll
-        ? SizedBox(
-            height: scrollMetrics.historyHeightForScroll,
-            child: historySection,
-          )
-        : Flexible(
-            fit: FlexFit.loose,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: scrollMetrics.minHistoryHeight,
-                maxHeight: scrollMetrics.maxHistoryHeight,
-              ),
-              child: historySection,
-            ),
-          );
+    final Widget historyBlock;
+    if (isNarrow) {
+      historyBlock = historySection;
+    } else if (scrollMetrics.shouldUsePageScroll) {
+      historyBlock = SizedBox(
+        height: scrollMetrics.historyHeightForScroll,
+        child: historySection,
+      );
+    } else {
+      historyBlock = Flexible(
+        fit: FlexFit.loose,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: scrollMetrics.minHistoryHeight,
+            maxHeight: scrollMetrics.maxHistoryHeight,
+          ),
+          child: historySection,
+        ),
+      );
+    }
 
     final formSection = SizedBox(
       key: formContainerKey,
@@ -203,6 +216,16 @@ class NewRecordBodyLayout extends StatelessWidget {
         historyBlock,
         SizedBox(height: spacing),
         formSection,
+        if (isNarrow) ...[
+          SizedBox(height: spacing),
+          NewRecordActionButtons(
+            isCompact: isCompact,
+            isNarrow: true,
+            isSaving: isSaving,
+            onSave: onSave,
+            onCancel: onCancel,
+          ),
+        ],
       ],
     );
 

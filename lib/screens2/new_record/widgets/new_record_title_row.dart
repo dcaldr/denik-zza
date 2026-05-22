@@ -61,37 +61,48 @@ class NewRecordTitleRow extends StatelessWidget {
         children: [
           titleAndTemperatureRow,
           const SizedBox(height: AppSpacing.s),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: _buildDateTimeChip(context),
-          ),
-          const SizedBox(height: AppSpacing.s),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: _buildPrintRow(context),
+          Wrap(
+            spacing: AppSpacing.s,
+            runSpacing: AppSpacing.s,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              _buildDateTimeChip(context),
+              _buildPrintRow(context),
+            ],
           ),
         ],
       );
     }
 
+    final inputHeight = 48.0;
+
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
           flex: AppLayout.inputFlex,
           child: titleAndTemperatureRow,
         ),
         SizedBox(width: AppSpacing.s),
-        Padding(
-          padding: const EdgeInsets.only(top: 2),
-          child: _buildDateTimeChip(context),
+        SizedBox(
+          height: inputHeight,
+          child: Center(
+            child: _buildDateTimeChip(context),
+          ),
         ),
         SizedBox(width: AppSpacing.s),
-        _buildSubtleDivider(),
+        SizedBox(
+          height: inputHeight,
+          child: Center(
+            child: _buildSubtleDivider(),
+          ),
+        ),
         SizedBox(width: AppSpacing.s),
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: _buildPrintRow(context),
+        SizedBox(
+          height: inputHeight,
+          child: Center(
+            child: _buildPrintRow(context),
+          ),
         ),
       ],
     );
@@ -180,7 +191,7 @@ class NewRecordTitleRow extends StatelessWidget {
 
   Widget _buildTemperatureField(Color activeTextColor) {
     return SizedBox(
-      width: isCompact ? 84 : 96,
+      width: isCompact ? 112 : 132,
       child: TextFormField(
         key: const Key('NewRecordPage_temperature_input'),
         controller: temperatureController,
@@ -195,12 +206,21 @@ class NewRecordTitleRow extends StatelessWidget {
         ),
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         inputFormatters: [
-          FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+          FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+          LengthLimitingTextInputFormatter(5),
         ],
-        textAlign: TextAlign.center,
+        textAlign: TextAlign.start,
         decoration: InputDecoration(
           labelText: 'Teplota',
+          labelStyle: TextStyle(
+            color: AppColors.blueDark,
+            fontWeight: FontWeight.w500,
+          ),
           hintText: '37.0',
+          hintStyle: TextStyle(
+            color: AppColors.greyText,
+            fontStyle: FontStyle.italic,
+          ),
           filled: true,
           fillColor: AppColors.lightColorScheme.surface,
           border: OutlineInputBorder(
@@ -221,8 +241,21 @@ class NewRecordTitleRow extends StatelessWidget {
                 BorderSide(color: AppColors.lightColorScheme.error, width: 2),
           ),
           contentPadding: EdgeInsets.symmetric(
-            horizontal: isCompact ? AppSpacing.s : AppSpacing.m,
+            horizontal: isCompact ? AppSpacing.m : AppSpacing.l,
             vertical: isCompact ? AppSpacing.s : AppSpacing.m,
+          ),
+          prefixIcon: Container(
+            margin: const EdgeInsets.all(AppSpacing.s),
+            padding: const EdgeInsets.all(AppSpacing.xs),
+            decoration: BoxDecoration(
+              color: AppColors.blueBackground,
+              borderRadius: BorderRadius.circular(AppRadii.small),
+            ),
+            child: Icon(
+              Icons.thermostat,
+              color: AppColors.blueDark,
+              size: isCompact ? 16 : 18,
+            ),
           ),
           errorMaxLines: 1,
           errorStyle: const TextStyle(fontSize: 11, height: 0.8),

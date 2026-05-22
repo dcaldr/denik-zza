@@ -15,6 +15,7 @@ class RecordListWidget extends StatefulWidget {
   final bool showRefreshButton; // Whether to show refresh button
   final VoidCallback? onRecordAdded; // Callback when a record is added
   final void Function(int count)? onRecordsLoaded; // Callback with record count
+  final ScrollPhysics? physics;
 
   const RecordListWidget({
     super.key,
@@ -23,6 +24,7 @@ class RecordListWidget extends StatefulWidget {
     this.showRefreshButton = false,
     this.onRecordAdded,
     this.onRecordsLoaded,
+    this.physics,
   });
 
   @override
@@ -143,6 +145,20 @@ class _RecordListWidgetState extends State<RecordListWidget> {
     }
 
     if (_records.isEmpty) {
+      final isMobile = AppBreakpoints.isMobile(MediaQuery.sizeOf(context).width);
+      if (isMobile) {
+        return const Padding(
+          padding: EdgeInsets.symmetric(vertical: 8.0, horizontal: 12.0),
+          child: Text(
+            'Zatím žádné zdravotní záznamy.',
+            style: TextStyle(
+              fontStyle: FontStyle.italic,
+              fontSize: 12,
+              color: Colors.grey,
+            ),
+          ),
+        );
+      }
       return const Card(
         child: Padding(
           padding: EdgeInsets.all(16.0),
@@ -173,7 +189,7 @@ class _RecordListWidgetState extends State<RecordListWidget> {
           child: ListView.builder(
             controller: _scrollController,
             shrinkWrap: true, // Important: Allow ListView to size itself
-            physics: const ClampingScrollPhysics(), // Prevent scrolling conflicts
+            physics: widget.physics ?? const ClampingScrollPhysics(), // Prevent scrolling conflicts
             itemCount: _records.length,
             itemBuilder: (context, index) {
               final record = _records[index];

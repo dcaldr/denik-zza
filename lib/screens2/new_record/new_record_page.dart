@@ -466,32 +466,35 @@ class NewRecordPageState extends State<NewRecordPage> {
 
   @override
   Widget build(BuildContext context) {
+    final isNarrow = AppBreakpoints.isMobile(MediaQuery.sizeOf(context).width);
     return Scaffold(
       appBar: AppBar(
         title: const Text('Nový záznam úrazu'),
         // Removed disabled edit button and placeholder info button for cleaner interface
       ),
       drawer: const AppDrawer(),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.only(
-            left: AppSpacing.xl,
-            right: AppSpacing.xl,
-            bottom: AppSpacing.xl,
-          ),
-          child: NewRecordActionButtons(
-            isCompact: AppBreakpoints.isCompactHeight(
-              MediaQuery.sizeOf(context).height,
+      bottomNavigationBar: isNarrow
+          ? null
+          : SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.only(
+                  left: AppSpacing.xl,
+                  right: AppSpacing.xl,
+                  bottom: AppSpacing.xl,
+                ),
+                child: NewRecordActionButtons(
+                  isCompact: AppBreakpoints.isCompactHeight(
+                    MediaQuery.sizeOf(context).height,
+                  ),
+                  isNarrow: false,
+                  isSaving: _isSaving,
+                  onSave: _selectedParticipant == null ? null : _saveRecord,
+                  onCancel: _cancelAndReturn,
+                ),
+              ),
             ),
-            isNarrow:
-                AppBreakpoints.isMobile(MediaQuery.sizeOf(context).width),
-            isSaving: _isSaving,
-            onSave: _selectedParticipant == null ? null : _saveRecord,
-            onCancel: _cancelAndReturn,
-          ),
-        ),
-      ),
+
       body: LayoutBuilder(
         builder: (context, constraints) {
           WidgetsBinding.instance
@@ -600,6 +603,9 @@ class NewRecordPageState extends State<NewRecordPage> {
               }
               return null;
             },
+            isSaving: _isSaving,
+            onSave: _selectedParticipant == null ? null : _saveRecord,
+            onCancel: _cancelAndReturn,
             onRefresh: _onRefresh,
             onParticipantSelected: _onParticipantSelected,
             onParticipantTapped: (MemoryOsoba p) {

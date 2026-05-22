@@ -14,6 +14,7 @@ class NewRecordHistorySection extends StatelessWidget {
   final double historyHeaderHeight;
   final double historyMaxHeight;
   final MemoryOsoba? selectedParticipant;
+  final ScrollPhysics? physics;
   final int refreshCounter;
   final void Function(int count)? onRecordsLoaded;
 
@@ -27,6 +28,7 @@ class NewRecordHistorySection extends StatelessWidget {
     required this.selectedParticipant,
     required this.refreshCounter,
     required this.onRecordsLoaded,
+    this.physics,
   });
 
   @override
@@ -36,6 +38,7 @@ class NewRecordHistorySection extends StatelessWidget {
             key: ValueKey(refreshCounter),
             participant: selectedParticipant!,
             onRecordsLoaded: onRecordsLoaded,
+            physics: physics,
           )
         : Container(
             alignment: Alignment.center,
