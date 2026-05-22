@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import 'package:denik_zza/design_system/tokens/app_colors.dart';
 import 'package:denik_zza/design_system/tokens/app_spacing.dart';
+import 'package:denik_zza/design_system/tokens/app_breakpoints.dart';
 import 'package:denik_zza/services/system/system_interface.dart';
 import 'print_center_controller.dart';
 
@@ -23,6 +24,7 @@ class _EventPrintFlowPageState extends State<SelectedAggregatedPrintPage> {
   @override
   Widget build(BuildContext context) {
     final ctrl = context.watch<PrintCenterController>();
+    final isMobile = MediaQuery.sizeOf(context).width < AppBreakpoints.mobile;
     return Scaffold(
       appBar: AppBar(title: const Text('Tisk vybraných – agregace')),
       body: Column(
@@ -57,79 +59,161 @@ class _EventPrintFlowPageState extends State<SelectedAggregatedPrintPage> {
           const Divider(height: 1),
           Padding(
             padding: const EdgeInsets.all(AppSpacing.m),
-            child: Row(
-              children: [
-                Checkbox(
-                  key: const Key('Aggregated_selectAll'),
-                  value: ctrl.participants.isNotEmpty &&
-                      _selectedIds.length == ctrl.participants.length,
-                  onChanged: (value) {
-                    setState(() {
-                      if (value == true) {
-                        _selectedIds
-                          ..clear()
-                          ..addAll(ctrl.participants.map((p) => p.id));
-                      } else {
-                        _selectedIds.clear();
-                      }
-                    });
-                  },
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                const Text('Vybrat vše'),
-                const SizedBox(width: AppSpacing.l),
-                Text('Vybráno: ${_selectedIds.length}'),
-                const SizedBox(width: AppSpacing.l),
-                Text(
-                    'Agregovaný tisk: záznamy budou řazeny podle času napříč osobami.',
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: AppColors.greyText,
-                        )),
-                const Spacer(),
-                const SizedBox(width: AppSpacing.m),
-                FilledButton.icon(
-                  key: const Key('Aggregated_printButton'),
-                  onPressed: _selectedIds.isEmpty || _loadingPdf
-                      ? null
-                      : () async {
-                          setState(() => _loadingPdf = true);
-                          try {
-                            if (_selectedIds.isEmpty) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                      'Vyberte alespoň jednoho účastníka k tisku.'),
-                                  backgroundColor: AppColors.orangeText,
-                                ),
-                              );
-                              return;
-                            }
+            child: isMobile
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        children: [
+                          Checkbox(
+                            key: const Key('Aggregated_selectAll'),
+                            value: ctrl.participants.isNotEmpty &&
+                                _selectedIds.length == ctrl.participants.length,
+                            onChanged: (value) {
+                              setState(() {
+                                if (value == true) {
+                                  _selectedIds
+                                    ..clear()
+                                    ..addAll(ctrl.participants.map((p) => p.id));
+                                } else {
+                                  _selectedIds.clear();
+                                }
+                              });
+                            },
+                          ),
+                          const SizedBox(width: AppSpacing.xs),
+                          const Text('Vybrat vše'),
+                          const Spacer(),
+                          Text('Vybráno: ${_selectedIds.length}'),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        'Agregovaný tisk: záznamy budou řazeny podle času napříč osobami.',
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                              color: AppColors.greyText,
+                            ),
+                      ),
+                      const SizedBox(height: AppSpacing.m),
+                      FilledButton.icon(
+                        key: const Key('Aggregated_printButton'),
+                        onPressed: _selectedIds.isEmpty || _loadingPdf
+                            ? null
+                            : () async {
+                                setState(() => _loadingPdf = true);
+                                try {
+                                  if (_selectedIds.isEmpty) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                            'Vyberte alespoň jednoho účastníka k tisku.'),
+                                        backgroundColor: AppColors.orangeText,
+                                      ),
+                                    );
+                                    return;
+                                  }
 
-                            if (context.mounted) {
-                              // Real Print execution (via SystemInterface to avoid OS dialogs in tests)
-                              await SystemInterface.instance.printPdf(
-                                onLayout: (_) => ctrl.generateAggregatedPdf(
-                                    _selectedIds.toList()),
-                                name:
-                                    'Export_Hromadny_${DateTime.now().millisecondsSinceEpoch}',
-                              );
+                                  if (context.mounted) {
+                                    // Real Print execution (via SystemInterface to avoid OS dialogs in tests)
+                                    await SystemInterface.instance.printPdf(
+                                      onLayout: (_) => ctrl.generateAggregatedPdf(
+                                          _selectedIds.toList()),
+                                      name:
+                                          'Export_Hromadny_${DateTime.now().millisecondsSinceEpoch}',
+                                    );
 
-                              if (context.mounted) {
-                                await _showAggregatedConfirmDialog(
-                                    context, ctrl);
-                              }
+                                    if (context.mounted) {
+                                      await _showAggregatedConfirmDialog(
+                                          context, ctrl);
+                                    }
+                                  }
+                                } finally {
+                                  if (mounted) {
+                                    setState(() => _loadingPdf = false);
+                                  }
+                                }
+                              },
+                        icon: const Icon(Icons.print),
+                        label: const Text('Vytisknout vybrané'),
+                      ),
+                    ],
+                  )
+                : Row(
+                    children: [
+                      Checkbox(
+                        key: const Key('Aggregated_selectAll'),
+                        value: ctrl.participants.isNotEmpty &&
+                            _selectedIds.length == ctrl.participants.length,
+                        onChanged: (value) {
+                          setState(() {
+                            if (value == true) {
+                              _selectedIds
+                                ..clear()
+                                ..addAll(ctrl.participants.map((p) => p.id));
+                            } else {
+                              _selectedIds.clear();
                             }
-                          } finally {
-                            if (mounted) {
-                              setState(() => _loadingPdf = false);
-                            }
-                          }
+                          });
                         },
-                  icon: const Icon(Icons.print),
-                  label: const Text('Vytisknout vybrané'),
-                ),
-              ],
-            ),
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      const Text('Vybrat vše'),
+                      const SizedBox(width: AppSpacing.l),
+                      Text('Vybráno: ${_selectedIds.length}'),
+                      const SizedBox(width: AppSpacing.l),
+                      Expanded(
+                        child: Text(
+                          'Agregovaný tisk: záznamy budou řazeny podle času napříč osobami.',
+                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                color: AppColors.greyText,
+                              ),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.m),
+                      FilledButton.icon(
+                        key: const Key('Aggregated_printButton'),
+                        onPressed: _selectedIds.isEmpty || _loadingPdf
+                            ? null
+                            : () async {
+                                setState(() => _loadingPdf = true);
+                                try {
+                                  if (_selectedIds.isEmpty) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                            'Vyberte alespoň jednoho účastníka k tisku.'),
+                                        backgroundColor: AppColors.orangeText,
+                                      ),
+                                    );
+                                    return;
+                                  }
+
+                                  if (context.mounted) {
+                                    // Real Print execution (via SystemInterface to avoid OS dialogs in tests)
+                                    await SystemInterface.instance.printPdf(
+                                      onLayout: (_) => ctrl.generateAggregatedPdf(
+                                          _selectedIds.toList()),
+                                      name:
+                                          'Export_Hromadny_${DateTime.now().millisecondsSinceEpoch}',
+                                    );
+
+                                    if (context.mounted) {
+                                      await _showAggregatedConfirmDialog(
+                                          context, ctrl);
+                                    }
+                                  }
+                                } finally {
+                                  if (mounted) {
+                                    setState(() => _loadingPdf = false);
+                                  }
+                                }
+                              },
+                        icon: const Icon(Icons.print),
+                        label: const Text('Vytisknout vybrané'),
+                      ),
+                    ],
+                  ),
           ),
         ],
       ),

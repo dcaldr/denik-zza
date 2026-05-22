@@ -4,6 +4,7 @@ import 'package:printing/printing.dart';
 import 'package:pdf/pdf.dart';
 import 'package:denik_zza/design_system/tokens/app_colors.dart';
 import 'package:denik_zza/design_system/tokens/app_radii.dart';
+import 'package:denik_zza/design_system/tokens/app_breakpoints.dart';
 import 'package:denik_zza/services/system/system_interface.dart';
 import 'package:denik_zza/print_ops2/widgets/step_badge.dart';
 import 'package:denik_zza/print_ops2/widgets/print_confirm_dialog.dart';
@@ -163,142 +164,164 @@ class _PersonAndModeFlowPageState extends State<PersonAndModeFlowPage> {
     return LayoutBuilder(
       key: const ValueKey('mode-preview'),
       builder: (context, constraints) {
-        final vertical = constraints.maxWidth < 700;
-        final left = Expanded(
-          flex: 3,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Osoba', style: Theme.of(context).textTheme.titleMedium),
-                const SizedBox(height: 4),
-                Card(
-                  child: ListTile(
-                    title: Text(
-                        '${ctrl.selected!.jmeno} ${ctrl.selected!.prijmeni}'),
-                    subtitle: Text('ID: ${ctrl.selected!.id} – databáze'),
-                    trailing: TextButton.icon(
-                      key: const Key('PersonMode_changePerson'),
-                      onPressed: () => ctrl.resetFlow(),
-                      icon: const Icon(Icons.swap_horiz),
-                      label: const Text('Změnit'),
+        final vertical = AppBreakpoints.isMobile(constraints.maxWidth);
+        
+        final leftWidget = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Osoba', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 4),
+            Card(
+              child: ListTile(
+                title: Text(
+                    '${ctrl.selected!.jmeno} ${ctrl.selected!.prijmeni}'),
+                subtitle: Text('ID: ${ctrl.selected!.id} – databáze'),
+                trailing: TextButton.icon(
+                  key: const Key('PersonMode_changePerson'),
+                  onPressed: () => ctrl.resetFlow(),
+                  icon: const Icon(Icons.swap_horiz),
+                  label: const Text('Změnit'),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text('Režim tisku',
+                style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            RadioGroup<PrintMode>(
+              groupValue: ctrl.mode,
+              onChanged: (v) {
+                if (v != null) ctrl.changeMode(v);
+              },
+              child: Column(
+                children: [
+                  RadioListTile<PrintMode>(
+                    key: const Key('PersonMode_fullPrint'),
+                    value: PrintMode.full,
+                    title: const Text('Úplný tisk'),
+                    subtitle: const Text(
+                        'Vygeneruje celý dokument od začátku (reset).'),
+                  ),
+                  RadioListTile<PrintMode>(
+                    key: const Key('PersonMode_appendPrint'),
+                    value: PrintMode.append,
+                    title: Row(
+                      children: const [
+                        Text('Dostisk (append)'),
+                        SizedBox(width: 6),
+                        Tooltip(
+                            message:
+                                'Pouze nové záznamy, ostatní průhledně',
+                            child: Icon(Icons.info_outline, size: 16)),
+                      ],
                     ),
+                    subtitle: _appendSubtitle(ctrl),
+                    secondary: (ctrl.appendPossible == false)
+                        ? Tooltip(
+                            message:
+                                'Nelze použít – pořadí nebo stav neumožňuje dostisk',
+                            child: Icon(Icons.block,
+                                color: AppColors.greyIcon))
+                        : null,
                   ),
-                ),
-                const SizedBox(height: 16),
-                Text('Režim tisku',
-                    style: Theme.of(context).textTheme.titleMedium),
-                const SizedBox(height: 8),
-                RadioGroup<PrintMode>(
-                  groupValue: ctrl.mode,
-                  onChanged: (v) {
-                    if (v != null) ctrl.changeMode(v);
-                  },
-                  child: Column(
-                    children: [
-                      RadioListTile<PrintMode>(
-                        key: const Key('PersonMode_fullPrint'),
-                        value: PrintMode.full,
-                        title: const Text('Úplný tisk'),
-                        subtitle: const Text(
-                            'Vygeneruje celý dokument od začátku (reset).'),
-                      ),
-                      RadioListTile<PrintMode>(
-                        key: const Key('PersonMode_appendPrint'),
-                        value: PrintMode.append,
-                        title: Row(
-                          children: const [
-                            Text('Dostisk (append)'),
-                            SizedBox(width: 6),
-                            Tooltip(
-                                message:
-                                    'Pouze nové záznamy, ostatní průhledně',
-                                child: Icon(Icons.info_outline, size: 16)),
-                          ],
-                        ),
-                        subtitle: _appendSubtitle(ctrl),
-                        secondary: (ctrl.appendPossible == false)
-                            ? Tooltip(
-                                message:
-                                    'Nelze použít – pořadí nebo stav neumožňuje dostisk',
-                                child: Icon(Icons.block,
-                                    color: AppColors.greyIcon))
-                            : null,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-                _AppendHintBox(
-                    mode: ctrl.mode, canAppend: ctrl.appendPossible ?? false),
-                const SizedBox(height: 24),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: FilledButton.icon(
-                    key: const Key('PersonMode_printButton'),
-                    icon: const Icon(Icons.print),
-                    label: const Text('Tisk'),
-                    onPressed: (ctrl.mode == PrintMode.append &&
-                            ctrl.appendPossible != true)
-                        ? null
-                        : () async {
-                            Future<void> runPrintCycle() async {
-                              try {
-                                // Append Instruction Dialog
-                                if (ctrl.mode == PrintMode.append) {
-                                  final proceed = await showDialog<bool>(
-                                    context: context,
-                                    barrierDismissible: false,
-                                    builder: (context) =>
-                                        AppendInstructionDialog(
-                                            controller: ctrl),
-                                  );
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            _AppendHintBox(
+                mode: ctrl.mode, canAppend: ctrl.appendPossible ?? false),
+            const SizedBox(height: 24),
+            Align(
+              alignment: Alignment.centerRight,
+              child: FilledButton.icon(
+                key: const Key('PersonMode_printButton'),
+                icon: const Icon(Icons.print),
+                label: const Text('Tisk'),
+                onPressed: (ctrl.mode == PrintMode.append &&
+                        ctrl.appendPossible != true)
+                    ? null
+                    : () async {
+                        Future<void> runPrintCycle() async {
+                          try {
+                            // Append Instruction Dialog
+                            if (ctrl.mode == PrintMode.append) {
+                              final proceed = await showDialog<bool>(
+                                context: context,
+                                barrierDismissible: false,
+                                builder: (context) =>
+                                    AppendInstructionDialog(
+                                        controller: ctrl),
+                              );
 
-                                  if (proceed != true) return;
-                                }
-
-                                await SystemInterface.instance.printPdf(
-                                  onLayout: (_) => ctrl.generateCurrentPdf(),
-                                  name:
-                                      'Osoba_${ctrl.selected?.id ?? "export"}',
-                                );
-                                if (context.mounted) {
-                                  await _showConfirmDialog(context, ctrl,
-                                      onReprint: runPrintCycle);
-                                }
-                              } catch (e) {
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text('Chyba tisku: $e')),
-                                  );
-                                }
-                              }
+                              if (proceed != true) return;
                             }
 
-                            await runPrintCycle();
-                          },
+                            await SystemInterface.instance.printPdf(
+                              onLayout: (_) => ctrl.generateCurrentPdf(),
+                              name:
+                                  'Osoba_${ctrl.selected?.id ?? "export"}',
+                            );
+                            if (context.mounted) {
+                              await _showConfirmDialog(context, ctrl,
+                                  onReprint: runPrintCycle);
+                            }
+                          } catch (e) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('Chyba tisku: $e')),
+                              );
+                            }
+                          }
+                        }
+
+                        await runPrintCycle();
+                      },
+              ),
+            ),
+          ],
+        );
+
+        final rightWidget = _PersonPdfPreviewPane(controller: ctrl);
+
+        if (vertical) {
+          return SingleChildScrollView(
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: leftWidget,
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  height: 500,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12.0),
+                    child: rightWidget,
                   ),
                 ),
               ],
             ),
-          ),
-        );
-
-        final right = Expanded(
-          flex: 4,
-          child: Padding(
-            padding: const EdgeInsets.all(12.0),
-            child: _PersonPdfPreviewPane(controller: ctrl),
-          ),
-        );
-
-        if (vertical) {
-          return Column(
-            children: [left, right],
           );
         }
-        return Row(children: [left, right]);
+
+        return Row(
+          children: [
+            Expanded(
+              flex: 3,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(12),
+                child: leftWidget,
+              ),
+            ),
+            Expanded(
+              flex: 4,
+              child: Padding(
+                padding: const EdgeInsets.all(12.0),
+                child: rightWidget,
+              ),
+            ),
+          ],
+        );
       },
     );
   }
