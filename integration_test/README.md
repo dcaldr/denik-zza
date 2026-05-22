@@ -221,13 +221,13 @@ Rules:
 
 See [TEST_ARCHITECTURE.md](TEST_ARCHITECTURE.md) for full patterns. Quick example:
 
-1. Create your file in `tests/focused/my_feature_focused_test.dart`
-2. Copy the structure from `ema_restrictions_focused_test.dart` as your template
+1. Create your file in `tests/workflows/my_feature_workflow_test.dart`
+2. Copy the structure from `ema_restrictions_test.dart` as your template
 3. In `setUp`: call `ModeCoordinator.setIntegrationTestMode(testName: 'focused_my_feature')` + seed
 4. In `tearDown`: call `DatabaseWrapper.dispose()`
 5. In the test body: construct robots → `app.main()` → navigate → interact → assert DB
 6. Log steps with `AppLogger.l.i('[Focused/MyFeature] step description')`
-7. Run with `flutter test -d windows integration_test/tests/focused/my_feature_focused_test.dart`
+7. Run with `flutter test -d windows integration_test/tests/workflows/my_feature_workflow_test.dart`
 
 ### Minimal Template
 

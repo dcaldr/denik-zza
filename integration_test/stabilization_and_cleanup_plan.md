@@ -56,10 +56,10 @@ To enforce **Separation of Concerns**, **Single Responsibility**, and the **DRY 
 
 An audit of the `integration_test/` folder identified several areas that violate these principles and cause friction during test development:
 
-* **The God Runner Monolith:** The main test file [jursky_park_true_e2e_test.dart](./tests/protected_flow/jursky_park_true_e2e_test.dart) has a single, sequential E2E test block that runs for over 1,300 lines. A minor UI delay in one step causes the entire test to fail, preventing other unrelated checks from running.
+* **The God Runner Monolith:** The main test file [jursky_park_e2e_test.dart](./tests/protected/jursky_park_e2e_test.dart) has a single, sequential E2E test block that runs for over 1,300 lines. A minor UI delay in one step causes the entire test to fail, preventing other unrelated checks from running.
 * **Scope & Namespace Pollution:** Reusable helper methods (like `createEvent`, `createRecordBatch`) are declared as local functions inside `main()` in the test files. This makes them inaccessible to other tests, leading to copy-pasted code.
 * **Leaky Test Actions:** Test files directly reference `WidgetTester` commands (like `tester.pumpAndSettle()` or `tester.tap()`), bypassing the Robots and leaking implementation details.
-* **Empty and Misplaced Directories:** Sub-folders like `tests/csv/` are empty. Meanwhile, unit tests for database validation helpers ([validation_logic_test.dart](./tests/debug/validation_logic_test.dart)) are placed inside the E2E integration test runners directory.
+* **Empty and Misplaced Directories:** Sub-folders like `tests/csv/` are empty. Meanwhile, unit tests for database validation helpers ([validation_logic_test.dart](../test/validation_logic_test.dart)) are placed inside the E2E integration test runners directory.
 
 ---
 
