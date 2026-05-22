@@ -425,14 +425,14 @@ class DriftDatabaseConnector implements DatabaseInterface {
   Future<List<MemoryLek>> getLekyByParticipantID(int id) {
     return _driftDatabase
         .getMedicationsByParticipantID(id)
-        .then((medications) => medications.map(_toMemoryLek).toList());
+        .then((medications) => medications.map<MemoryLek>(_toMemoryLek).toList());
   }
 
   @override
   Future<List<MemoryOmezeni>> getOmezeniByParticipantID(int id) {
     return _driftDatabase.getAllergiesLimitationsByParticipantID(id).then(
         (allergiesLimitations) =>
-            allergiesLimitations.map(_toMemoryOmezeni).toList());
+            allergiesLimitations.map<MemoryOmezeni>(_toMemoryOmezeni).toList());
   }
 
   @override
