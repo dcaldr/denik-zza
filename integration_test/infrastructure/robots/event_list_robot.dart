@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'base_robot.dart';
+import 'event_detail_robot.dart';
 
 /// Robot for EventList screen interactions (home/dashboard).
 ///
@@ -11,13 +12,21 @@ import 'base_robot.dart';
 class EventListRobot extends BaseRobot {
   EventListRobot(super.tester);
 
+  @override
+  String get screenName => 'EventList';
+
+  @override
+  Iterable<ScreenCheckpoint> get screenCheckpoints => [
+        ScreenCheckpoint('EventList header', find.text('Všechny akce')),
+        ScreenCheckpoint('EventList add button', addEventButton),
+      ];
+
   Finder get addEventButton => findKey('EventList_add_button');
 
   Future<void> verifyPageShown() async {
-    await pumpAndSettle();
-    expect(find.text('Všechny akce'), findsOneWidget,
-        reason:
-            'EventList screen must show "Všechny akce" header — hints at missing Scaffold or wrong route');
+    await verifyScreenContract(
+      reason: 'expected EventList landing screen',
+    );
   }
 
   Future<void> verifyEventPresent(String eventName) async {
@@ -26,12 +35,29 @@ class EventListRobot extends BaseRobot {
   }
 
   Future<void> tapEvent(String name) async {
+    // Guard: ensure we're on the EventList page before interacting.
+    await verifyPageShown();
     final textFinder = find.text(name);
     final listTileFinder = find.ancestor(
       of: textFinder,
       matching: find.byType(ListTile),
     );
-    await tap(listTileFinder);
+
+    // If multiple ListTiles match (duplicate titles), pick the first visible one.
+    final matches = listTileFinder.evaluate().toList();
+    if (matches.isEmpty) {
+      await tap(listTileFinder); // will fail with clear error
+      return;
+    }
+
+    final element = matches.first;
+    final rect = tester.getRect(find.byElementPredicate((e) => e == element));
+    final center = rect.center;
+    await verifyNavigationTo(
+      () => Future(() => tester.tapAt(center)),
+      EventDetailRobot(tester),
+      reason: 'after tapping event "$name"',
+    );
   }
 
   Future<void> tapCreateNewEvent() async {
@@ -39,6 +65,10 @@ class EventListRobot extends BaseRobot {
   }
 
   Future<void> selectEvent(int id) async {
-    await tap(findKey('EventList_select_action_$id'));
+    await verifyNavigationTo(
+      () => tap(findKey('EventList_select_action_$id')),
+      EventDetailRobot(tester),
+      reason: 'after selecting event #$id',
+    );
   }
 }

@@ -1,5 +1,6 @@
 import 'package:denik_zza/database/drift_database/database.dart';
 import 'package:drift/drift.dart';
+import 'package:denik_zza/input/file_manager.dart';
 
 /// Shared test infrastructure: paramedics, insurance companies, events.
 ///
@@ -90,7 +91,15 @@ const insuranceShortNames = {
 /// Creates all test paramedics and returns their IDs.
 Future<List<int>> createTestParamedics(AppDatabase database) async {
   final ids = <int>[];
+  // Build map of existing usernames to IDs to avoid duplicates
+  final existing = await database.getAllParamedics();
+  final existingMap = {for (var e in existing) e.username: e.id};
+
   for (final p in testParamedics) {
+    if (existingMap.containsKey(p.username)) {
+      ids.add(existingMap[p.username]!);
+      continue;
+    }
     final id = await database.addParamedic(p.toCompanion());
     ids.add(id);
   }
@@ -102,6 +111,12 @@ Future<Map<String, int>> createTestInsuranceCompanies(
     AppDatabase database) async {
   final map = <String, int>{};
   for (final name in testInsuranceCompanies) {
+    // Check if insurance company already exists to avoid UNIQUE constraint
+    final existingId = await database.getInsuranceCompanyIDbyName(name);
+    if (existingId != null) {
+      map[name] = existingId;
+      continue;
+    }
     final id = await database.addInsuranceCompany(
       InsuranceCompaniesCompanion(name: Value(name)),
     );
@@ -125,6 +140,27 @@ Future<int> createTestEvent(
   required DateTime dateTo,
   String? homeDirectory,
 }) async {
+  // If FileManager persistent mode is enabled, ensure the event directory exists
+  String? storedHomeDirectory = homeDirectory;
+  try {
+    final fm = FileManager();
+    if (homeDirectory != null && fm.isPersistMode) {
+      final created = await fm.createNewEventDataDir(homeDirectory);
+      if (created != null) {
+        storedHomeDirectory = created.path;
+      }
+    }
+  } catch (e) {
+    // Fall back to storing provided homeDirectory value
+  }
+  // Avoid creating duplicate events with same title
+  final existingActions = await database.getAllZzaActions();
+  for (final a in existingActions) {
+    if (a.actionTitle == title) {
+      return a.id;
+    }
+  }
+
   return await database.addZzaAction(
     ZzaActionsCompanion(
       actionTitle: Value(title),
@@ -132,8 +168,9 @@ Future<int> createTestEvent(
           description != null ? Value(description) : const Value(null),
       dateFrom: Value(dateFrom),
       dateTo: Value(dateTo),
-      homeDirectory:
-          homeDirectory != null ? Value(homeDirectory) : const Value(null),
+      homeDirectory: storedHomeDirectory != null
+          ? Value(storedHomeDirectory)
+          : const Value(null),
     ),
   );
 }

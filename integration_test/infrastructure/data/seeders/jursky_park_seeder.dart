@@ -1,5 +1,6 @@
 import 'package:denik_zza/database/drift_database/database.dart';
 import 'package:drift/drift.dart';
+import 'package:denik_zza/utils/app_logger.dart';
 
 import '../datasets/jursky_park_data.dart';
 import '../shared_infrastructure.dart';
@@ -24,7 +25,7 @@ import '../shared_infrastructure.dart';
 /// ```
 class JurskyParkSeeder {
   /// Seeds the database with the complete Jurský Park dataset.
-  static Future<void> seed(AppDatabase database) async {
+  static Future<int> seed(AppDatabase database) async {
     try {
       // Step 1: Create insurance companies
       final insuranceMap = await createTestInsuranceCompanies(database);
@@ -46,6 +47,7 @@ class JurskyParkSeeder {
       // Step 4: Create participants with all related data
       final baseTime = DateTime.now();
 
+      var insertedCount = 0;
       for (final participant in jurskyParkParticipants) {
         // Resolve insurance ID from name
         final insuranceId = insuranceMap[participant.pojistovna] ??
@@ -73,15 +75,22 @@ class JurskyParkSeeder {
             zaznam.toCompanion(participantId, primaryParamedicId, baseTime),
           );
         }
+        insertedCount++;
       }
 
-      // Step 5: Set current event
+      // Log diagnostics
+      final participantsInDb = await database.getParticipantsByAction(eventId);
+      AppLogger.l.i('[JurskyParkSeeder] Participants inserted: $insertedCount (in DB: ${participantsInDb.length})');
+
+      // Step 5: Set current event in cache (DB only)
       await database.updateCache(
         CacheCompanion(
           id: const Value(1),
           currentActionID: Value(eventId),
         ),
       );
+
+      return eventId;
     } catch (e) {
       // Re-throw to fail the test setup immediately
       rethrow;

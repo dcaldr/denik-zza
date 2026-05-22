@@ -775,12 +775,19 @@ class ParticipantEditorRobot extends BaseRobot {
 
   /// Taps the submit button.
   ///
+  /// [onSuccess] can be provided when the caller expects the tap to navigate
+  /// or otherwise prove success immediately after the action.
   /// Uses settle: false to prevent 4-second hangs if the success inline message
   /// is ever changed back to a SnackBar, ensuring slow mode remains unblocked.
-  Future<void> tapSubmit() async {
+  Future<void> tapSubmit({Future<void> Function()? onSuccess}) async {
     await humanObservationDelay();
     await ensureVisible(submitButton);
     await tap(submitButton, settle: false);
+
+    if (onSuccess != null) {
+      await onSuccess();
+    }
+
     incrementRound();
   }
 

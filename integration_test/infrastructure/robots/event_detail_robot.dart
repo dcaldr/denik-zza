@@ -1,14 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'base_robot.dart';
+import '../diagnostics/diagnostics.dart' as diagnostics;
+import 'participant_detail_robot.dart';
+import 'app_drawer_robot.dart';
+import 'intake_robot.dart';
+import 'event_list_robot.dart';
 
 class EventDetailRobot extends BaseRobot {
   EventDetailRobot(super.tester);
 
+  @override
+  String get screenName => 'EventDetail';
+
+  @override
+  Iterable<ScreenCheckpoint> get screenCheckpoints => [
+        ScreenCheckpoint('EventDetail add button', addParticipantButton),
+        ScreenCheckpoint('EventDetail search field', findKey('EventDetail_searchField')),
+      ];
+
   Future<void> verifyPageShown() async {
-    await pumpAndSettle();
-    expect(findKey('EventDetail_addButton'), findsOneWidget);
-    expect(findKey('EventDetail_searchField'), findsOneWidget);
+    await verifyScreenContract(
+      reason: 'expected EventDetail participant list screen',
+    );
   }
 
   Future<void> verifyParticipantPresent(String name) async {
@@ -17,33 +31,28 @@ class EventDetailRobot extends BaseRobot {
   }
 
   Future<void> tapParticipant(String name) async {
-    // For Jurský Park: 'Karel Čapek' is index 0.
-    // If we can't find by text easily (due to Row complexity), we might use index key.
-    // However, find.text usually works if the text is visible.
-    // Fallback: look for the "Detail" button associated with the participant.
-    // For now, let's try finding the text and then finding the button near it or just finding the button by index if known.
-
-    // Better approach given our Key analysis:
-    // We know 'Karel Čapek' is the first participant (index 0).
-    // Let's support tapping by Name (text) OR by Index (Key).
-
+    // Guard: ensure EventDetail page is visible before interacting
+    await verifyPageShown();
     final participantFinder = find.text(name);
     if (participantFinder.evaluate().isNotEmpty) {
       await tap(participantFinder);
       return;
     }
 
-    // If text lookup fails (e.g. obscured), try Key fallback if we assume order.
-    // For the Canary test, we know Karel Capek is likely Index 0.
-    // But let's stick to the text finding as primary interaction for "User" simulation.
-    // If this fails, we will refine.
-    throw TestFailure('Participant "$name" not found on screen');
+    // If participant isn't visible, capture diagnostics to help debugging
+    await diagnostics.captureFailureArtifacts('participant_not_found_$name', tester);
+    throw TestFailure('Participant "$name" not found on EventDetail page. Captured diagnostics.');
   }
 
   Future<void> tapParticipantDetailButtonByIndex(int index) async {
+    // Guard: ensure EventDetail page is visible before interacting
+    await verifyPageShown();
     final buttonKey = 'ParticipantListItem_${index}_detailButton';
-    final buttonFinder = findKey(buttonKey);
-    await tap(buttonFinder);
+    await verifyNavigationTo(
+      () => tap(findKey(buttonKey)),
+      ParticipantDetailRobot(tester),
+      reason: 'after tapping detail button for participant #$index',
+    );
   }
 
   Finder get addParticipantButton => findKey('EventDetail_addButton');
@@ -98,5 +107,56 @@ class EventDetailRobot extends BaseRobot {
       await pump(const Duration(milliseconds: 50));
     }
     throw TestFailure('Field "$fieldKey" did not reach expected text "$expectedText" within timeout');
+  }
+
+  /// Opens the app drawer and navigates to the intake form.
+  /// Requires: Event and participants to be loaded (drawer button enabled).
+  Future<void> tapIntakeFormFromDrawer() async {
+    await verifyPageShown();
+
+    // Try opening the drawer directly; if the current screen does not expose
+    // a drawer (some scaffolds replace it), navigate back to the dashboard
+    // and open the drawer there.
+    Future<void> openDrawerAction() async {
+      try {
+        await AppDrawerRobot(tester).openAndTap('AppDrawer_intake_form');
+        return;
+      } catch (e) {
+        // Probably no drawer on this scaffold — try navigating back to EventList
+        final eventListRobot = EventListRobot(tester);
+        var attempts = 0;
+        while (attempts < 3) {
+          attempts++;
+          if (find.byIcon(Icons.arrow_back).evaluate().isNotEmpty) {
+            await tapIgnoreHitTest(find.byIcon(Icons.arrow_back));
+          } else if (find.byTooltip('Back').evaluate().isNotEmpty) {
+            await tapIgnoreHitTest(find.byTooltip('Back'));
+          } else {
+            // Nothing to press - break and try opening drawer anyway
+            break;
+          }
+
+          await pumpAndSettle();
+
+          try {
+            await eventListRobot.verifyPageShown();
+            // We're back on EventList — open drawer there
+            await AppDrawerRobot(tester).openAndTap('AppDrawer_intake_form');
+            return;
+          } catch (_) {
+            // Not yet on EventList — loop and try again
+          }
+        }
+
+        // If we reach here, fallback to attempt opening drawer in current scaffold
+        await AppDrawerRobot(tester).openAndTap('AppDrawer_intake_form');
+      }
+    }
+
+    await verifyNavigationTo(
+      openDrawerAction,
+      IntakeRobot(tester),
+      reason: 'open intake via drawer (back-to-dashboard fallback)',
+    );
   }
 }

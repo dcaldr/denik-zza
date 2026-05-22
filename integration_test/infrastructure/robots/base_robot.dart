@@ -1,6 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../diagnostics/diagnostics.dart' as diagnostics;
+
+class ScreenCheckpoint {
+  final String label;
+  final Finder finder;
+
+  const ScreenCheckpoint(this.label, this.finder);
+}
 
 /// Base class for all Page Object Robots.
 /// Provides common interaction methods wrapped with [pumpAndSettle].
@@ -28,6 +36,100 @@ class BaseRobot {
   // --------------------
 
   BaseRobot(this.tester);
+
+  /// Logical name of the screen the robot expects to control.
+  String get screenName => runtimeType.toString();
+
+  /// Optional visible heading used to identify the current screen.
+  /// Subclasses can override when they have a stable top-level title.
+  String? get screenHeadingText => _readAppBarHeading();
+
+  /// Minimal set of widgets that must be visible for this robot's screen.
+  /// Subclasses override this with 1-3 stable sentinels.
+  Iterable<ScreenCheckpoint> get screenCheckpoints => const [];
+
+  /// Compact fingerprint of the currently visible screen.
+  Map<String, Object?> screenFingerprint({String? expectedScreen}) {
+    final presentKeys = <String>[];
+    final missingKeys = <String>[];
+    for (final checkpoint in screenCheckpoints) {
+      if (checkpoint.finder.evaluate().isEmpty) {
+        missingKeys.add(checkpoint.label);
+      } else {
+        presentKeys.add(checkpoint.label);
+      }
+    }
+
+    return {
+      'expectedScreen': expectedScreen ?? screenName,
+      'actualScreen': screenName,
+      'visibleHeading': screenHeadingText,
+      'presentKeys': presentKeys,
+      'missingKeys': missingKeys,
+    };
+  }
+
+  /// Verifies the current screen contract and captures diagnostics if it fails.
+  Future<void> verifyScreenContract({String? reason}) async {
+    await pumpAndSettle();
+
+    final missing = <String>[];
+    for (final checkpoint in screenCheckpoints) {
+      if (checkpoint.finder.evaluate().isEmpty) {
+        missing.add(checkpoint.label);
+      }
+    }
+
+    if (missing.isNotEmpty) {
+      await diagnostics.captureFailureArtifacts(
+        'wrong_screen_$screenName',
+        tester,
+        extraData: screenFingerprint(),
+      );
+      throw TestFailure(
+        '$screenName screen contract failed${reason == null ? '' : ' ($reason)'}; '
+        'missing: ${missing.join(', ')}',
+      );
+    }
+  }
+
+  /// Verifies that a navigation action reached the expected target screen.
+  /// Consolidates: execute action → pump → verify target screen → fail with diagnostics if wrong.
+  ///
+  /// This helper reduces duplication in all navigation actions across robots.
+  /// Use like: `await verifyNavigationTo(() => tap(button), targetRobot);`
+  Future<void> verifyNavigationTo(
+    Future<void> Function() action,
+    BaseRobot targetRobot, {
+    String? reason,
+  }) async {
+    await action();
+    await targetRobot.verifyScreenContract(reason: reason);
+  }
+
+  String? _readAppBarHeading() {
+    final appBars = find.byType(AppBar).evaluate();
+    if (appBars.isEmpty) {
+      return null;
+    }
+
+    final headingTexts = find.descendant(
+      of: find.byType(AppBar),
+      matching: find.byType(Text),
+    ).evaluate();
+
+    for (final element in headingTexts) {
+      final widget = element.widget;
+      if (widget is Text) {
+        final text = widget.data ?? widget.textSpan?.toPlainText();
+        if (text != null && text.trim().isNotEmpty) {
+          return text.trim();
+        }
+      }
+    }
+
+    return null;
+  }
 
   /// Helper to wait for animations to complete.
   Future<void> pumpAndSettle() async {
@@ -79,6 +181,18 @@ class BaseRobot {
   Future<void> tap(Finder finder, {bool? settle}) async {
     final shouldSettle = settle ?? !isFastMode;
     await tester.tap(finder);
+    if (shouldSettle) {
+      await pumpAndSettle();
+    } else {
+      await pump();
+    }
+  }
+
+  /// Taps a widget but suppresses hit-test warnings. Use when the widget
+  /// may be overlapped by a visual-only element that still accepts taps.
+  Future<void> tapIgnoreHitTest(Finder finder, {bool? settle}) async {
+    final shouldSettle = settle ?? !isFastMode;
+    await tester.tap(finder, warnIfMissed: false);
     if (shouldSettle) {
       await pumpAndSettle();
     } else {
@@ -269,6 +383,47 @@ class BaseRobot {
       await pump(pollInterval);
       if (finder.evaluate().isNotEmpty) {
         return true;
+      }
+    }
+    return false;
+  }
+
+  /// Waits for a widget with the given key to be both present AND enabled.
+  ///
+  /// For ListTile items, "enabled" means onTap != null.
+  /// Use this when UI conditionally disables menu items based on async state
+  /// (e.g., AppDrawer intake item disabled until event+participants load).
+  ///
+  /// Returns true if widget found with onTap != null, false if timeout/not found.
+  ///
+  /// Example: Drawer intake item disabled until FutureBuilder resolves
+  /// ```dart
+  /// final enabled = await waitForEnabledKey('AppDrawer_intake_form');
+  /// expect(enabled, isTrue, reason: 'Intake should be enabled after event loads');
+  /// ```
+  Future<bool> waitForEnabledKey(
+    String key, {
+    Duration timeout = const Duration(seconds: 10),
+    Duration pollInterval = const Duration(milliseconds: 100),
+  }) async {
+    final stopwatch = Stopwatch()..start();
+    final finder = findKey(key);
+
+    // Check immediately before entering poll loop
+    if (finder.evaluate().isNotEmpty) {
+      final widget = finder.evaluate().first.widget;
+      if (widget is ListTile && widget.onTap != null) {
+        return true;
+      }
+    }
+
+    while (stopwatch.elapsed < timeout) {
+      await pump(pollInterval);
+      if (finder.evaluate().isNotEmpty) {
+        final widget = finder.evaluate().first.widget;
+        if (widget is ListTile && widget.onTap != null) {
+          return true;
+        }
       }
     }
     return false;

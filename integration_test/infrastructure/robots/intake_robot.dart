@@ -16,6 +16,16 @@ import 'base_robot.dart';
 class IntakeRobot extends BaseRobot {
   IntakeRobot(super.tester);
 
+  @override
+  String get screenName => 'IntakeForm';
+
+  @override
+  Iterable<ScreenCheckpoint> get screenCheckpoints => [
+        ScreenCheckpoint('Intake form title', findKey('IntakeForm_title_text')),
+        ScreenCheckpoint('Intake person search', findKey('IntakeForm_personSearch_input')),
+        ScreenCheckpoint('Intake save button', saveButton),
+      ];
+
   // Action buttons
   Finder get saveAndArrivedButton =>
       findKey('IntakeForm_saveAndArrived_button');
@@ -24,9 +34,7 @@ class IntakeRobot extends BaseRobot {
 
   /// Verifies the page is shown with action buttons.
   Future<void> verifyPageShown() async {
-    await pumpAndSettle();
-    // Check for title text (the only guaranteed element)
-    expect(find.byKey(const Key('IntakeForm_title_text')), findsOneWidget);
+    await verifyScreenContract(reason: 'expected IntakeForm screen');
   }
 
   /// Taps "uložit a přišel" button (save and mark as arrived).
