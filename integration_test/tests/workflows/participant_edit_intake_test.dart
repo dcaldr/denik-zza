@@ -24,11 +24,16 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   late int seededEventId;
+  int testCaseCounter = 0;
 
   group('Focused - Participant Edit via Intake', () {
     setUp(() async {
+      // Generate unique testName for each test case to ensure fresh DB file
+      testCaseCounter++;
+      final uniqueTestName = 'focused_participant_edit_intake_${testCaseCounter}_${DateTime.now().millisecondsSinceEpoch}';
+      
       await ModeCoordinator.setIntegrationTestMode(
-        testName: 'focused_participant_edit_intake',
+        testName: uniqueTestName,
       );
       final db =
           (DatabaseWrapper.getDatabase() as DriftDatabaseConnector).appDatabase;

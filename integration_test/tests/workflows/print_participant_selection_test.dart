@@ -94,11 +94,16 @@ void main() {
 
   // Track whether we've already seeded data to avoid duplicate constraints
   bool seedingComplete = false;
+  int testCaseCounter = 0;
 
   group('Focused - Print Participant Selection (Edge Case)', () {
     setUp(() async {
+      // Generate unique testName for each test case to ensure fresh DB file
+      testCaseCounter++;
+      final uniqueTestName = 'focused_print_participant_selection_${testCaseCounter}_${DateTime.now().millisecondsSinceEpoch}';
+      
       await ModeCoordinator.setIntegrationTestMode(
-        testName: 'focused_print_participant_selection',
+        testName: uniqueTestName,
       );
       logStep('ModeCoordinator integration-test mode ready');
 

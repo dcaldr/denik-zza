@@ -57,11 +57,16 @@ void main() {
   // bezinfekcnost=true, zpusobilost=true by default.
   final karel = jurskyParkParticipants[0];
   late int seededEventId;
+  int testCaseCounter = 0;
 
   group('Focused - Participant Edit', () {
     setUp(() async {
+      // Generate unique testName for each test case to ensure fresh DB file
+      testCaseCounter++;
+      final uniqueTestName = 'focused_participant_edit_${testCaseCounter}_${DateTime.now().millisecondsSinceEpoch}';
+      
       await ModeCoordinator.setIntegrationTestMode(
-        testName: 'focused_participant_edit',
+        testName: uniqueTestName,
       );
       final db =
           (DatabaseWrapper.getDatabase() as DriftDatabaseConnector).appDatabase;

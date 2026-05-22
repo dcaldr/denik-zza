@@ -104,11 +104,16 @@ void main() {
   void logStep(String message) {
     AppLogger.l.i('[Focused/PrintFlow] $message');
   }
+  int testCaseCounter = 0;
 
   group('Focused - Print Flow', () {
     setUp(() async {
+      // Generate unique testName for each test case to ensure fresh DB file
+      testCaseCounter++;
+      final uniqueTestName = 'focused_print_flow_${testCaseCounter}_${DateTime.now().millisecondsSinceEpoch}';
+      
       await ModeCoordinator.setIntegrationTestMode(
-        testName: 'focused_print_flow',
+        testName: uniqueTestName,
       );
       logStep('ModeCoordinator integration-test mode ready');
 

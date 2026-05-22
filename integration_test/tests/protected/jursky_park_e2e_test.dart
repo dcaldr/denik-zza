@@ -66,14 +66,19 @@ void main() {
       LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
 
   final logger = TestStepLogger();
+  int testCaseCounter = 0;
 
   group('TRUE E2E: Jurský Park Full Workflow', () {
     // ========================================
     // SETUP & TEARDOWN
     // ========================================
     setUp(() async {
+      // Generate unique testName for each test case to ensure fresh DB file
+      testCaseCounter++;
+      final uniqueTestName = 'jursky_park_true_e2e_${testCaseCounter}_${DateTime.now().millisecondsSinceEpoch}';
+      
       await ModeCoordinator.setIntegrationTestMode(
-        testName: 'jursky_park_true_e2e',
+        testName: uniqueTestName,
       );
       // Initialize silent logger (buffers logs, prints only on failure)
       TestStepLogger.initialize();
@@ -91,9 +96,15 @@ void main() {
     // GROUP -1: Isolated Verifications (DB Persistence)
     // ========================================
     group('Isolated Verifications', () {
+      int isolatedTestCounter = 0;
+      
       setUp(() async {
+        // Generate unique testName for each test case to ensure fresh DB file
+        isolatedTestCounter++;
+        final uniqueTestName = 'jursky_park_isolated_${isolatedTestCounter}_${DateTime.now().millisecondsSinceEpoch}';
+        
         await ModeCoordinator.setIntegrationTestMode(
-          testName: 'jursky_park_isolated',
+          testName: uniqueTestName,
         );
         TestStepLogger.initialize();
       });
@@ -607,9 +618,15 @@ void main() {
     // All phases in one test for data persistence
     // ========================================
     group('Complete Workflow', () {
+      int completeTestCounter = 0;
+      
       setUp(() async {
+        // Generate unique testName for each test case to ensure fresh DB file
+        completeTestCounter++;
+        final uniqueTestName = 'jursky_park_complete_workflow_${completeTestCounter}_${DateTime.now().millisecondsSinceEpoch}';
+        
         await ModeCoordinator.setIntegrationTestMode(
-          testName: 'jursky_park_complete_workflow',
+          testName: uniqueTestName,
         );
       });
 

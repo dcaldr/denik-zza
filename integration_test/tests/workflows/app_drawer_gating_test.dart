@@ -29,10 +29,15 @@ void main() {
 
   group('AppDrawer Gating Tests -', () {
     late int seededEventId;
+    int testCaseCounter = 0;
 
     setUp(() async {
+      // Generate unique testName for each test case to ensure fresh DB file
+      testCaseCounter++;
+      final uniqueTestName = 'app_drawer_gating_${testCaseCounter}_${DateTime.now().millisecondsSinceEpoch}';
+      
       await ModeCoordinator.setIntegrationTestMode(
-        testName: 'app_drawer_gating',
+        testName: uniqueTestName,
       );
       final db =
           (DatabaseWrapper.getDatabase() as DriftDatabaseConnector).appDatabase;

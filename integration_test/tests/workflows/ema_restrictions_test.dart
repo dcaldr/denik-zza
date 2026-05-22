@@ -104,11 +104,16 @@ void main() {
   void logStep(String message) {
     AppLogger.l.i('[Focused/Ema] $message');
   }
+  int testCaseCounter = 0;
 
   group('Focused - Ema restrictions', () {
     setUp(() async {
+      // Generate unique testName for each test case to ensure fresh DB file
+      testCaseCounter++;
+      final uniqueTestName = 'focused_ema_restrictions_${testCaseCounter}_${DateTime.now().millisecondsSinceEpoch}';
+      
       await ModeCoordinator.setIntegrationTestMode(
-        testName: 'focused_ema_restrictions',
+        testName: uniqueTestName,
       );
 
       // Mirrors core E2E setup style from:
