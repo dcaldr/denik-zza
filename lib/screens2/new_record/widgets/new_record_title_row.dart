@@ -206,8 +206,13 @@ class NewRecordTitleRow extends StatelessWidget {
         ),
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         inputFormatters: [
-          FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-          LengthLimitingTextInputFormatter(5),
+          TextInputFormatter.withFunction((oldValue, newValue) {
+            final regExp = RegExp(r'^(?:[1-9](?:\d(?:[.,]\d{0,2})?)?)?$');
+            if (regExp.hasMatch(newValue.text)) {
+              return newValue;
+            }
+            return oldValue;
+          }),
         ],
         textAlign: TextAlign.start,
         decoration: InputDecoration(

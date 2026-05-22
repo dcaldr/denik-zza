@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:denik_zza/input/temperature_input.dart';
 
@@ -51,6 +52,48 @@ void main() {
       expect(TemperatureInput.parseOptional('100.0'), isNull);
       expect(TemperatureInput.parseOptional('-3'), isNull);
       expect(TemperatureInput.parseOptional('abc'), isNull);
+    });
+  });
+
+  group('Temperature TextInputFormatter', () {
+    final formatter = TextInputFormatter.withFunction((oldValue, newValue) {
+      final regExp = RegExp(r'^(?:[1-9](?:\d(?:[.,]\d{0,2})?)?)?$');
+      if (regExp.hasMatch(newValue.text)) {
+        return newValue;
+      }
+      return oldValue;
+    });
+
+    test('allows valid typed sequences', () {
+      const oldVal = TextEditingValue.empty;
+      
+      var newVal = const TextEditingValue(text: '3');
+      expect(formatter.formatEditUpdate(oldVal, newVal).text, '3');
+      
+      newVal = const TextEditingValue(text: '37');
+      expect(formatter.formatEditUpdate(oldVal, newVal).text, '37');
+
+      newVal = const TextEditingValue(text: '37.');
+      expect(formatter.formatEditUpdate(oldVal, newVal).text, '37.');
+
+      newVal = const TextEditingValue(text: '37.5');
+      expect(formatter.formatEditUpdate(oldVal, newVal).text, '37.5');
+
+      newVal = const TextEditingValue(text: '37.55');
+      expect(formatter.formatEditUpdate(oldVal, newVal).text, '37.55');
+    });
+
+    test('rejects invalid typed sequences', () {
+      const oldVal = TextEditingValue(text: '37');
+      
+      var newVal = const TextEditingValue(text: '373');
+      expect(formatter.formatEditUpdate(oldVal, newVal).text, '37');
+      
+      newVal = const TextEditingValue(text: '33333');
+      expect(formatter.formatEditUpdate(oldVal, newVal).text, '37');
+
+      newVal = const TextEditingValue(text: '37.555');
+      expect(formatter.formatEditUpdate(oldVal, newVal).text, '37');
     });
   });
 }
