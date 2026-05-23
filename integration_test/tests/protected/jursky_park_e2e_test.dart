@@ -1131,6 +1131,22 @@ void main() {
           }
         });
 
+          await logger.step('Verify Record Temperatures (Smetana & Dvořák)', () async {
+            final smetanaId = await dbHelpers.getParticipantId('Bedřích', 'Smetana');
+            await dbHelpers.verifyRecordTemperature(
+              participantId: smetanaId,
+              recordName: 'Hudební terapie',
+              expectedTemperature: 37.5,
+            );
+          
+            final dvorakId = await dbHelpers.getParticipantId('Antonín', 'Dvořák');
+            await dbHelpers.verifyRecordTemperature(
+              participantId: dvorakId,
+              recordName: 'Bolest hlavy',
+              expectedTemperature: 38.5,
+            );
+          });
+
         // Exercise the NewRecordPage → PersonAndModeFlowPage print path.
         // This path is NEVER tested via PrintCenter — it's a separate Navigator.push.
         await logger.step('Print from NewRecordPage (Karel Čapek)', () async {

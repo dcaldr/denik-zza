@@ -109,11 +109,13 @@ class CzechTestData {
       'title': 'Hudební terapie',
       'description': 'Vltava mu teče v uších, doporučujeme méně klavíru',
       'participantIndex': 2, // Bedřich Smetana
+        'temperature': 37.5, // Mild fever for musical therapy
     },
     {
       'title': 'Bolest hlavy',
       'description': 'hlava bolí z příliš mnoha symfonií, potřebuje klid',
       'participantIndex': 3, // Antonín Dvořák
+        'temperature': 38.5, // Fever with headache
     },
     {
       'title': 'Existenciální krize',
@@ -204,6 +206,9 @@ class CzechTestData {
         paramedicFK: Value(paramedicId),
         dateAndTime: Value(DateTime.now().subtract(Duration(hours: i * 2))),
         wasPrinted: const Value(false),
+          temperature: record['temperature'] != null 
+            ? Value(record['temperature'] as double) 
+            : const Value(null),
       );
       await database.addRecord(companion);
     }

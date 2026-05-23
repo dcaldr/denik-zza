@@ -45,12 +45,18 @@ class PersonPdfRecordRow extends PdfRecordRow {
         pw.Flexible(
           child: pw.RichText(
             text: pw.TextSpan(
-              text: record.nazev != null ? '${record.nazev} - ' : ' ',
+              text: record.nazev ?? ' ',
               style: pw.TextStyle(
                   fontWeight: pw.FontWeight.bold, color: textColor),
               children: <pw.TextSpan>[
+                if (record.teplota != null)
+                  pw.TextSpan(
+                    text: ' ${record.teplota!.toStringAsFixed(2)}°C',
+                    style: pw.TextStyle(
+                        fontWeight: pw.FontWeight.bold, color: textColor),
+                  ),
                 pw.TextSpan(
-                  text: record.popis,
+                  text: record.nazev != null ? ' - ${record.popis}' : ' ${record.popis}',
                   style: pw.TextStyle(
                       fontWeight: pw.FontWeight.normal, color: textColor),
                 ),

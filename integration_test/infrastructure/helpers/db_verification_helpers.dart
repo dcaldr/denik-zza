@@ -309,6 +309,71 @@ class DbVerificationHelpers {
     }
   }
 
+    /// Verifies medical record temperature value persisted correctly.
+    ///
+    /// Checks exact temperature match with float tolerance (±0.01°C).
+    /// Only verifies when expected temperature is provided.
+    Future<void> verifyRecordTemperature({
+      required int participantId,
+      required String recordName,
+      required double? expectedTemperature,
+    }) async {
+      final records = await db.getRecordsByParticipantID(participantId);
+      final match = records.where((r) => r.nazev == recordName);
+    
+      expect(match.isNotEmpty, isTrue,
+          reason: 'Record "$recordName" not found for participant $participantId');
+    
+      if (expectedTemperature != null) {
+        final tempMatch = match.any((r) => 
+          r.teplota != null && 
+          (r.teplota! - expectedTemperature).abs() < 0.01
+        );
+        expect(tempMatch, isTrue,
+            reason: 'Record "$recordName" temperature mismatch for participant $participantId '
+                '— expected ${expectedTemperature.toStringAsFixed(2)}°C, got: ${match.map((r) => r.teplota?.toStringAsFixed(2)).toList()}');
+      } else {
+        final nullTempMatch = match.any((r) => r.teplota == null);
+        expect(nullTempMatch, isTrue,
+            reason: 'Record "$recordName" should not have temperature, but found: ${match.map((r) => r.teplota).toList()}');
+      }
+    }
+
+    /// Waits until temperature is persisted for a medical record.
+    ///
+    /// Hard gate for record save synchronization ensuring temperature is saved before assertions.
+    Future<void> waitForRecordTemperaturePersisted({
+      required int participantId,
+      required String recordName,
+      required double expectedTemperature,
+      Duration timeout = const Duration(seconds: 10),
+      Duration pollInterval = const Duration(milliseconds: 100),
+    }) async {
+      final stopwatch = Stopwatch()..start();
+
+      while (stopwatch.elapsed < timeout) {
+        final records = await db.getRecordsByParticipantID(participantId);
+        final match = records.where((r) => r.nazev == recordName);
+      
+        if (match.isNotEmpty) {
+          final r = match.first;
+          if (r.teplota != null && (r.teplota! - expectedTemperature).abs() < 0.01) {
+            return;
+          }
+        }
+      
+        await Future<void>.delayed(pollInterval);
+      }
+    
+      final records = await db.getRecordsByParticipantID(participantId);
+      final match = records.where((r) => r.nazev == recordName);
+      final actual = match.isNotEmpty ? match.first.teplota : null;
+      fail(
+        'Timeout waiting for temperature persistence for record "$recordName" of participant $participantId. '
+        'Expected=${expectedTemperature.toStringAsFixed(2)}°C, actual=${actual?.toStringAsFixed(2) ?? "null"}',
+      );
+    }
+
   // ==================== PRINT STATE VERIFICATION ====================
 
   /// Verifies that participant wasPrinted flag matches expectation.
