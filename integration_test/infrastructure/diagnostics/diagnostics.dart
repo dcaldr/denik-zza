@@ -21,7 +21,11 @@ Future<void> captureFailureArtifacts(
   WidgetTester tester, {
   Map<String, Object?> extraData = const {},
 }) async {
-  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  final maybeBinding = WidgetsBinding.instance;
+  final IntegrationTestWidgetsFlutterBinding? integrationBinding =
+      maybeBinding is IntegrationTestWidgetsFlutterBinding
+          ? maybeBinding as IntegrationTestWidgetsFlutterBinding
+          : null;
   final dir = ModeCoordinator.currentTestDirectory;
   final baseDir = dir?.path ?? Directory.current.path;
   final outDir = Directory('$baseDir/diagnostics');
@@ -35,8 +39,12 @@ Future<void> captureFailureArtifacts(
 
   // 1) Screenshot (integration binding)
   try {
-    await binding.takeScreenshot(nameBase);
-    AppLogger.l.i('[Diagnostics] Screenshot taken: $nameBase');
+    if (integrationBinding != null) {
+      await integrationBinding.takeScreenshot(nameBase);
+      AppLogger.l.i('[Diagnostics] Screenshot taken: $nameBase');
+    } else {
+      AppLogger.l.i('[Diagnostics] Integration binding not available; skipping screenshot');
+    }
   } catch (e, _) {
     AppLogger.l.w('[Diagnostics] takeScreenshot failed: $e');
   }

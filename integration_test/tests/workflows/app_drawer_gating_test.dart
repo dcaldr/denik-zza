@@ -59,16 +59,16 @@ void main() {
 
         AppLogger.l.i('[DrawerGating] App launch (no current event)');
         app.main();
-        await tester.pumpAndSettle();
 
         // Open drawer on EventList
         final eventListRobot = EventListRobot(tester);
+        await eventListRobot.smartSettle();
         await eventListRobot.verifyPageShown();
 
         AppLogger.l.i('[DrawerGating] Opening drawer on EventList');
         final drawer = AppDrawerRobot(tester);
         await drawer.open();
-        await tester.pumpAndSettle();
+        await drawer.smartSettle();
 
         // Verify intake item is NOT present (or is disabled)
         final intakeItem = find.byKey(const Key('AppDrawer_intake_form'));
@@ -111,15 +111,15 @@ void main() {
 
         AppLogger.l.i('[DrawerGating] App launch (event exists, participants vary)');
         app.main();
-        await tester.pumpAndSettle();
 
         final eventListRobot = EventListRobot(tester);
+        await eventListRobot.smartSettle();
         await eventListRobot.verifyPageShown();
 
         AppLogger.l.i('[DrawerGating] Opening drawer on EventList');
         final drawer = AppDrawerRobot(tester);
         await drawer.open();
-        await tester.pumpAndSettle();
+        await drawer.smartSettle();
 
         // Verify intake item is disabled if no participants
         final intakeItem = find.byKey(const Key('AppDrawer_intake_form'));
@@ -158,9 +158,9 @@ void main() {
 
         AppLogger.l.i('[DrawerGating] App launch (event with participants)');
         app.main();
-        await tester.pumpAndSettle();
 
         final eventListRobot = EventListRobot(tester);
+        await eventListRobot.smartSettle();
         await eventListRobot.verifyPageShown();
 
         // Navigate to EventDetail (which has drawer)
@@ -173,7 +173,7 @@ void main() {
         AppLogger.l.i('[DrawerGating] Opening drawer on EventDetail');
         final drawer = AppDrawerRobot(tester);
         await drawer.open();
-        await tester.pumpAndSettle();
+        await drawer.smartSettle();
 
         // Verify intake item IS enabled
         final intakeItem = find.byKey(const Key('AppDrawer_intake_form'));
@@ -206,9 +206,9 @@ void main() {
 
         AppLogger.l.i('[DrawerGating] App launch');
         app.main();
-        await tester.pumpAndSettle();
 
         final eventListRobot = EventListRobot(tester);
+        await eventListRobot.smartSettle();
         await eventListRobot.verifyPageShown();
 
         AppLogger.l.i('[DrawerGating] Selecting event');
@@ -220,7 +220,7 @@ void main() {
         AppLogger.l.i('[DrawerGating] Opening drawer');
         final drawer = AppDrawerRobot(tester);
         await drawer.open();
-        await tester.pumpAndSettle();
+        await drawer.smartSettle();
 
         // Expand the medical section
         AppLogger.l.i('[DrawerGating] Expanding AppDrawer_filtr');
@@ -229,7 +229,7 @@ void main() {
             reason: 'Medical section tile should exist');
 
         await tester.tap(filtrTile);
-        await tester.pumpAndSettle();
+        await drawer.smartSettle();
 
         // Now verify intake item is visible and enabled
         final intakeItem = find.byKey(const Key('AppDrawer_intake_form'));
@@ -254,9 +254,9 @@ void main() {
 
         AppLogger.l.i('[DrawerGating] App launch');
         app.main();
-        await tester.pumpAndSettle();
 
         final eventListRobot = EventListRobot(tester);
+        await eventListRobot.smartSettle();
         await eventListRobot.verifyPageShown();
 
         AppLogger.l.i('[DrawerGating] Selecting event');
@@ -268,13 +268,13 @@ void main() {
         AppLogger.l.i('[DrawerGating] Opening drawer and tapping intake');
         final drawer = AppDrawerRobot(tester);
         await drawer.open();
-        await tester.pumpAndSettle();
+        await drawer.smartSettle();
 
         // Expand medical section
         final filtrTile = find.byKey(const Key('AppDrawer_filtr'));
         if (filtrTile.evaluate().isNotEmpty) {
           await tester.tap(filtrTile);
-          await tester.pumpAndSettle();
+          await drawer.smartSettle();
         }
 
         // Attempt to tap intake item

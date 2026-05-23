@@ -46,9 +46,7 @@ void main() {
     ));
   });
 
-  tearDown(() async {
-    await DatabaseWrapper.dispose();
-  });
+  // Global disposal handled by flutter_test_config.dart; per-test dispose removed.
 
   group('ParticipantRegistrationService - NEW Participant', () {
     testWidgets('saves new participant and returns new ID', (tester) async {

@@ -127,9 +127,7 @@ void main() {
       await _ensureValidationDataSeeded(connector);
     });
 
-    tearDown(() async {
-      await DatabaseWrapper.dispose();
-    });
+    // Per-test DatabaseWrapper.dispose() removed; global tearDown handles cleanup.
 
     test('POSITIVE: verifyCompleteParticipant accepts Karel with complete data', () async {
       final db = DatabaseWrapper.getDatabase();
