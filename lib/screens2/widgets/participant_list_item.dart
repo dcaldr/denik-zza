@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
 import 'package:denik_zza/screens2/participant_detail.dart';
+import 'package:denik_zza/shared/navigation/named_page_route.dart';
 import 'package:denik_zza/design_system/tokens/app_colors.dart';
 import 'package:denik_zza/design_system/tokens/app_radii.dart';
 import 'package:denik_zza/design_system/tokens/app_spacing.dart';
@@ -35,7 +36,8 @@ class ParticipantListItem extends StatelessWidget {
         onTap: () {
           Navigator.push(
             context,
-            MaterialPageRoute(
+            NamedPageRoute(
+              routeName: 'ParticipantDetailPageScreen',
               builder: (context) => ParticipantDetailPage(
                 participant: osoba,
               ),
@@ -62,7 +64,8 @@ class ParticipantListItem extends StatelessWidget {
               onPressed: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(
+                  NamedPageRoute(
+                    routeName: 'ParticipantDetailPageScreen',
                     builder: (context) => ParticipantDetailPage(
                       participant: osoba,
                     ),

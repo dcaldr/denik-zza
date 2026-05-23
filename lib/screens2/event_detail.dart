@@ -9,6 +9,7 @@ import 'package:denik_zza/design_system/tokens/app_radii.dart';
 import 'package:flutter/material.dart';
 import 'package:denik_zza/utils/app_logger.dart';
 import 'package:logger/logger.dart';
+import 'package:denik_zza/shared/navigation/named_page_route.dart';
 
 import '../../database/database_wrapper.dart';
 import '../../database/in_memory_structures_tmp/memory_akce.dart';
@@ -203,9 +204,7 @@ class _ActionDetailState extends State<ActionDetail> with RouteAware {
                                 // and handle the logic for adding participants.
                                 Navigator.push(
                                   context,
-                                  MaterialPageRoute(
-                                      builder: (context) =>
-                                          const ParticipantRegistrationPage()),
+                                  NamedPageRoute(routeName: 'ParticipantRegistrationPageScreen', builder: (context) => const ParticipantRegistrationPage()),
                                 );
                               },
                             ),

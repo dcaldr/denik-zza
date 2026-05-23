@@ -44,6 +44,34 @@ class BaseRobot {
   /// Subclasses can override when they have a stable top-level title.
   String? get screenHeadingText => _readAppBarHeading();
 
+  /// Expected route name for route-aware assertion (integration tests only).
+  ///
+  /// Auto-derived from robot class name using convention:
+  /// - `EventListRobot` → `'EventListScreen'`
+  /// - `ParticipantEditorRobot` → `'ParticipantEditorScreen'`
+  /// - `IntakeRobot` → `'IntakeScreen'`
+  ///
+  /// **Convention**: Robot class name minus `'Robot'` suffix + `'Screen'` suffix.
+  ///
+  /// **Override if needed**: For robots with unconventional screen names:
+  /// ```dart
+  /// class MyRobot extends BaseRobot {
+  ///   @override
+  ///   String? get expectedRoute => 'CustomScreenName';
+  /// }
+  /// ```
+  ///
+  /// **Returns `null`** if class name doesn't follow naming convention,
+  /// allowing tests to skip route verification (graceful degradation).
+  String? get expectedRoute {
+    final className = runtimeType.toString();
+    if (className.endsWith('Robot')) {
+      // Convert: EventListRobot → EventListScreen
+      return className.replaceAll('Robot', 'Screen');
+    }
+    return null; // Doesn't follow convention, skip route check
+  }
+
   /// Minimal set of widgets that must be visible for this robot's screen.
   /// Subclasses override this with 1-3 stable sentinels.
   Iterable<ScreenCheckpoint> get screenCheckpoints => const [];

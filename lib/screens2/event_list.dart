@@ -4,6 +4,7 @@ import 'package:denik_zza/screens2/widgets/event_list_constants.dart';
 import 'package:denik_zza/design_system/tokens/app_spacing.dart';
 import 'package:flutter/material.dart';
 import 'package:denik_zza/screens2/event_detail.dart';
+import 'package:denik_zza/shared/navigation/named_page_route.dart';
 import 'package:intl/intl.dart';
 import '../../database/database_interface.dart';
 import '../../database/database_wrapper.dart';
@@ -142,13 +143,13 @@ class _EventListState extends State<EventList> {
 
   void _navigateToEventRegistration(BuildContext context) {
     Navigator.push(context,
-        MaterialPageRoute(builder: (context) => const EventRegistrationForm()));
+        NamedPageRoute(routeName: 'EventRegistrationFormScreen', builder: (context) => const EventRegistrationForm()));
   }
 
   void _navigateToActionDetail(BuildContext context, MemoryAction action) {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => ActionDetail(action: action)),
+      NamedPageRoute(routeName: 'ActionDetailScreen', builder: (context) => ActionDetail(action: action)),
     );
   }
 }

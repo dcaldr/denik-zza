@@ -23,6 +23,7 @@ import 'package:denik_zza/screens2/new_record/new_record_date_time.dart';
 import 'package:denik_zza/screens2/new_record/new_record_page_dialogs.dart';
 import 'package:denik_zza/utils/app_logger.dart';
 import 'package:denik_zza/screens2/participant_edit_page.dart';
+import 'package:denik_zza/shared/navigation/named_page_route.dart';
 
 /// Enhanced new record page that matches the old system functionality
 /// but with improved architecture and validation
@@ -310,7 +311,8 @@ class NewRecordPageState extends State<NewRecordPage> {
 
     Navigator.push(
       context,
-      MaterialPageRoute(
+      NamedPageRoute(
+        routeName: 'PersonAndModeFlowPageScreen',
         builder: (_) => ChangeNotifierProvider(
           create: (_) {
             final ctrl = PrintCenterController(PrintCenterService());
@@ -612,7 +614,8 @@ class NewRecordPageState extends State<NewRecordPage> {
               // Navigate to participant edit page
               Navigator.push(
                 context,
-                MaterialPageRoute(
+                NamedPageRoute(
+                  routeName: 'ParticipantEditPageScreen',
                   builder: (_) => ParticipantEditPage(participant: p),
                 ),
               );

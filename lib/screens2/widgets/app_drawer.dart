@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:denik_zza/design_system/tokens/app_colors.dart';
 import 'package:denik_zza/design_system/tokens/app_spacing.dart';
 import 'package:denik_zza/design_system/tokens/app_radii.dart';
+import 'package:denik_zza/shared/navigation/named_page_route.dart';
 
 /// Phase-based hybrid menu drawer with workflow-focused design
 /// Option C: Main workflow items always visible, supporting sections collapsible
@@ -215,8 +216,7 @@ class _AppDrawerState extends State<AppDrawer> {
         Navigator.pop(context);
         Navigator.push(
           context,
-          MaterialPageRoute(
-              builder: (context) => const EventRegistrationForm()),
+          NamedPageRoute(routeName: 'EventRegistrationFormScreen', builder: (context) => const EventRegistrationForm()),
         );
       },
     );
@@ -231,7 +231,7 @@ class _AppDrawerState extends State<AppDrawer> {
         Navigator.pop(context);
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (context) => EventList()),
+          NamedPageRoute(routeName: 'EventListScreen', builder: (context) => EventList()),
         );
       },
     );
@@ -272,12 +272,10 @@ class _AppDrawerState extends State<AppDrawer> {
       onTap: hasEvent
           ? () {
               Navigator.pop(context);
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const ParticipantListScreen(),
-                ),
-              );
+          Navigator.push(
+            context,
+            NamedPageRoute(routeName: 'ParticipantListScreen', builder: (context) => const ParticipantListScreen()),
+          );
             }
           : null,
     );
@@ -306,8 +304,7 @@ class _AppDrawerState extends State<AppDrawer> {
               Navigator.pop(context);
               Navigator.push(
                 context,
-                MaterialPageRoute(
-                    builder: (context) => const ParticipantRegistrationPage()),
+                NamedPageRoute(routeName: 'ParticipantRegistrationPageScreen', builder: (context) => const ParticipantRegistrationPage()),
               );
             }
           : null,
@@ -336,8 +333,7 @@ class _AppDrawerState extends State<AppDrawer> {
               Navigator.pop(context);
               Navigator.push(
                 context,
-                MaterialPageRoute(
-                    builder: (context) => const CsvImportScreen()),
+                NamedPageRoute(routeName: 'CsvImportScreen', builder: (context) => const CsvImportScreen()),
               );
             }
           : null,
@@ -386,7 +382,7 @@ class _AppDrawerState extends State<AppDrawer> {
               Navigator.pop(context);
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => const NewRecordPage()),
+                NamedPageRoute(routeName: 'NewRecordPageScreen', builder: (context) => const NewRecordPage()),
               );
             }
           : null,
@@ -420,8 +416,7 @@ class _AppDrawerState extends State<AppDrawer> {
               Navigator.pop(context);
               Navigator.push(
                 context,
-                MaterialPageRoute(
-                    builder: (context) => const NewIntakeFormImproved()),
+                NamedPageRoute(routeName: 'NewIntakeFormImprovedScreen', builder: (context) => const NewIntakeFormImproved()),
               );
             }
           : null,
@@ -465,8 +460,7 @@ class _AppDrawerState extends State<AppDrawer> {
               Navigator.pop(context);
               Navigator.push(
                 context,
-                MaterialPageRoute(
-                    builder: (context) => const PrintCenterPage()),
+                NamedPageRoute(routeName: 'PrintCenterPage', builder: (context) => const PrintCenterPage()),
               );
             }
           : null,

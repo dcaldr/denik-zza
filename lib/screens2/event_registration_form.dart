@@ -9,6 +9,7 @@ import '../database/database_wrapper.dart';
 import '../database/in_memory_structures_tmp/memory_akce.dart';
 import 'event_list.dart';
 import 'package:denik_zza/design_system/tokens/app_spacing.dart';
+import 'package:denik_zza/shared/navigation/named_page_route.dart';
 
 class EventRegistrationForm extends StatefulWidget {
   final MemoryAction? action;
@@ -105,7 +106,7 @@ class _EventRegistrationFormState extends State<EventRegistrationForm> {
             }
             if (!mounted) return;
             Navigator.pushReplacement(
-                context, MaterialPageRoute(builder: (context) => EventList()));
+              context, NamedPageRoute(routeName: 'EventListScreen', builder: (context) => EventList()));
           }
         } else {
           final updateResult =
@@ -120,7 +121,7 @@ class _EventRegistrationFormState extends State<EventRegistrationForm> {
 
           if (updateResult > 0) {
             Navigator.pushReplacement(
-                context, MaterialPageRoute(builder: (context) => EventList()));
+                context, NamedPageRoute(routeName: 'EventListScreen', builder: (context) => EventList()));
           }
         }
       }

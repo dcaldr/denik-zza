@@ -11,6 +11,7 @@ import 'package:denik_zza/print_ops2/print_center_service.dart';
 
 import 'package:denik_zza/screens2/new_record/new_record_page.dart';
 import 'participant_edit_page.dart';
+import 'package:denik_zza/shared/navigation/named_page_route.dart';
 
 class ParticipantDetailPage extends StatefulWidget {
   final MemoryOsoba participant;
@@ -95,7 +96,8 @@ class _ParticipantDetailPageState extends State<ParticipantDetailPage> {
               icon: const Icon(Icons.edit),
               onPressed: () async {
                 final result = await Navigator.of(context).push(
-                  MaterialPageRoute(
+                  NamedPageRoute(
+                    routeName: 'ParticipantEditPageScreen',
                     builder: (context) =>
                         ParticipantEditPage(participant: widget.participant),
                   ),
@@ -150,7 +152,8 @@ class _ParticipantDetailPageState extends State<ParticipantDetailPage> {
                   onPressed: _isParticipantValid
                       ? () async {
                           final result = await Navigator.of(context).push(
-                            MaterialPageRoute(
+                            NamedPageRoute(
+                              routeName: 'NewRecordPageScreen',
                               builder: (context) =>
                                   NewRecordPage(participant: widget.participant),
                             ),
@@ -175,7 +178,8 @@ class _ParticipantDetailPageState extends State<ParticipantDetailPage> {
                           if (context.mounted) {
                             Navigator.push(
                               context,
-                              MaterialPageRoute(
+                              NamedPageRoute(
+                                routeName: 'PersonAndModeFlowPageScreen',
                                 builder: (_) => ChangeNotifierProvider.value(
                                   value: controller,
                                   child: PersonAndModeFlowPage(

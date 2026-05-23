@@ -10,6 +10,7 @@ import 'package:denik_zza/screens2/participant_registration_form.dart';
 import 'package:denik_zza/screens2/event_detail.dart';
 import 'package:denik_zza/design_system/tokens/app_spacing.dart';
 import 'package:denik_zza/utils/app_logger.dart';
+import 'package:denik_zza/shared/navigation/named_page_route.dart';
 
 /// Screen displaying list of participants for the current event with search functionality
 ///
@@ -195,9 +196,7 @@ class _ParticipantListScreenState extends State<ParticipantListScreen> {
   void _navigateToAddParticipant(BuildContext context) {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => const ParticipantRegistrationPage(),
-      ),
+      NamedPageRoute(routeName: 'ParticipantRegistrationPageScreen', builder: (context) => const ParticipantRegistrationPage()),
     );
   }
 
@@ -206,9 +205,7 @@ class _ParticipantListScreenState extends State<ParticipantListScreen> {
 
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => ActionDetail(action: _currentAction!),
-      ),
+      NamedPageRoute(routeName: 'ActionDetailScreen', builder: (context) => ActionDetail(action: _currentAction!)),
     );
   }
 }

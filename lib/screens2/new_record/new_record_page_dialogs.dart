@@ -5,6 +5,7 @@ import 'package:denik_zza/design_system/tokens/app_colors.dart';
 import 'package:denik_zza/design_system/tokens/app_radii.dart';
 import 'package:denik_zza/design_system/tokens/app_spacing.dart';
 import 'package:denik_zza/screens2/widgets/file_viewer_screen_widget.dart';
+import 'package:denik_zza/shared/navigation/named_page_route.dart';
 
 class NewRecordPageDialogs {
   static Future<void> showPoznamkaBottomSheet({
@@ -173,7 +174,8 @@ class NewRecordPageDialogs {
 
     Navigator.push(
       context,
-      MaterialPageRoute(
+      NamedPageRoute(
+        routeName: 'FileViewerScreen',
         builder: (context) => FileViewerScreen(
           initialFilePath: filePath,
         ),
