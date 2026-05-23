@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
 import 'package:denik_zza/design_system/tokens/app_colors.dart';
+import 'package:denik_zza/design_system/tokens/app_breakpoints.dart';
+import 'package:denik_zza/design_system/tokens/app_new_record_layout.dart';
 import 'package:denik_zza/design_system/widgets/count_badge.dart';
 import 'package:denik_zza/screens2/widgets/record_list_widget.dart';
 
@@ -121,7 +123,19 @@ class NewRecordHistorySection extends StatelessWidget {
           ),
           Flexible(
             fit: FlexFit.loose,
-            child: historyList,
+            child: Builder(builder: (context) {
+              // Ensure the history area never collapses completely.
+              final minListHeight = AppBreakpoints.getListHeight(
+                context,
+                itemCount: 1,
+                peekRatio: NewRecordLayoutConfig.historyPeekRatio,
+                dense: true,
+              );
+              return ConstrainedBox(
+                constraints: BoxConstraints(minHeight: minListHeight),
+                child: historyList,
+              );
+            }),
           ),
         ],
       ),
