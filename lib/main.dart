@@ -1,7 +1,5 @@
 import 'package:denik_zza/design_system/zza_app_config.dart';
 import 'package:denik_zza/screens2/event_list.dart';
-import 'package:denik_zza/shared/navigation/app_route_observer.dart';
-import 'package:denik_zza/utils/mode_coordinator.dart';
 import 'package:flutter/material.dart';
 import '../input/file_manager.dart';
 

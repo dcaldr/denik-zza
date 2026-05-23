@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import '../diagnostics/diagnostics.dart' as diagnostics;
+import '../diagnostics/test_route_observer.dart';
+import 'package:denik_zza/design_system/zza_app_config.dart';
 
 class ScreenCheckpoint {
   final String label;
@@ -97,6 +99,50 @@ class BaseRobot {
     };
   }
 
+  /// Asserts that the current route name matches the expected route.
+  /// 
+  /// This enables route-aware integration testing: tests loudly fail if the actual
+  /// route differs from what the code and test expect.
+  /// 
+  /// Requires `testRouteObserver` to be registered in the app's `navigatorObservers`
+  /// (set up in `integration_test/flutter_test_config.dart`).
+  /// 
+  /// **Returns normally** if the route name matches `expectedRoute`.
+  /// **Throws TestFailure** if they differ, with diagnostics captured.
+  Future<void> assertCurrentRoute() async {
+    if (expectedRoute == null) {
+      // Convention not followed; skip check gracefully
+      return;
+    }
+
+    final observer = ZzaAppConfig.testNavigatorObserver as TestRouteObserver?;
+    if (observer == null) {
+      throw TestFailure(
+        'testRouteObserver not registered. '
+        'Ensure ZzaAppConfig.testNavigatorObserver is set in flutter_test_config.dart',
+      );
+    }
+
+    final actualRoute = observer.topRoute;
+    if (actualRoute != expectedRoute) {
+      await diagnostics.captureFailureArtifacts(
+        'route_mismatch_${screenName}_expected_$expectedRoute',
+        tester,
+        extraData: {
+          'expectedRoute': expectedRoute,
+          'actualRoute': actualRoute,
+          'robotScreenName': screenName,
+          'routeHistory': observer.getHistory(limit: 10),
+        },
+      );
+      throw TestFailure(
+        'Route mismatch for $screenName: '
+        'expected "$expectedRoute" but got "$actualRoute"; '
+        'route history: ${observer.getHistory(limit: 5)}',
+      );
+    }
+  }
+
   /// Verifies the current screen contract and captures diagnostics if it fails.
   Future<void> verifyScreenContract({String? reason}) async {
     await pumpAndSettle();
@@ -122,9 +168,12 @@ class BaseRobot {
   }
 
   /// Verifies that a navigation action reached the expected target screen.
-  /// Consolidates: execute action → pump → verify target screen → fail with diagnostics if wrong.
+  /// Consolidates: execute action → pump → verify route name → verify screen → fail with diagnostics if wrong.
   ///
   /// This helper reduces duplication in all navigation actions across robots.
+  /// Uses both route name verification (via `assertCurrentRoute()`) and screen contract
+  /// verification to provide comprehensive, loud route-aware testing.
+  ///
   /// Use like: `await verifyNavigationTo(() => tap(button), targetRobot);`
   Future<void> verifyNavigationTo(
     Future<void> Function() action,
@@ -132,6 +181,8 @@ class BaseRobot {
     String? reason,
   }) async {
     await action();
+    // Verify both route name and screen contract
+    await targetRobot.assertCurrentRoute();
     await targetRobot.verifyScreenContract(reason: reason);
   }
 
