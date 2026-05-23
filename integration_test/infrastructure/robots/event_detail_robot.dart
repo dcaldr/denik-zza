@@ -11,7 +11,7 @@ class EventDetailRobot extends BaseRobot {
   EventDetailRobot(super.tester);
 
   @override
-  String get screenName => 'EventDetail';
+  String get screenName => 'ActionDetail';
 
   @override
   Iterable<ScreenCheckpoint> get screenCheckpoints => [
