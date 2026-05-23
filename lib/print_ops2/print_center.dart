@@ -39,7 +39,11 @@ class PrintCenterPage extends StatelessWidget {
       child: Builder(
         builder: (context) => Scaffold(
           drawer: const AppDrawer(),
-          appBar: AppBar(title: const Text('Tisk Centrum – Nové')),
+          appBar: AppBar(
+            title: const Text('Tisk Centrum – Nové'),
+            foregroundColor: Theme.of(context).appBarTheme.foregroundColor,
+            iconTheme: Theme.of(context).appBarTheme.iconTheme,
+          ),
           body: Consumer<PrintCenterController>(
             builder: (context, ctrl, _) => ListView(
               padding: const EdgeInsets.all(16),

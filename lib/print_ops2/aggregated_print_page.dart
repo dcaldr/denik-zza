@@ -26,7 +26,11 @@ class _EventPrintFlowPageState extends State<SelectedAggregatedPrintPage> {
     final ctrl = context.watch<PrintCenterController>();
     final isMobile = MediaQuery.sizeOf(context).width < AppBreakpoints.mobile;
     return Scaffold(
-      appBar: AppBar(title: const Text('Tisk vybraných – agregace')),
+      appBar: AppBar(
+        title: const Text('Tisk vybraných – agregace'),
+        foregroundColor: Theme.of(context).appBarTheme.foregroundColor,
+        iconTheme: Theme.of(context).appBarTheme.iconTheme,
+      ),
       body: Column(
         children: [
           Expanded(

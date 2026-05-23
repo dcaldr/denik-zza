@@ -62,7 +62,11 @@ class _FirstPrintState extends State<FirstPrint> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Nastavení prvního tisku')),
+      appBar: AppBar(
+        title: const Text('Nastavení prvního tisku'),
+        foregroundColor: Theme.of(context).appBarTheme.foregroundColor,
+        iconTheme: Theme.of(context).appBarTheme.iconTheme,
+      ),
       body: Column(
         children: [
           // Step badges row

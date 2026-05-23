@@ -51,6 +51,8 @@ class _PrintStateManagementPageState extends State<PrintStateManagementPage> {
       appBar: AppBar(
         key: const Key('PrintStateManagement_appBar'),
         title: const Text('Správa stavu tisku'),
+        foregroundColor: Theme.of(context).appBarTheme.foregroundColor,
+        iconTheme: Theme.of(context).appBarTheme.iconTheme,
         actions: [
           IconButton(
             key: const Key('PrintStateManagement_refresh'),

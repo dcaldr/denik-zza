@@ -89,7 +89,11 @@ class _PersonAndModeFlowPageState extends State<PersonAndModeFlowPage> {
     ];
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Tisk osoby – krokový průvodce')),
+      appBar: AppBar(
+        title: const Text('Tisk osoby – krokový průvodce'),
+        foregroundColor: Theme.of(context).appBarTheme.foregroundColor,
+        iconTheme: Theme.of(context).appBarTheme.iconTheme,
+      ),
       body: Column(
         children: [
           // Steps row
