@@ -10,6 +10,8 @@ import 'package:denik_zza/utils/app_logger.dart';
 import 'package:denik_zza/database/database_wrapper.dart';
 import 'package:denik_zza/utils/mode_coordinator.dart';
 import 'package:denik_zza/design_system/widgets/center_toast.dart';
+import 'package:denik_zza/design_system/zza_app_config.dart';
+import '../integration_test/infrastructure/diagnostics/test_route_observer.dart';
 import 'utils/test_output_manager.dart';
 
 class _SilentLogOutput extends LogOutput {
@@ -17,9 +19,15 @@ class _SilentLogOutput extends LogOutput {
   void output(OutputEvent event) {}
 }
 
+// Per-test-suite route observer instance (matching integration_test setup)
+final TestRouteObserver testRouteObserver = TestRouteObserver();
+
 FutureOr<void> testExecutable(FutureOr<void> Function() testMain) async {
   // Ensure binding is initialized for plugins
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  // Register test route observer so widget tests using robots can verify routes
+  ZzaAppConfig.testNavigatorObserver = testRouteObserver;
 
   // WIPE STALE ARTIFACTS: System B (local file DBs)
   // Ensures zero filesystem pollution across test runs.

@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:denik_zza/print_ops2/print_center.dart';
+import 'package:provider/provider.dart';
+import 'package:denik_zza/print_ops2/person_mode_flow_page.dart';
+import 'package:denik_zza/print_ops2/print_center_service.dart';
+import 'package:denik_zza/print_ops2/print_center_controller.dart';
 import 'package:denik_zza/services/system/system_interface.dart';
 import '../utils/base_test_widget.dart';
 import '../setup_templates/hardcoded_setup.dart';
@@ -20,15 +24,22 @@ void main() {
       });
       SystemInterface.registerWith(TestSystemInterface());
       await HardcodedTestSetup.setupTestData();
+
+      final controller = PrintCenterController(PrintCenterService());
+      controller.init();
+      addTearDown(() {
+        controller.dispose();
+      });
+
       await tester.pumpWidget(
-        const BaseTestWidget(
-          child: PrintCenterPage(),
+        BaseTestWidget(
+          child: ChangeNotifierProvider.value(
+            value: controller,
+            child: const PersonAndModeFlowPage(),
+          ),
         ),
       );
       await tester.pumpAndSettle();
-
-      final centerRobot = PrintCenterRobot(tester);
-      await centerRobot.tapPersonModeCard();
 
       final robot = PersonModeFlowRobot(tester);
       await robot.verifyPageShown();

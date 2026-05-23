@@ -44,6 +44,7 @@ class BaseTestWidget extends StatelessWidget {
       locale: ZzaAppConfig.supportedLocales.first,
       supportedLocales: ZzaAppConfig.supportedLocales,
       localizationsDelegates: ZzaAppConfig.delegates,
+      navigatorObservers: ZzaAppConfig.navigatorObservers,
       home: Scaffold(
         body: isDrawer ? null : child,
         drawer: isDrawer ? child : null,

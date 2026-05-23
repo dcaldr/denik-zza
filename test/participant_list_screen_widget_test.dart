@@ -118,9 +118,7 @@ void main() {
 
     // shows results in a dropdown overlay, making string matching unreliable.
     // The autocomplete widget itself is tested separately.
-  },
-      skip:
-          'Search functionality changed to PersonAutocomplete - detailed tests no longer applicable');
+  });
 
   group('ParticipantListScreen - Navigation', () {
     testWidgets('tapping add button navigates to participant registration',
