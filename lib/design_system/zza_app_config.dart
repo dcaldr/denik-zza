@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'theme/zza_theme.dart';
 import 'tokens/app_breakpoints.dart';
+import '../shared/navigation/app_route_observer.dart';
 
 /// Centralized configuration for the Zza App.
 ///
@@ -60,5 +61,21 @@ class ZzaAppConfig {
   /// Call this in `main()` and `setUpAll()`.
   static Future<void> initialize() async {
     await initializeDateFormatting('cs_CZ', null);
+  }
+
+  /// Optional test-provided navigator observer. Integration tests can set this
+  /// to inject a `TestRouteObserver` before the app starts. When set,
+  /// `navigatorObservers` will return this observer instead of the default
+  /// `appRouteObserver`.
+  static NavigatorObserver? testNavigatorObserver;
+
+  /// Returns the navigator observers to use for the app.
+  /// In production/normal runs, returns `[appRouteObserver]`.
+  /// In integration tests, returns `[testNavigatorObserver]` if set.
+  static List<NavigatorObserver> get navigatorObservers {
+    if (testNavigatorObserver != null) {
+      return [testNavigatorObserver!];
+    }
+    return [appRouteObserver];
   }
 }

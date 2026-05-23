@@ -12,10 +12,17 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:denik_zza/utils/app_logger.dart';
 import 'package:denik_zza/database/database_wrapper.dart';
 import 'package:denik_zza/utils/mode_coordinator.dart';
+import 'package:denik_zza/design_system/zza_app_config.dart';
 import 'package:path/path.dart' as path;
 
 import '../test/utils/capturing_system_interface.dart';
 import 'infrastructure/helpers/teardown_registry.dart';
+import 'infrastructure/diagnostics/test_route_observer.dart';
+
+// Per-suite test route observer instance. Tests can access this via
+// `ZzaAppConfig.testNavigatorObserver` being set below so the app will
+// include it in `MaterialApp.navigatorObservers` during test runs.
+final TestRouteObserver testRouteObserver = TestRouteObserver();
 
 FutureOr<void> testExecutable(FutureOr<void> Function() testMain) async {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -34,6 +41,9 @@ FutureOr<void> testExecutable(FutureOr<void> Function() testMain) async {
   // Locale initialization (matches main.dart)
   Intl.defaultLocale = 'cs_CZ';
   await initializeDateFormatting('cs_CZ', null);
+
+  // Register test route observer so the app uses it when MaterialApp is built.
+  ZzaAppConfig.testNavigatorObserver = testRouteObserver;
 
   // Cleanup old runs (keep last 5 per category)
   await ModeCoordinator.cleanupOldRuns(keepLast: 5);
