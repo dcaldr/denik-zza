@@ -15,6 +15,9 @@ class AppDrawerRobot extends BaseRobot {
   String get screenName => 'AppDrawer';
 
   @override
+  String? get expectedRoute => null; // Drawer is UI widget, not a navigable screen
+
+  @override
   Iterable<ScreenCheckpoint> get screenCheckpoints => [
         ScreenCheckpoint('Intake item', findKey('AppDrawer_intake_form')),
       ];

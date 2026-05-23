@@ -39,6 +39,9 @@ import 'package:denik_zza/utils/app_logger.dart';
 class ParticipantEditorRobot extends BaseRobot {
   ParticipantEditorRobot(super.tester);
 
+  @override
+  String? get expectedRoute => 'ParticipantEditPageScreen';
+
   // Name fields
   Finder get jmenoInput => findKey('ParticipantRegistrationForm_jmeno_input');
   Finder get prijmeniInput =>

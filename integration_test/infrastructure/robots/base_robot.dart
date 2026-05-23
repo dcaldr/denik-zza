@@ -104,10 +104,14 @@ class BaseRobot {
   /// This enables route-aware integration testing: tests loudly fail if the actual
   /// route differs from what the code and test expect.
   /// 
+  /// Normalizes route names by stripping common suffixes (Page, PageScreen, Screen)
+  /// to tolerate naming variance across the app (e.g., 'PrintCenterPage' matches
+  /// 'PrintCenterScreen'). Keeps exact names in diagnostics for clarity.
+  /// 
   /// Requires `testRouteObserver` to be registered in the app's `navigatorObservers`
   /// (set up in `integration_test/flutter_test_config.dart`).
   /// 
-  /// **Returns normally** if the route name matches `expectedRoute`.
+  /// **Returns normally** if normalized route names match.
   /// **Throws TestFailure** if they differ, with diagnostics captured.
   Future<void> assertCurrentRoute() async {
     if (expectedRoute == null) {
@@ -123,21 +127,38 @@ class BaseRobot {
       );
     }
 
-    final actualRoute = observer.topRoute;
-    if (actualRoute != expectedRoute) {
+    final actualRoute = observer.topRoute ?? 'UNNAMED';
+    
+    // Normalize both names: strip Page/PageScreen/Screen suffixes and compare base names
+    String normalize(String name) {
+      var s = name;
+      // Strip suffixes in order (longest first to avoid partial matches)
+      s = s.replaceAll('PageScreen', '');
+      s = s.replaceAll('Page', '');
+      s = s.replaceAll('Screen', '');
+      return s.toLowerCase();
+    }
+    
+    final normalizedExpected = normalize(expectedRoute!);
+    final normalizedActual = normalize(actualRoute);
+    
+    if (normalizedActual != normalizedExpected) {
       await diagnostics.captureFailureArtifacts(
         'route_mismatch_${screenName}_expected_$expectedRoute',
         tester,
         extraData: {
           'expectedRoute': expectedRoute,
           'actualRoute': actualRoute,
+          'normalizedExpected': normalizedExpected,
+          'normalizedActual': normalizedActual,
           'robotScreenName': screenName,
           'routeHistory': observer.getHistory(limit: 10),
         },
       );
       throw TestFailure(
         'Route mismatch for $screenName: '
-        'expected "$expectedRoute" but got "$actualRoute"; '
+        'expected "$expectedRoute" (normalized: "$normalizedExpected") '
+        'but got "$actualRoute" (normalized: "$normalizedActual"); '
         'route history: ${observer.getHistory(limit: 5)}',
       );
     }

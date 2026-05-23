@@ -67,6 +67,12 @@ void main() {
       await robot.verifyPageShown();
     });
 
+    testWidgets('expected route matches edit page naming', (tester) async {
+      final robot = ParticipantEditorRobot(tester);
+
+      expect(robot.expectedRoute, 'ParticipantEditPageScreen');
+    });
+
     // Tests for new methods added during E2E implementation
     testWidgets('enterDatumNarozeni method exists and callable',
         (tester) async {

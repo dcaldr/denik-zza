@@ -1132,17 +1132,17 @@ void main() {
         });
 
           await logger.step('Verify Record Temperatures (Smetana & Dvořák)', () async {
-            final smetanaId = await dbHelpers.getParticipantId('Bedřích', 'Smetana');
+              final smetanaId = await dbHelpers.getParticipantId('Bedřich', 'Smetana');
             await dbHelpers.verifyRecordTemperature(
               participantId: smetanaId,
-              recordName: 'Hudební terapie',
+                recordName: 'Infekce ucha',
               expectedTemperature: 37.5,
             );
           
             final dvorakId = await dbHelpers.getParticipantId('Antonín', 'Dvořák');
             await dbHelpers.verifyRecordTemperature(
               participantId: dvorakId,
-              recordName: 'Bolest hlavy',
+                recordName: 'Stesk po Novém světě',
               expectedTemperature: 38.5,
             );
           });

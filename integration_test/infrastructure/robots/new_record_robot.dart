@@ -33,6 +33,7 @@ class NewRecordRobot extends BaseRobot {
   Finder get titleInput => findKey('NewRecordPage_title_input');
   Finder get descriptionInput => findKey('NewRecordPage_description_input');
   Finder get poznamkaInput => findKey('NewRecordPage_poznamka_input');
+  Finder get temperatureInput => findKey('NewRecordPage_temperature_input');
 
   // Actions
   Finder get saveButton => findKey('NewRecordPage_save_button');
@@ -125,6 +126,10 @@ class NewRecordRobot extends BaseRobot {
     await selectParticipant(participantFullName);
     await enterTitle(record.nazev);
     await enterDescription(record.popis);
+
+    if (record.teplota != null) {
+      await enterText(temperatureInput, record.teplota!.toStringAsFixed(1));
+    }
 
     if (record.poznamka != null) {
       await enterNote(record.poznamka!);

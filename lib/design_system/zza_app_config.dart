@@ -71,10 +71,11 @@ class ZzaAppConfig {
 
   /// Returns the navigator observers to use for the app.
   /// In production/normal runs, returns `[appRouteObserver]`.
-  /// In integration tests, returns `[testNavigatorObserver]` if set.
+  /// In integration tests, returns both the production route observer and the
+  /// injected test observer so route-aware widgets still receive callbacks.
   static List<NavigatorObserver> get navigatorObservers {
     if (testNavigatorObserver != null) {
-      return [testNavigatorObserver!];
+      return [appRouteObserver, testNavigatorObserver!];
     }
     return [appRouteObserver];
   }

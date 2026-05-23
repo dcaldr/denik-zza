@@ -29,6 +29,7 @@ void main() {
       expect(robot.participantAutocomplete, findsOneWidget);
       expect(robot.titleInput, findsOneWidget);
       expect(robot.descriptionInput, findsOneWidget);
+      expect(robot.temperatureInput, findsOneWidget);
       expect(robot.saveButton, findsOneWidget);
     });
 
@@ -92,6 +93,7 @@ void main() {
       // This test verifies all required form elements exist
       expect(robot.titleInput, findsOneWidget);
       expect(robot.descriptionInput, findsOneWidget);
+      expect(robot.temperatureInput, findsOneWidget);
       expect(robot.saveButton, findsOneWidget);
     });
 

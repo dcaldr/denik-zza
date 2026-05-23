@@ -395,6 +395,7 @@ const jurskyParkParticipants = [
       TestRecord(
           nazev: 'Stesk po Novém světě',
           popis: 'Stesk po domově. Doporučena hudební terapie.',
+        teplota: 38.5,
           hoursAgo: 88),
       TestRecord(
           nazev: 'Stesk 2',
@@ -573,6 +574,7 @@ const jurskyParkParticipants = [
       TestRecord(
           nazev: 'Infekce ucha',
           popis: 'Zánět středního ucha. Otipax kapky předepsány.',
+        teplota: 37.5,
           hoursAgo: 75),
       TestRecord(
           nazev: 'Infekce ucha 2',
