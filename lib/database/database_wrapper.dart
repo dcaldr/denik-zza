@@ -67,6 +67,14 @@ class DatabaseWrapper {
   /// This tracks the database created by [getDatabase] when in test mode but no explicit DB was injected.
   static AppDatabase? _cachedImplicitTestDb;
 
+  /// Optional test database interface to use (for injecting wrappers like FailingDbWrapper).
+  static DatabaseInterface? _injectedDatabaseInterface;
+
+  /// Inject a specific DatabaseInterface for tests.
+  static void useTestDatabaseInterface(DatabaseInterface db) {
+    _injectedDatabaseInterface = db;
+  }
+
   /// Inject a specific Drift [AppDatabase] for tests / dev runs.
   /// If not provided, testing mode will default to an in-memory instance.
   static void useTestDriftDatabase(AppDatabase db) {
@@ -146,6 +154,10 @@ class DatabaseWrapper {
       return true;
     }());
 
+    if (_injectedDatabaseInterface != null) {
+      return _injectedDatabaseInterface!;
+    }
+
     // Priority 1: Use injected DB if provided (works for ANY mode)
     // This allows HardcodedTestSetup and other components to inject a DB
     // that will be used regardless of the current mode.
@@ -198,6 +210,8 @@ class DatabaseWrapper {
       await _cachedImplicitTestDb!.close();
       _cachedImplicitTestDb = null;
     }
+    
+    _injectedDatabaseInterface = null;
 
     // CRITICAL: Reset the Drift singleton to close any open connections
     // that might be holding file locks (especially in Debug Mode).

@@ -7,7 +7,10 @@ import 'package:denik_zza/utils/app_logger.dart';
 /// Service class for handling participant registration with restrictions and medications
 /// Implements two-step save: first save participant, then save restrictions with proper ID
 class ParticipantRegistrationService {
-  final DatabaseInterface _db = DatabaseWrapper.getDatabase();
+  final DatabaseInterface _db;
+  
+  ParticipantRegistrationService({DatabaseInterface? db}) //this is dependency injection for flexibility 
+      : _db = db ?? DatabaseWrapper.getDatabase();
 
   /// Save a participant with restrictions and medications using two-step process
   /// Returns the participant ID if successful, null if failed

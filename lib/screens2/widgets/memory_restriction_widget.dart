@@ -6,12 +6,14 @@ import '../../database/in_memory_structures_tmp/memory_lek.dart';
 import '../../database/in_memory_structures_tmp/memory_omezeni.dart';
 
 class MemoryOmezeniLogic implements LogicInterface {
-  final DatabaseInterface db = DatabaseWrapper.getDatabase();
+  final DatabaseInterface db;
   final List<String> _items = [];
   final List<String> _names = [];
   final Map<String, int> _typeByName = {};
   final List<MemoryOmezeni> _newOmezeni = [];
   late int? pid;
+
+  MemoryOmezeniLogic({DatabaseInterface? db}) : db = db ?? DatabaseWrapper.getDatabase();
 
   @override
   List<String> get items => _items;
@@ -124,11 +126,13 @@ class MemoryOmezeniLogic implements LogicInterface {
 }
 
 class MemoryLekLogic implements LogicInterface {
-  final DatabaseInterface db = DatabaseWrapper.getDatabase();
+  final DatabaseInterface db;
   final List<String> _items = [];
   final List<String> _names = [];
   final List<MemoryLek> _newLeky = [];
   int? pid;
+
+  MemoryLekLogic({DatabaseInterface? db}) : db = db ?? DatabaseWrapper.getDatabase();
 
   @override
   List<String> get items => _items;
