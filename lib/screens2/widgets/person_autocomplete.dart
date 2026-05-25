@@ -85,14 +85,16 @@ class _PersonAutocompleteState extends State<PersonAutocomplete> {
             }
 
             // Order-independent matching: split query into parts,
-            // each part must match either firstName or lastName
-            final queryParts = textEditingValue.text.toLowerCase().split(' ')
-                .where((p) => p.isNotEmpty).toList();
+            // each part must match either firstName, lastName, or insurance number (slash stripped)
+            final queryParts = textEditingValue.text.trim().toLowerCase().split(' ')
+                .where((p) => p.isNotEmpty)
+                .map((p) => p.replaceAll('/', ''))
+                .toList();
 
             final results = widget.availablePersons.where((MemoryOsoba person) {
               final lowerFirstName = person.jmeno.toLowerCase();
               final lowerLastName = person.prijmeni.toLowerCase();
-              final lowerInsurance = person.cisloPojisteni?.toLowerCase() ?? '';
+              final lowerInsurance = person.cisloPojisteni?.toLowerCase().replaceAll('/', '') ?? '';
 
               // Each query part must match somewhere
               return queryParts.every((queryPart) =>

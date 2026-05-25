@@ -357,6 +357,7 @@ class NewRecordPageState extends State<NewRecordPage> {
 
 
   Future<void> _saveRecord() async {
+    if (_isSaving) return;
     if (_selectedParticipant == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -405,20 +406,22 @@ class NewRecordPageState extends State<NewRecordPage> {
       );
 
       try {
-        await _recordService.addRecord(newRecord);
+        final db = DatabaseWrapper.getDatabase();
+        await db.transaction(() async {
+          await _recordService.addRecord(newRecord);
+
+          // Update participant's poznámka if it changed
+          if (_selectedParticipant!.poznamka != _poznamkaController.text.trim()) {
+            _selectedParticipant!.poznamka = _poznamkaController.text.trim();
+            final updateResult = await db.updateParticipant(osoba: _selectedParticipant!);
+            if (updateResult <= 0) {
+              throw Exception('Failed to update participant note in transaction');
+            }
+          }
+        });
 
         if (!mounted) {
           return;
-        }
-
-        // Update participant's poznámka if it changed
-        if (_selectedParticipant!.poznamka != _poznamkaController.text.trim()) {
-          _selectedParticipant!.poznamka = _poznamkaController.text.trim();
-          final db = DatabaseWrapper.getDatabase();
-          await db.updateParticipant(osoba: _selectedParticipant!);
-          if (!mounted) {
-            return;
-          }
         }
 
         // Refresh the record list by triggering a rebuild
@@ -610,15 +613,16 @@ class NewRecordPageState extends State<NewRecordPage> {
             onCancel: _cancelAndReturn,
             onRefresh: _onRefresh,
             onParticipantSelected: _onParticipantSelected,
-            onParticipantTapped: (MemoryOsoba p) {
+            onParticipantTapped: (MemoryOsoba p) async {
               // Navigate to participant edit page
-              Navigator.push(
+              await Navigator.push(
                 context,
                 NamedPageRoute(
                   routeName: 'ParticipantEditPageScreen',
                   builder: (_) => ParticipantEditPage(participant: p),
                 ),
               );
+              _refreshParticipantData();
             },
             onBirthdateInfo: () {
               if (_selectedParticipant?.datumNarozeni == null) return;
@@ -635,6 +639,20 @@ class NewRecordPageState extends State<NewRecordPage> {
         },
       ), // Close LayoutBuilder
     ); // Close Scaffold
+  }
+
+  Future<void> _refreshParticipantData() async {
+    if (_selectedParticipant != null) {
+      final db = DatabaseWrapper.getDatabase();
+      final fresh = await db.getOsobaById(_selectedParticipant!.id);
+      if (mounted) {
+        setState(() {
+          _selectedParticipant = fresh;
+          _poznamkaController.text = fresh.poznamka ?? '';
+          _refreshCounter++;
+        });
+      }
+    }
   }
 
 }

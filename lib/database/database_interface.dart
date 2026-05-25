@@ -203,6 +203,16 @@ abstract class DatabaseInterface {
   /// get autoupdated changes for current event by drift stream feature
   Stream<List<MemoryOsoba>> watchParticipantsByCurrentEvent();
 
+  /// Runs a sequence of database operations in a single atomic transaction.
+  /// If any operation throws an exception, all changes are rolled back.
+  Future<T> transaction<T>(Future<T> Function() action);
+
+  /// Deletes all medications associated with a participant.
+  Future<void> deleteMedicationsByParticipantID(int id);
+
+  /// Deletes all allergies/limitations associated with a participant.
+  Future<void> deleteAllergiesLimitationsByParticipantID(int id);
+
   /// Closes the database connection and releases resources.
   Future<void> close();
 }

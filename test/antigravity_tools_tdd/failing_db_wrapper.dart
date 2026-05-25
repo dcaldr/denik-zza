@@ -161,5 +161,14 @@ class FailingDbWrapper implements DatabaseInterface {
   Stream<List<MemoryOsoba>> watchParticipantsByCurrentEvent() => _real.watchParticipantsByCurrentEvent();
 
   @override
+  Future<T> transaction<T>(Future<T> Function() action) => _real.transaction(action);
+
+  @override
+  Future<void> deleteMedicationsByParticipantID(int id) => _real.deleteMedicationsByParticipantID(id);
+
+  @override
+  Future<void> deleteAllergiesLimitationsByParticipantID(int id) => _real.deleteAllergiesLimitationsByParticipantID(id);
+
+  @override
   Future<void> close() => _real.close();
 }

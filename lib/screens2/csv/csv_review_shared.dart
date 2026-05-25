@@ -681,6 +681,12 @@ class CsvReviewPrototypeController extends SafeChangeNotifier {
       if (isDisposed) {
         return result;
       }
+
+      // Deselect successfully imported rows from UI selection!
+      for (final int savedIndex in result.savedRowIndices) {
+        _selectedRows.remove(savedIndex);
+      }
+
       _isFinalizing = false;
       notifyListeners();
       return result;

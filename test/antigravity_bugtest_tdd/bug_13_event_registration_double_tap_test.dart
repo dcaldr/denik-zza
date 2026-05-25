@@ -18,12 +18,7 @@ import '../setup_templates/hardcoded_setup.dart';
 void main() {
   group('Bug #13: Event Registration Double-Tap', () {
     setUp(() async {
-      DatabaseWrapper.setTestMode();
       await HardcodedTestSetup.setupTestData();
-    });
-
-    tearDown(() async {
-      await DatabaseWrapper.dispose();
     });
 
     test('Scenario 13a: Two rapid addEvent calls create duplicate events (RED)',

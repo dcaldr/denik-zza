@@ -9,7 +9,6 @@ import '../setup_templates/hardcoded_setup.dart';
 
 void main() {
   setUp(() async {
-    DatabaseWrapper.setTestMode();
     await HardcodedTestSetup.setupTestData();
     
   });

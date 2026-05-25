@@ -60,6 +60,7 @@ class _ParticipantListScreenState extends State<ParticipantListScreen> {
   Future<void> _loadParticipants() async {
     try {
       final participants = await _database.getParticipantsByCurrentEvent();
+      AppLogger.l.i('LOADED PARTICIPANTS IN LIST: ${participants.map((p) => "${p.jmeno} ${p.prijmeni}").toList()}');
       if (!mounted) return;
       setState(() {
         _allParticipants = participants;
@@ -193,11 +194,12 @@ class _ParticipantListScreenState extends State<ParticipantListScreen> {
     );
   }
 
-  void _navigateToAddParticipant(BuildContext context) {
-    Navigator.push(
+  void _navigateToAddParticipant(BuildContext context) async {
+    await Navigator.push(
       context,
       NamedPageRoute(routeName: 'ParticipantRegistrationPageScreen', builder: (context) => const ParticipantRegistrationPage()),
     );
+    await _loadParticipants();
   }
 
   void _navigateToActionDetail(BuildContext context) {

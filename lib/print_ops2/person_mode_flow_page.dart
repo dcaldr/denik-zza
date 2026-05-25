@@ -466,6 +466,16 @@ class _PersonPdfPreviewPane extends StatelessWidget {
               canChangeOrientation: false,
               canChangePageFormat: false,
               pdfFileName: 'osoba_${controller.selected!.id}.pdf',
+              onError: (context, error) {
+                AppLogger.l.e('PDF Preview error: $error');
+                assert(false, 'PDF Preview error caught in action: $error');
+                return Center(
+                  child: Text(
+                    'Chyba náhledu PDF: $error',
+                    style: const TextStyle(color: Colors.red),
+                  ),
+                );
+              },
             ),
           ),
         ],

@@ -20,28 +20,30 @@ class ParticipantRegistrationService {
     required MemoryLekLogic lekLogic,
   }) async {
     try {
-      int? participantId;
+      return await _db.transaction(() async {
+        int? participantId;
 
-      // Step 1: Save or update the participant
-      if (osoba.id == -1) {
-        // New participant - use addOsobaAndReturnId
-        participantId = await _db.addOsobaAndReturnId(osoba);
-        if (participantId == null) {
-          throw Exception('Failed to create new participant');
+        // Step 1: Save or update the participant
+        if (osoba.id == -1) {
+          // New participant - use addOsobaAndReturnId
+          participantId = await _db.addOsobaAndReturnId(osoba);
+          if (participantId == null) {
+            throw Exception('Failed to create new participant');
+          }
+        } else {
+          // Existing participant - update and use existing ID
+          final updateResult = await _db.updateParticipant(osoba: osoba);
+          if (updateResult <= 0) {
+            throw Exception('Failed to update participant');
+          }
+          participantId = osoba.id;
         }
-      } else {
-        // Existing participant - update and use existing ID
-        final updateResult = await _db.updateParticipant(osoba: osoba);
-        if (updateResult <= 0) {
-          throw Exception('Failed to update participant');
-        }
-        participantId = osoba.id;
-      }
 
-      // Step 2: Update logic classes with the participant ID and save restrictions
-      await _saveRestrictions(participantId, omezeniLogic, lekLogic);
+        // Step 2: Update logic classes with the participant ID and save restrictions
+        await _saveRestrictions(participantId, omezeniLogic, lekLogic);
 
-      return participantId;
+        return participantId;
+      });
     } catch (e) {
       AppLogger.l.e('Error saving participant with restrictions: $e');
       return null;

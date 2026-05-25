@@ -34,7 +34,6 @@ class DelayedDbWrapper extends FailingDbWrapper {
 void main() {
   group('Bug #3: Double-Tap UI Race Conditions', () {
     setUp(() async {
-      DatabaseWrapper.setTestMode();
       await HardcodedTestSetup.setupTestData();
     });
 

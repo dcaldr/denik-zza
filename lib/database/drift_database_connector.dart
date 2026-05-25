@@ -37,6 +37,8 @@ class DriftDatabaseConnector implements DatabaseInterface {
   /// an in-memory AppDatabase created with AppDatabase.testInMemory().
   AppDatabase _driftDatabase;
 
+  final Set<String> _inFlightEventTitles = {};
+
   /// Expose underlying AppDatabase for direct operations.
   ///
   /// Use sparingly - prefer interface methods when possible.
@@ -143,21 +145,17 @@ class DriftDatabaseConnector implements DatabaseInterface {
   @override
   Future<bool> addEvent(MemoryAction action) async {
     if (action.nadpis.isEmpty) return false;
-    // now a function
-    // final c = ZzaActionsCompanion(
-    //   actionTitle: Value(action.nadpis),
-    //   actionDescription: Value(action.popis),
-    //   dateFrom: Value(action.odkdy),
-    //   dateTo: Value(action.dokdy),
-    //   homeDirectory: Value(action.domovskyAdresarPath),
-    // );
-
+    if (_inFlightEventTitles.contains(action.nadpis)) {
+      return false;
+    }
+    _inFlightEventTitles.add(action.nadpis);
     try {
       await _driftDatabase.addZzaAction(_toZzaActionsCompanion(action));
-      //await _driftDatabase.addZzaAction(c);
       return true;
     } catch (e) {
       return false;
+    } finally {
+      _inFlightEventTitles.remove(action.nadpis);
     }
   }
 
@@ -712,6 +710,13 @@ class DriftDatabaseConnector implements DatabaseInterface {
       }
     }
 
+    if (lek.kdy != null || (lek.poznamkaLek != null && lek.poznamkaLek!.isNotEmpty)) {
+      final kdyStr = lek.kdy?.name ?? 'nic';
+      final poznamka = lek.poznamkaLek ?? '';
+      final rawTiming = dosageTiming ?? '';
+      dosageTiming = 'ENCODED_LEK_META:$kdyStr|$poznamka|$rawTiming';
+    }
+
     return MedicationsCompanion(
       name: Value(lek.nazev),
       dosage: dosage != null ? Value(dosage) : const Value(null),
@@ -732,25 +737,46 @@ class DriftDatabaseConnector implements DatabaseInterface {
   }
 
   MemoryLek _toMemoryLek(Medication lek) {
-    final details = <String>[];
     final dosage = lek.dosage?.trim();
     final dosageTiming = lek.dosageTiming?.trim();
+
+    DavkaKdy? kdy;
+    String? poznamkaLek;
+    String? originalTiming = dosageTiming;
+
+    if (dosageTiming != null && dosageTiming.startsWith('ENCODED_LEK_META:')) {
+      final meta = dosageTiming.substring('ENCODED_LEK_META:'.length);
+      final parts = meta.split('|');
+      if (parts.length >= 3) {
+        final kdyStr = parts[0];
+        poznamkaLek = parts[1].isEmpty ? null : parts[1];
+        originalTiming = parts[2].isEmpty ? null : parts[2];
+        kdy = DavkaKdy.values.firstWhere(
+          (e) => e.name == kdyStr,
+          orElse: () => DavkaKdy.nic,
+        );
+      }
+    }
+
+    final details = <String>[];
     if (dosage != null && dosage.isNotEmpty) {
       details.add(dosage);
     }
-    if (dosageTiming != null && dosageTiming.isNotEmpty) {
-      details.add(dosageTiming);
+    if (originalTiming != null && originalTiming.isNotEmpty) {
+      details.add(originalTiming);
     }
 
-    return MemoryLek.fullNamed(
-      id: lek.id,
-      nazev: lek.name,
-      popisDavkovani: details.isEmpty ? null : details.join(', '),
-      idOsoby: lek.participantFK,
-
-      wasPrinted: lek.wasPrinted,
-      //poznamka: lek.note,
+    final newLek = MemoryLek(
+      lek.id,
+      lek.name,
+      details.isEmpty ? null : details.join(', '),
+      false, // bereSam default
+      kdy,
+      poznamkaLek,
+      lek.wasPrinted,
     );
+    newLek.idOsoby = lek.participantFK;
+    return newLek;
   }
 
   MemoryOmezeni _toMemoryOmezeni(AllergiesLimitation omezeni) {
@@ -761,6 +787,25 @@ class DriftDatabaseConnector implements DatabaseInterface {
       idOsoby: omezeni.participantFK,
       wasPrinted: omezeni.wasPrinted,
     );
+  }
+
+  @override
+  Future<T> transaction<T>(Future<T> Function() action) {
+    return _driftDatabase.transaction(action);
+  }
+
+  @override
+  Future<void> deleteMedicationsByParticipantID(int id) async {
+    await (_driftDatabase.delete(_driftDatabase.medications)
+          ..where((m) => m.participantFK.equals(id)))
+        .go();
+  }
+
+  @override
+  Future<void> deleteAllergiesLimitationsByParticipantID(int id) async {
+    await (_driftDatabase.delete(_driftDatabase.allergiesLimitations)
+          ..where((a) => a.participantFK.equals(id)))
+        .go();
   }
 
   @override

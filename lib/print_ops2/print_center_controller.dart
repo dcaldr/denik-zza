@@ -240,7 +240,8 @@ class PrintCenterController extends SafeChangeNotifier {
 
   Future<Uint8List> generateCurrentPdf() async {
     if (_selected == null) {
-      throw Exception("No person selected");
+      AppLogger.l.d('generateCurrentPdf: no selected person, returning empty bytes');
+      return Uint8List(0);
     }
     // Note: We intentionally avoid notifyListeners() here to prevent
     // infinite rebuild loops when this is called from PdfPreview.build()
@@ -257,7 +258,13 @@ class PrintCenterController extends SafeChangeNotifier {
         final theme = PdfFonts.buildTheme(fontData);
         final template = GeneratePdfTemplate();
 
-        if (isAppend) {
+        final canAppendCheck = GeneratePdfTemplate.named(
+          osoba: osoba,
+          zaznamList: records,
+        );
+        final actuallyCanAppend = isAppend && canAppendCheck.canAppend();
+
+        if (actuallyCanAppend) {
           // Append mode: strict usage of the 3-pass algorithm
           final result = await template.analyzeAndBuildAppend(
             theme: theme,

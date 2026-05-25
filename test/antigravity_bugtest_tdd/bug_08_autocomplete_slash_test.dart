@@ -4,19 +4,22 @@ import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
 void main() {
   group('Bug #8: Birth Number Slash Mismatch in Autocomplete', () {
     final personWithSlash = MemoryOsoba.basic('Jan', 'Novák')..cisloPojisteni = '940524/1234';
-    final personWithoutSlash = MemoryOsoba.basic('Petr', 'Malý')..cisloPojisteni = '9405241234';
+    final personWithoutSlash = MemoryOsoba.basic('Petr', 'Malý')..cisloPojisteni = '9505241234';
     final List<MemoryOsoba> availablePersons = [personWithSlash, personWithoutSlash];
 
     // Extracted from PersonAutocomplete optionsBuilder
     List<MemoryOsoba> filterPersons(String query) {
       if (query.isEmpty) return [];
 
-      final queryParts = query.toLowerCase().split(' ').where((p) => p.isNotEmpty).toList();
+      final queryParts = query.toLowerCase().split(' ')
+          .where((p) => p.isNotEmpty)
+          .map((p) => p.replaceAll('/', ''))
+          .toList();
 
       return availablePersons.where((MemoryOsoba person) {
         final lowerFirstName = person.jmeno.toLowerCase();
         final lowerLastName = person.prijmeni.toLowerCase();
-        final lowerInsurance = person.cisloPojisteni?.toLowerCase() ?? '';
+        final lowerInsurance = person.cisloPojisteni?.toLowerCase().replaceAll('/', '') ?? '';
 
         return queryParts.every((queryPart) =>
             lowerFirstName.contains(queryPart) ||

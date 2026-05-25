@@ -111,10 +111,19 @@ class GeneratePdfTemplate {
             header,
             pw.SizedBox(height: kPdfHeaderRecordsGap),
             if (recordRows != null)
-              PrintPdfRecords(
-                      recordRows: recordRows,
-                      borderColor: GeneratePdfTemplate.headerPrimaryColor)
-                  .buildRecordsList(recordRows, forMultiPage: true),
+              ...recordRows.expand((row) => [
+                    pw.Container(
+                      decoration: pw.BoxDecoration(
+                        border: pw.Border.all(
+                          width: kPdfBorderWidth,
+                          color: GeneratePdfTemplate.headerPrimaryColor,
+                        ),
+                      ),
+                      padding: const pw.EdgeInsets.all(kPdfRecordsPadding),
+                      child: row.buildRow(),
+                    ),
+                    pw.SizedBox(height: kPdfHeaderRecordsGap),
+                  ]),
           ];
         },
         header: (pw.Context context) {
@@ -144,6 +153,11 @@ class GeneratePdfTemplate {
     List<MemoryLek>? lekList,
     List<MemoryZaznam>? zaznamList,
   }) async {
+    _osoba = osoba;
+    _zaznamList = zaznamList;
+    if (!canAppend()) {
+      throw StateError('Cannot build append PDF when canAppend() is false (e.g., no new unprinted records exist).');
+    }
     AppLogger.l.d('PDF GEN: analyzeAndBuildAppend START for ${osoba.id}');
     if (zaznamList == null || zaznamList.isEmpty) {
       _logger.w('analyzeAndBuildAppend called with empty records list');
@@ -297,14 +311,26 @@ class GeneratePdfTemplate {
             content.add(pw.SizedBox(height: kPdfHeaderRecordsGap));
           }
 
-          // Add records (using forMultiPage=true)
+          // Add records directly to the top-level list
           if (recordRows.isNotEmpty) {
             final borderColor = maskPrintedRecords
                 ? transparentColor
                 : GeneratePdfTemplate.headerPrimaryColor;
-            content.add(PrintPdfRecords(
-                    recordRows: recordRows, borderColor: borderColor)
-                .buildRecordsList(recordRows, forMultiPage: true));
+            for (final row in recordRows) {
+              content.add(
+                pw.Container(
+                  decoration: pw.BoxDecoration(
+                    border: pw.Border.all(
+                      width: kPdfBorderWidth,
+                      color: borderColor,
+                    ),
+                  ),
+                  padding: const pw.EdgeInsets.all(kPdfRecordsPadding),
+                  child: row.buildRow(),
+                ),
+              );
+              content.add(pw.SizedBox(height: kPdfHeaderRecordsGap));
+            }
           }
 
           return content;

@@ -27,10 +27,12 @@ class _ParticipantDetailPageState extends State<ParticipantDetailPage> {
   List<MemoryZaznam> _records = [];
   bool _isLoading = false;
   bool _isParticipantValid = true;
+  late MemoryOsoba _currentParticipant;
 
   @override
   void initState() {
     super.initState();
+    _currentParticipant = widget.participant;
     // Validate participant exists in current event before allowing actions
     _validateParticipantInCurrentEvent();
   }
@@ -40,7 +42,7 @@ class _ParticipantDetailPageState extends State<ParticipantDetailPage> {
       final db = DatabaseWrapper.getDatabase();
       final participants = await db.getParticipantsByCurrentEvent();
       final isValid = participants
-          .any((participant) => participant.id == widget.participant.id);
+          .any((participant) => participant.id == _currentParticipant.id);
       if (!mounted) return;
       setState(() {
         _isParticipantValid = isValid;
@@ -63,10 +65,13 @@ class _ParticipantDetailPageState extends State<ParticipantDetailPage> {
     });
 
     try {
+      final db = DatabaseWrapper.getDatabase();
+      final fresh = await db.getOsobaById(_currentParticipant.id);
       final records = await _participantService
-          .getParticipantRecords(widget.participant.id);
+          .getParticipantRecords(_currentParticipant.id);
       if (!mounted) return;
       setState(() {
+        _currentParticipant = fresh;
         _records = records;
         _isLoading = false;
       });
@@ -88,7 +93,7 @@ class _ParticipantDetailPageState extends State<ParticipantDetailPage> {
     final scaffold = Scaffold(
       appBar: AppBar(
         title:
-            Text('${widget.participant.jmeno} ${widget.participant.prijmeni}'),
+            Text('${_currentParticipant.jmeno} ${_currentParticipant.prijmeni}'),
         actions: [
           if (_isParticipantValid)
             IconButton(
@@ -99,7 +104,7 @@ class _ParticipantDetailPageState extends State<ParticipantDetailPage> {
                   NamedPageRoute(
                     routeName: 'ParticipantEditPageScreen',
                     builder: (context) =>
-                        ParticipantEditPage(participant: widget.participant),
+                        ParticipantEditPage(participant: _currentParticipant),
                   ),
                 );
                 // If participant was edited, refresh the data
@@ -117,25 +122,25 @@ class _ParticipantDetailPageState extends State<ParticipantDetailPage> {
           children: [
             _buildInfoCard('Osobní údaje', [
               _buildInfoRow('Datum narození:',
-                  '${widget.participant.datumNarozeni?.day.toString().padLeft(2, '0')}.${widget.participant.datumNarozeni?.month.toString().padLeft(2, '0')}.${widget.participant.datumNarozeni?.year}'), //TODO: TD2
+                  '${_currentParticipant.datumNarozeni?.day.toString().padLeft(2, '0')}.${_currentParticipant.datumNarozeni?.month.toString().padLeft(2, '0')}.${_currentParticipant.datumNarozeni?.year}'), //TODO: TD2
               _buildInfoRow(
                   'Pohlaví:',
-                  widget.participant.pohlavi == MemoryOsoba.POHLAVI_MUZ
+                  _currentParticipant.pohlavi == MemoryOsoba.POHLAVI_MUZ
                       ? 'Muž'
                       : 'Žena'),
-              _buildInfoRow('Adresa:', widget.participant.adresa ?? 'N/A'),
+              _buildInfoRow('Adresa:', _currentParticipant.adresa ?? 'N/A'),
             ]),
             _buildInfoCard('Pojišťovací údaje', [
               _buildInfoRow('Pojišťovna:',
-                  widget.participant.zdravotniPojistovna ?? 'N/A'),
+                  _currentParticipant.zdravotniPojistovna ?? 'N/A'),
               _buildInfoRow(
-                  'Rodné číslo:', widget.participant.cisloPojisteni ?? 'N/A'),
+                  'Rodné číslo:', _currentParticipant.cisloPojisteni ?? 'N/A'),
             ]),
             _buildInfoCard('Potvrzení', [
               _buildInfoRow('Bezinfekčnost:',
-                  widget.participant.bezinfekcnost == true ? 'Ano' : 'Ne'),
+                  _currentParticipant.bezinfekcnost == true ? 'Ano' : 'Ne'),
               _buildInfoRow('Způsobilost:',
-                  widget.participant.zpusobilost == true ? 'Ano' : 'Ne'),
+                  _currentParticipant.zpusobilost == true ? 'Ano' : 'Ne'),
             ]),
             AppSpacing.mediumGap,
             Text(
@@ -155,7 +160,7 @@ class _ParticipantDetailPageState extends State<ParticipantDetailPage> {
                             NamedPageRoute(
                               routeName: 'NewRecordPageScreen',
                               builder: (context) =>
-                                  NewRecordPage(participant: widget.participant),
+                                  NewRecordPage(participant: _currentParticipant),
                             ),
                           );
                           // If a record was added, refresh the records list
@@ -183,7 +188,7 @@ class _ParticipantDetailPageState extends State<ParticipantDetailPage> {
                                 builder: (_) => ChangeNotifierProvider.value(
                                   value: controller,
                                   child: PersonAndModeFlowPage(
-                                    initialParticipant: widget.participant,
+                                    initialParticipant: _currentParticipant,
                                   ),
                                 ),
                               ),

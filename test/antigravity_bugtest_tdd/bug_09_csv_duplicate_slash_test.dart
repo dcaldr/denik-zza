@@ -7,7 +7,7 @@ void main() {
       if (value == null) {
         return null;
       }
-      return value.trim().toLowerCase();
+      return value.trim().toLowerCase().replaceAll('/', '');
     }
 
     String? duplicateReason(MemoryOsoba imported, MemoryOsoba existing) {

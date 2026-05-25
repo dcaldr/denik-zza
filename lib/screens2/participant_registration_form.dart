@@ -95,6 +95,7 @@ class ParticipantRegistrationFormState
       ParticipantRegistrationService();
 
   String? _lastAddedName;
+  bool _isSaving = false;
 
   @override
   void initState() {
@@ -223,6 +224,7 @@ class ParticipantRegistrationFormState
 
   // This method should only be called for standalone usage (not from intake form)
   void _submitForm() async {
+    if (_isSaving) return;
     try {
       final currentEventId =
           await DatabaseWrapper.getDatabase().getCurrentEventID();
@@ -235,6 +237,9 @@ class ParticipantRegistrationFormState
       }
 
       if (_formKey.currentState!.validate()) {
+        setState(() {
+          _isSaving = true;
+        });
         MemoryOsoba osoba = createMemoryOsoba();
         widget.onOsobaEdited?.call(osoba); // Ensure callback is called
 
@@ -279,6 +284,12 @@ class ParticipantRegistrationFormState
       );
       if (mounted) {
         _showSnackBar('Nepodařilo se uložit účastníka. Zkuste to znovu.');
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSaving = false;
+        });
       }
     }
   }

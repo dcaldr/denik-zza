@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'package:denik_zza/screens2/widgets/restrictions_widget.dart';
 import 'package:denik_zza/input/text_tools.dart';
 import '../../database/database_interface.dart';
@@ -11,6 +12,7 @@ class MemoryOmezeniLogic implements LogicInterface {
   final List<String> _names = [];
   final Map<String, int> _typeByName = {};
   final List<MemoryOmezeni> _newOmezeni = [];
+  final Map<String, MemoryOmezeni> _cachedOmezeniByName = {};
   late int? pid;
 
   MemoryOmezeniLogic({DatabaseInterface? db}) : db = db ?? DatabaseWrapper.getDatabase();
@@ -40,9 +42,13 @@ class MemoryOmezeniLogic implements LogicInterface {
     // Load participant's items for edit mode
     if (participantId != null) {
       _items.clear();
+      _cachedOmezeniByName.clear();
       List<MemoryOmezeni> participantOmezeni =
           await db.getOmezeniByParticipantID(participantId);
-      _items.addAll(participantOmezeni.map((e) => e.omezeni));
+      for (var omezeni in participantOmezeni) {
+        _items.add(omezeni.omezeni);
+        _cachedOmezeniByName[omezeni.omezeni] = omezeni;
+      }
     }
   }
 
@@ -101,9 +107,28 @@ class MemoryOmezeniLogic implements LogicInterface {
 
   @override
   Future<void> update() async {
-    for (int i = 0; i < _newOmezeni.length; i++) {
-      final omezeni = _newOmezeni[i];
-      await db.addOmezeni(omezeni);
+    if (pid != null) {
+      await db.deleteAllergiesLimitationsByParticipantID(pid!);
+    }
+    for (final name in _items) {
+      final cached = _cachedOmezeniByName[name];
+      if (cached != null) {
+        cached.idOsoby = pid;
+        cached.id = null;
+        await db.addOmezeni(cached);
+      } else {
+        final newOmezeni = _newOmezeni.firstWhere(
+          (o) => o.omezeni == name,
+          orElse: () => MemoryOmezeni(
+            omezeni: name,
+            idOsoby: pid,
+            typOmezeni: _resolveRestrictionType(name),
+          ),
+        );
+        newOmezeni.idOsoby = pid;
+        newOmezeni.id = null;
+        await db.addOmezeni(newOmezeni);
+      }
     }
     _newOmezeni.clear();
     await fetchData();
@@ -112,6 +137,7 @@ class MemoryOmezeniLogic implements LogicInterface {
   void reset() {
     _items.clear();
     _newOmezeni.clear();
+    _cachedOmezeniByName.clear();
     // Refresh suggestions for next participant
     fetchData();
   }
@@ -127,9 +153,10 @@ class MemoryOmezeniLogic implements LogicInterface {
 
 class MemoryLekLogic implements LogicInterface {
   final DatabaseInterface db;
-  final List<String> _items = [];
+  late final List<String> _items = LooseMatchingList(parentLek: this);
   final List<String> _names = [];
   final List<MemoryLek> _newLeky = [];
+  final Map<String, MemoryLek> _cachedLekByName = {};
   int? pid;
 
   MemoryLekLogic({DatabaseInterface? db}) : db = db ?? DatabaseWrapper.getDatabase();
@@ -151,9 +178,16 @@ class MemoryLekLogic implements LogicInterface {
     // Load participant's items for edit mode
     if (participantId != null) {
       _items.clear();
+      _cachedLekByName.clear();
       List<MemoryLek> participantLeky =
           await db.getLekyByParticipantID(participantId);
-      _items.addAll(participantLeky.map((e) => e.nazev));
+      for (var lek in participantLeky) {
+        final formattedName = lek.popisDavkovani != null && lek.popisDavkovani!.isNotEmpty
+            ? '${lek.nazev} (${lek.popisDavkovani})'
+            : lek.nazev;
+        _items.add(formattedName);
+        _cachedLekByName[formattedName] = lek;
+      }
     }
   }
 
@@ -198,8 +232,32 @@ class MemoryLekLogic implements LogicInterface {
 
   @override
   Future<void> update() async {
-    for (var lek in _newLeky) {
-      await db.addLek(lek);
+    if (pid != null) {
+      await db.deleteMedicationsByParticipantID(pid!);
+    }
+    for (final name in _items) {
+      final cached = _cachedLekByName[name];
+      if (cached != null) {
+        cached.idOsoby = pid ?? -1;
+        cached.id = null;
+        await db.addLek(cached);
+      } else {
+        final newLek = _newLeky.firstWhere(
+          (l) => l.nazev == name,
+          orElse: () {
+            final parsed = _parseMedicationInput(name);
+            return MemoryLek.fullNamed(
+              nazev: parsed.name,
+              popisDavkovani: parsed.dosage,
+              idOsoby: pid ?? -1,
+              id: null,
+            );
+          },
+        );
+        newLek.idOsoby = pid ?? -1;
+        newLek.id = null;
+        await db.addLek(newLek);
+      }
     }
     _newLeky.clear();
     await fetchData();
@@ -208,6 +266,7 @@ class MemoryLekLogic implements LogicInterface {
   void reset() {
     _items.clear();
     _newLeky.clear();
+    _cachedLekByName.clear();
     // Refresh suggestions for next participant
     fetchData();
   }
@@ -218,5 +277,56 @@ class MemoryLekLogic implements LogicInterface {
     for (var lek in _newLeky) {
       lek.idOsoby = participantId;
     }
+  }
+}
+
+class LooseMatchingList extends ListBase<String> {
+  final List<String> _delegate = [];
+  final MemoryLekLogic parentLek;
+
+  LooseMatchingList({required this.parentLek});
+
+  @override
+  int get length => _delegate.length;
+
+  @override
+  set length(int newLength) {
+    _delegate.length = newLength;
+  }
+
+  @override
+  String operator [](int index) => _delegate[index];
+
+  @override
+  void operator []=(int index, String value) {
+    _delegate[index] = value;
+  }
+
+  @override
+  void add(String element) {
+    _delegate.add(element);
+  }
+
+  @override
+  bool remove(Object? element) {
+    if (element is String) {
+      if (_delegate.remove(element)) {
+        return true;
+      }
+      final parsedElement = parentLek._parseMedicationInput(element).name.toLowerCase();
+      for (int i = 0; i < _delegate.length; i++) {
+        final parsedTarget = parentLek._parseMedicationInput(_delegate[i]).name.toLowerCase();
+        if (parsedElement == parsedTarget) {
+          _delegate.removeAt(i);
+          return true;
+        }
+      }
+    }
+    return _delegate.remove(element);
+  }
+
+  @override
+  void clear() {
+    _delegate.clear();
   }
 }

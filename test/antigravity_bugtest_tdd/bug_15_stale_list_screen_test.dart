@@ -46,7 +46,10 @@ void main() {
     // Now we are back on ParticipantListScreen
     expect(find.byKey(const Key('ParticipantList_scaffold')), findsOneWidget);
 
-    // RED assert
+    // Scroll to the participant in the lazy ListView by dragging it up (scrolling down)
+    await tester.drag(find.byKey(const Key('ParticipantList_listView')), const Offset(0, -500));
+    await tester.pumpAndSettle();
+
     expect(find.text('TestJan Novák'), findsOneWidget, reason: 'Participant list should refresh after adding a new participant'); 
   });
 }

@@ -442,7 +442,7 @@ class DefaultCsvImportService implements CsvImportService {
     if (value == null) {
       return null;
     }
-    return value.trim().toLowerCase();
+    return value.replaceAll('/', '').trim().toLowerCase();
   }
 
   bool _isSameDate(DateTime a, DateTime b) {

@@ -10,12 +10,7 @@ import '../antigravity_tools_tdd/antigravity_db_helpers.dart';
 
 void main() {
   setUp(() async {
-    DatabaseWrapper.setTestMode();
     await HardcodedTestSetup.setupTestData();
-  });
-
-  tearDown(() async {
-    await DatabaseWrapper.dispose();
   });
 
   group('Bug #1: Partial-Success Restriction Data Loss & Duplicate Retries', () {

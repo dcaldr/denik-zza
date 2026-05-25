@@ -9,7 +9,9 @@ void main() async {
 
   // Backend initialization (Files, DB)
   FileManager();
-  FileManager().changeEvent();
+  FileManager().changeEvent().catchError((error) {
+    // Graceful catch for startup desync / missing folder issues
+  });
 
   runApp(const MyApp());
 }

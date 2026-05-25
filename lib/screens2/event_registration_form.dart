@@ -49,9 +49,15 @@ class _EventRegistrationFormState extends State<EventRegistrationForm> {
     super.dispose();
   }
 
+  bool _isSaving = false;
+
   void _submitForm() async {
+    if (_isSaving) return;
     try {
       if (_formKey.currentState!.validate()) {
+        setState(() {
+          _isSaving = true;
+        });
         final dateFormat = DateFormat('dd.MM.yyyy');
         final directory = await FileManager()
             .createNewEventDataDir(_controllers['nadpis']!.text);
@@ -138,6 +144,12 @@ class _EventRegistrationFormState extends State<EventRegistrationForm> {
           ),
         );
       }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSaving = false;
+        });
+      }
     }
   }
 
@@ -176,7 +188,7 @@ class _EventRegistrationFormState extends State<EventRegistrationForm> {
               AppSpacing.largeGap,
               FilledButton(
                   key: const Key('EventRegistrationForm_submit_button'),
-                  onPressed: _submitForm,
+                  onPressed: _isSaving ? null : _submitForm,
                   child:
                       Text(widget.action == null ? 'Odeslat' : 'Aktualizovat')),
             ],

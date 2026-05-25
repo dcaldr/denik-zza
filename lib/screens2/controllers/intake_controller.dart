@@ -105,14 +105,21 @@ class IntakeController extends SafeChangeNotifier {
     selectedPerson = updatedPerson;
     notifyListeners();
   }
-    /// Handle save operation
+  bool _isSaving = false;
+  bool get isSaving => _isSaving;
+
+  /// Handle save operation
   Future<bool> saveData(bool markAsArrived) async {
-    final validationResult = _validateParticipantForm?.call() ?? false;
-    if (!validationResult) {
-      AppLogger.l.d('IntakeController: Form validation failed (markAsArrived=$markAsArrived)');
-      return false;
-    }
-    if (selectedPerson != null) {
+    if (_isSaving) return false;
+    _isSaving = true;
+    notifyListeners();
+    try {
+      final validationResult = _validateParticipantForm?.call() ?? false;
+      if (!validationResult) {
+        AppLogger.l.d('IntakeController: Form validation failed (markAsArrived=$markAsArrived)');
+        return false;
+      }
+      if (selectedPerson != null) {
         final filePath = selectedPerson?.potvrzeniPath;
         if (filePath != null && filePath.isNotEmpty) {
           selectedPerson?.potvrzeniPath = filePath;
@@ -123,38 +130,55 @@ class IntakeController extends SafeChangeNotifier {
           selectedPerson!.prisel = true;
         }
         
+        final db = DatabaseWrapper.getDatabase();
         bool success = false;
-        // Distinguish between new and existing persons
-        if (selectedPerson!.id == -1) {
-          // New person: create first to get real ID, then patch logics before persisting
-          final newId = await DatabaseWrapper.getDatabase().addOsobaAndReturnId(selectedPerson!);
-          if (newId == null) {
-            return false;
+        
+        await db.transaction(() async {
+          // Distinguish between new and existing persons
+          if (selectedPerson!.id == -1) {
+            // New person: create first to get real ID, then patch logics before persisting
+            final newId = await db.addOsobaAndReturnId(selectedPerson!);
+            if (newId == null) {
+              throw Exception('Failed to create person in transaction');
+            }
+            selectedPerson!.id = newId;
+            _omezeniLogic.updateParticipantId(newId);
+            _lekLogic.updateParticipantId(newId);
+            success = true;
+          } else {
+            // Existing person - use updateParticipant
+            final updateResult = await db.updateParticipant(osoba: selectedPerson!);
+            success = updateResult > 0;
+            if (!success) {
+              throw Exception('Failed to update person in transaction');
+            }
           }
-          selectedPerson!.id = newId;
-          _omezeniLogic.updateParticipantId(newId);
-          _lekLogic.updateParticipantId(newId);
-          success = true;
-        } else {
-          // Existing person - use updateParticipant
-          final updateResult = await DatabaseWrapper.getDatabase().updateParticipant(osoba: selectedPerson!);
-          success = updateResult > 0;
-        }
 
-        await _omezeniLogic.update();
-        await _lekLogic.update();
+          await _omezeniLogic.update();
+          await _lekLogic.update();
+        });
+        
         if (isDisposed) {
           return false;
         }
         
         // If successful, automatically reset state for next person
         if (success) {
-          reset();
+          await reset();
         }
         
         return success;
+      }
+      return false;
+    } catch (e, st) {
+      AppLogger.l.e('IntakeController: saveData failed', error: e, stackTrace: st);
+      return false;
+    } finally {
+      _isSaving = false;
+      if (!isDisposed) {
+        notifyListeners();
+      }
     }
-    return false;
   }
 
   /// Reset controller state
