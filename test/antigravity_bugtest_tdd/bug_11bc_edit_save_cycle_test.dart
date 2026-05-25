@@ -94,5 +94,67 @@ void main() {
         reason: 'Should have exactly 1 restriction after replacing it. Current behavior accumulates (length=2).'
       );
     });
+
+    testWidgets('Scenario 11d: Loading and saving participant with custom medications preserves detailed dosage, timing, and note instructions (RED)', (WidgetTester tester) async {
+      await HardcodedTestSetup.setupTestData();
+      final db = DatabaseWrapper.getDatabase();
+      final participantService = ParticipantRegistrationService(db: db);
+
+      // 1. Create a person
+      final person = MemoryOsoba.basic('Jan', 'Lekavy');
+      final pId = await db.addOsobaAndReturnId(person);
+      person.id = pId!;
+
+      // 2. Add 1 medication with full instructions
+      final lek = MemoryLek(
+        null,
+        'Brufen',
+        '1 tableta',
+        false,
+        DavkaKdy.rano,
+        'Po jídle',
+      );
+      lek.idOsoby = pId;
+      await db.addLek(lek);
+
+      // 3. Load medications into MemoryLekLogic
+      final lekLogic = MemoryLekLogic();
+      await lekLogic.fetchData(pId);
+
+      // 4. Save participant edits immediately
+      final omezeniLogic = MemoryOmezeniLogic();
+      await omezeniLogic.fetchData(pId);
+
+      await participantService.saveParticipantWithRestrictions(
+        osoba: person,
+        omezeniLogic: omezeniLogic,
+        lekLogic: lekLogic,
+      );
+
+      // 5. Verify DB state after save
+      final lekyAfter = await db.getLekyByParticipantID(pId);
+      
+      // TDD RED TEST: In the failing state, these fields will be overwritten with null
+      // because lekLogic.fetchData only retains the name 'Brufen' and discards the details.
+      expect(lekyAfter.length, 1);
+      final savedLek = lekyAfter.first;
+      expect(
+        savedLek.popisDavkovani,
+        '1 tableta',
+        reason: 'Medication dosage details should be preserved across save cycles.',
+      );
+      expect(
+        savedLek.kdy,
+        DavkaKdy.rano,
+        reason: 'Medication timing should be preserved across save cycles.',
+      );
+      expect(
+        savedLek.poznamkaLek,
+        'Po jídle',
+        reason: 'Medication note should be preserved across save cycles.',
+      );
+    });
   });
 }
+
+
