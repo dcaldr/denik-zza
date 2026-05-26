@@ -2,9 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:denik_zza/print_ops2/generate_pdf_template.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_zaznam.dart';
+import 'package:denik_zza/print_ops2/pdf_fonts.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   test('Bug #6 Validation: 25 records do not crash the PDF generator', () async {
     // 1. Setup participant
     final person = MemoryOsoba.basic('Jan', 'Novák')..id = 1;
@@ -31,7 +34,8 @@ void main() {
     final doc = pw.Document();
     
     try {
-      final pages = await template.getPdfPages(theme: pw.ThemeData.withFont(), osoba: person, zaznamList: records);
+      final theme = await PdfFonts.loadTheme();
+      final pages = await template.getPdfPages(theme: theme, osoba: person, zaznamList: records);
       for (final page in pages) {
         doc.addPage(page);
       }
@@ -48,3 +52,4 @@ void main() {
     }
   });
 }
+

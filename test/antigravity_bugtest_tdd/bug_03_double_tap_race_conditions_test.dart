@@ -14,19 +14,19 @@ class DelayedDbWrapper extends FailingDbWrapper {
 
   @override
   Future<bool> addZaznam(MemoryZaznam zaznam) async {
-    print('DEBUG DelayedDbWrapper: addZaznam called for ${zaznam.nazev}');
+    // print('DEBUG DelayedDbWrapper: addZaznam called for ${zaznam.nazev}');
     await Future.delayed(delay);
     final res = await super.addZaznam(zaznam);
-    print('DEBUG DelayedDbWrapper: addZaznam finished, result = $res');
+    // print('DEBUG DelayedDbWrapper: addZaznam finished, result = $res');
     return res;
   }
 
   @override
   Future<int?> addOsobaAndReturnId(MemoryOsoba osoba) async {
-    print('DEBUG DelayedDbWrapper: addOsobaAndReturnId called for ${osoba.jmeno}');
+    // print('DEBUG DelayedDbWrapper: addOsobaAndReturnId called for ${osoba.jmeno}');
     await Future.delayed(delay);
     final res = await super.addOsobaAndReturnId(osoba);
-    print('DEBUG DelayedDbWrapper: addOsobaAndReturnId finished, result = $res');
+    // print('DEBUG DelayedDbWrapper: addOsobaAndReturnId finished, result = $res');
     return res;
   }
 }

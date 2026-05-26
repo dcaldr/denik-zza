@@ -23,7 +23,7 @@ void main() {
     final originalDb = DatabaseWrapper.getDatabase();
     final participants = await originalDb.getParticipantsByCurrentEvent();
     final participant = participants.first;
-    debugPrint('TEST: Participant passed to widget: ${participant.jmeno} ${participant.prijmeni}');
+    // debugPrint('TEST: Participant passed to widget: ${participant.jmeno} ${participant.prijmeni}');
     
     // Inject FailingDbWrapper to fail ONLY on updateParticipant (the note update)
     final failingDb = FailingDbWrapper(
@@ -53,7 +53,7 @@ void main() {
     await tester.pumpAndSettle();
     
     // DEBUG: What's in the field now?
-    debugPrint('Title after enter: ${(tester.widget<TextFormField>(titleField).controller?.text)}');
+    // debugPrint('Title after enter: ${(tester.widget<TextFormField>(titleField).controller?.text)}');
     
     // Description (Popis)
     final descField = find.byKey(const Key('NewRecordPage_description_input'));
@@ -88,10 +88,10 @@ void main() {
     await tester.pump(const Duration(seconds: 1)); // Wait for snackbar
     
     // Verify error snackbar (Nepodařilo se uložit záznam úrazu. Zkuste to znovu.)
-    debugPrint('Snackbars:');
-    for (var w in tester.widgetList(find.byType(Text))) {
-      debugPrint(((w as Text).data ?? ''));
-    }
+    // debugPrint('Snackbars:');
+    // for (var w in tester.widgetList(find.byType(Text))) {
+    //   debugPrint(((w as Text).data ?? ''));
+    // }
     expect(find.text('Nepodařilo se uložit záznam úrazu. Zkuste to znovu.'), findsOneWidget);
     
     // Assert - Scenario 2a: Record was NOT saved because participant update failed
@@ -106,7 +106,7 @@ void main() {
     await tester.pumpAndSettle();
     
     // Verify that the first save didn't wipe the form
-    debugPrint('TEST: Verifying form still has text before second save');
+    // debugPrint('TEST: Verifying form still has text before second save');
     
     // Tap save again!
     await tester.tap(saveButton);

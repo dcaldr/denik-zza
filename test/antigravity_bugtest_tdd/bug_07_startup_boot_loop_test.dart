@@ -36,7 +36,7 @@ void main() {
       // Simulate main.dart's fix
       await fm.changeEvent().catchError((e) {
         // Handled
-        print('Handled startup exception: $e');
+        // print('Handled startup exception: $e');
       });
     } catch (e) {
       didCrash = true;
