@@ -17,7 +17,10 @@ class IntakeRobot extends BaseRobot {
   IntakeRobot(super.tester);
 
   @override
-  String get screenName => 'IntakeForm';
+  String get screenName => 'NewIntakeFormImprovedScreen';
+
+  @override
+  String? get expectedRoute => 'NewIntakeFormImprovedScreen';
 
   @override
   Iterable<ScreenCheckpoint> get screenCheckpoints => [
@@ -158,11 +161,11 @@ class IntakeRobot extends BaseRobot {
 
   /// Finder for the upload document button.
   Finder get uploadDocumentButton =>
-      findKey('IntakeForm_uploadDocument_button');
+      find.text('nahrát soubor');
 
   /// Finder for the remove document button.
   Finder get removeDocumentButton =>
-      findKey('IntakeForm_removeDocument_button');
+      find.byTooltip('Odstranit soubor');
 
   /// Taps the upload document button to trigger file picker.
   Future<void> tapUploadDocument() async {
@@ -178,13 +181,13 @@ class IntakeRobot extends BaseRobot {
   ///
   /// Polls for the remove button to appear (indicating upload complete).
   /// No brittle time-based waits; stops polling once UI element appears.
-  /// 
+  ///
   /// Throws [StateError] if upload does not complete within timeout.
   Future<void> verifyDocumentUploaded({
     Duration timeout = const Duration(seconds: 5),
   }) async {
-    final uploadComplete = await waitForKey(
-      'IntakeForm_removeDocument_button',
+    final uploadComplete = await _waitForTooltip(
+      'Odstranit soubor',
       timeout: timeout,
     );
     expect(uploadComplete, isTrue,
@@ -200,13 +203,32 @@ class IntakeRobot extends BaseRobot {
   Future<void> verifyDocumentRemoved({
     Duration timeout = const Duration(seconds: 5),
   }) async {
-    final removalComplete = await waitForKey(
-      'IntakeForm_uploadDocument_button',
+    final removalComplete = await waitForText(
+      'nahrát soubor',
       timeout: timeout,
     );
     expect(removalComplete, isTrue,
         reason: 'Document removal did not complete within ${timeout.inSeconds}s');
     expect(removeDocumentButton, findsNothing,
         reason: 'Remove button should disappear after document is removed');
+  }
+
+  Future<bool> _waitForTooltip(
+    String tooltip, {
+    Duration timeout = const Duration(seconds: 10),
+    Duration pollInterval = const Duration(milliseconds: 100),
+  }) async {
+    final stopwatch = Stopwatch()..start();
+    final finder = find.byTooltip(tooltip);
+
+    if (finder.evaluate().isNotEmpty) return true;
+
+    while (stopwatch.elapsed < timeout) {
+      await pump(pollInterval);
+      if (finder.evaluate().isNotEmpty) {
+        return true;
+      }
+    }
+    return false;
   }
 }

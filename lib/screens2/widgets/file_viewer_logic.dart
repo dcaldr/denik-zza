@@ -3,9 +3,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import '../../input/file_manager.dart';
 import 'file_viewer_screen_widget.dart';
-import 'package:file_picker/file_picker.dart';
 import '../../utils/file_exceptions.dart';
 import 'package:denik_zza/utils/app_logger.dart';
+import 'package:denik_zza/services/system/system_interface.dart';
 
 class FileViewerLogic extends StatefulWidget {
   final Function(String) onFileUploaded;
@@ -21,7 +21,7 @@ class _FileViewerLogicState extends State<FileViewerLogic> {
 
   Future<void> _pickFile() async {
     try {
-      FilePickerResult? result = await FilePicker.platform.pickFiles();
+      final result = await SystemInterface.instance.pickFiles();
 
       if (result != null && result.files.single.path != null) {
         final pickedFile = File(result.files.single.path!);
