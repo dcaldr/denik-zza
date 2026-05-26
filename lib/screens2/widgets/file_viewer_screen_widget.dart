@@ -213,7 +213,8 @@ class _FileViewerScreenState extends State<FileViewerScreen> {
       content = _buildPDFView();
     } else if (extension == '.jpg' ||
         extension == '.jpeg' ||
-        extension == '.png') {
+        extension == '.png' ||
+        extension == '.webp') {
       content = _buildImageView();
     } else {
       content = const Center(child: Text('Nepodporovaný formát souboru'));

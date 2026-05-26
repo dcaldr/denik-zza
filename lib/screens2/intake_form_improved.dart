@@ -131,6 +131,9 @@ class _NewIntakeFormImprovedState extends State<NewIntakeFormImproved> {
 
   void _onFileUploaded(String newFilePath) {
     _controller.uploadFile(newFilePath);
+    if (newFilePath.isNotEmpty) {
+      _participantFormKey.currentState?.setZpusobilostCheckbox(true);
+    }
   }
 
   /// Handles save + toast feedback.

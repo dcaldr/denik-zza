@@ -24,6 +24,8 @@ class OldIntakeForm extends StatefulWidget {
 // ignore: deprecated_member_use_from_same_package
 class _OldIntakeFormState extends State<OldIntakeForm> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  final GlobalKey<ParticipantRegistrationFormState> _participantFormKey =
+      GlobalKey<ParticipantRegistrationFormState>();
   
   // Selected person and related data
   MemoryOsoba? selectedPerson;
@@ -51,6 +53,7 @@ class _OldIntakeFormState extends State<OldIntakeForm> {
 
   ParticipantRegistrationForm _createParticipantForm() {
     return ParticipantRegistrationForm(
+      key: _participantFormKey,
       osoba: selectedPerson,
       onValidate: (validate) => _validateParticipantForm = validate,
       onOsobaEdited: (osoba) {
@@ -120,6 +123,9 @@ class _OldIntakeFormState extends State<OldIntakeForm> {
   void _onFileUploaded(String newFilePath) {
     if (selectedPerson != null) {
       setState(() => selectedPerson!.potvrzeniPath = newFilePath);
+      if (newFilePath.isNotEmpty) {
+        _participantFormKey.currentState?.setZpusobilostCheckbox(true);
+      }
     }
   }
 

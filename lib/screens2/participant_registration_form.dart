@@ -147,6 +147,16 @@ class ParticipantRegistrationFormState
     );
   }
 
+  /// Programmatically toggles the způsobilost checkbox.
+  /// Called from parent widgets (like IntakeForm) when a file is uploaded.
+  void setZpusobilostCheckbox(bool value) {
+    if (mounted) {
+      setState(() {
+        _zpusobilost = value;
+      });
+    }
+  }
+
   /// Load restrictions for an existing person
   Future<void> _loadRestrictionsForExistingPerson() async {
     if (widget.osoba != null && widget.osoba!.id > 0) {

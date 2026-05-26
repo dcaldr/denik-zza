@@ -176,8 +176,13 @@ class NewRecordPageDialogs {
       context,
       NamedPageRoute(
         routeName: 'FileViewerScreen',
-        builder: (context) => FileViewerScreen(
-          initialFilePath: filePath,
+        builder: (context) => Scaffold(
+          appBar: AppBar(
+            title: const Text('Dokument způsobilosti'),
+          ),
+          body: FileViewerScreen(
+            initialFilePath: filePath,
+          ),
         ),
       ),
     );
