@@ -54,36 +54,36 @@ class AppDrawerRobot extends BaseRobot {
   /// Taps an item inside the drawer by its key string.
   Future<void> tapItem(String key) async {
     final item = findKey(key);
-    final found = await waitForKey(key, timeout: const Duration(seconds: 8));
-    if (!found || item.evaluate().isEmpty) {
-      // Try expanding likely parent sections (medical section) which may
-      // be collapsed. The intake item lives under the "ZDRAVOTNICKÝ FILTR"
-      // expansion tile (`AppDrawer_filtr`). Try opening it and re-checking.
+    if (item.evaluate().isEmpty) {
+      // The intake item lives under the collapsed "ZDRAVOTNICKÝ FILTR"
+      // expansion tile (`AppDrawer_filtr`). Expand first, then check for the item.
       final filtr = findKey('AppDrawer_filtr');
       if (filtr.evaluate().isNotEmpty) {
         await ensureVisible(filtr);
         await tap(filtr);
         await pumpAndSettle();
-        // Re-evaluate item presence
-        if (item.evaluate().isNotEmpty) {
-          await ensureVisible(item);
-          await tap(item);
-          await pumpAndSettle();
-          return;
+      }
+
+      if (item.evaluate().isEmpty) {
+        final found = await waitForKey(
+          key,
+          timeout: const Duration(seconds: 2),
+          pollInterval: const Duration(milliseconds: 50),
+        );
+        if (!found || item.evaluate().isEmpty) {
+          // Try a fallback: look for visible Czech label used in drawer
+          final fallbackText = find.text('Příjímací formulář');
+          if (fallbackText.evaluate().isNotEmpty) {
+            await ensureVisible(fallbackText);
+            await tap(fallbackText);
+            await pumpAndSettle();
+            return;
+          }
+
+          await diagnostics.captureFailureArtifacts('drawer_item_not_found_$key', tester);
+          throw TestFailure('Drawer item "$key" not found. Captured diagnostics.');
         }
       }
-
-      // Try a fallback: look for visible Czech label used in drawer
-      final fallbackText = find.text('Příjímací formulář');
-      if (fallbackText.evaluate().isNotEmpty) {
-        await ensureVisible(fallbackText);
-        await tap(fallbackText);
-        await pumpAndSettle();
-        return;
-      }
-
-      await diagnostics.captureFailureArtifacts('drawer_item_not_found_$key', tester);
-      throw TestFailure('Drawer item "$key" not found. Captured diagnostics.');
     }
 
     await ensureVisible(item);
