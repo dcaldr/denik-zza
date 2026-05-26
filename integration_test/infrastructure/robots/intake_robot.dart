@@ -153,4 +153,60 @@ class IntakeRobot extends BaseRobot {
       timeout: timeout,
     );
   }
+
+  // --- Qualification Document (Zpusobilost) Upload ---
+
+  /// Finder for the upload document button.
+  Finder get uploadDocumentButton =>
+      findKey('IntakeForm_uploadDocument_button');
+
+  /// Finder for the remove document button.
+  Finder get removeDocumentButton =>
+      findKey('IntakeForm_removeDocument_button');
+
+  /// Taps the upload document button to trigger file picker.
+  Future<void> tapUploadDocument() async {
+    await tap(uploadDocumentButton);
+  }
+
+  /// Taps the remove document button to clear the selection.
+  Future<void> tapRemoveDocument() async {
+    await tap(removeDocumentButton);
+  }
+
+  /// Waits for and verifies that a document upload succeeded.
+  ///
+  /// Polls for the remove button to appear (indicating upload complete).
+  /// No brittle time-based waits; stops polling once UI element appears.
+  /// 
+  /// Throws [StateError] if upload does not complete within timeout.
+  Future<void> verifyDocumentUploaded({
+    Duration timeout = const Duration(seconds: 5),
+  }) async {
+    final uploadComplete = await waitForKey(
+      'IntakeForm_removeDocument_button',
+      timeout: timeout,
+    );
+    expect(uploadComplete, isTrue,
+        reason: 'Document upload did not complete within ${timeout.inSeconds}s');
+    expect(uploadDocumentButton, findsNothing,
+        reason: 'Upload button should disappear after document is loaded');
+  }
+
+  /// Waits for and verifies that the document was removed.
+  ///
+  /// Polls for the upload button to reappear (indicating removal complete).
+  /// No brittle time-based waits; stops polling once UI element appears.
+  Future<void> verifyDocumentRemoved({
+    Duration timeout = const Duration(seconds: 5),
+  }) async {
+    final removalComplete = await waitForKey(
+      'IntakeForm_uploadDocument_button',
+      timeout: timeout,
+    );
+    expect(removalComplete, isTrue,
+        reason: 'Document removal did not complete within ${timeout.inSeconds}s');
+    expect(removeDocumentButton, findsNothing,
+        reason: 'Remove button should disappear after document is removed');
+  }
 }
