@@ -22,6 +22,8 @@ part 'database.g.dart';
 @DriftDatabase(tables: [InsuranceCompanies, ZzaActions, Participants,
   Paramedics, Records, AllergiesLimitations, Medications, Cache])
 class AppDatabase extends _$AppDatabase {
+  static bool wasCorruptedAndRecovered = false;
+
   AppDatabase([String? path]) : super(_openConnection(path));
 
   /// Test / custom constructor: Create from a provided DatabaseConnection.
@@ -300,6 +302,39 @@ void _setupDatabase(sqlite3_api.Database database) {
   database.execute('PRAGMA synchronous=NORMAL;');
 }
 
+void _checkAndRecoverCorruptedDatabase(File dbFile) {
+  if (dbFile.existsSync() && dbFile.lengthSync() > 0) {
+    try {
+      final testDb = sqlite3_api.sqlite3.open(dbFile.path);
+      try {
+        testDb.execute('PRAGMA integrity_check(1);');
+      } finally {
+        testDb.dispose();
+      }
+    } catch (e, st) {
+      AppLogger.l.e('[Database] Physical corruption detected in SQLite file!', error: e, stackTrace: st);
+      try {
+        final corruptBackup = File('${dbFile.path}.corrupt');
+        if (corruptBackup.existsSync()) {
+          corruptBackup.deleteSync();
+        }
+        dbFile.renameSync(corruptBackup.path);
+        
+        final walFile = File('${dbFile.path}-wal');
+        if (walFile.existsSync()) walFile.deleteSync();
+        
+        final shmFile = File('${dbFile.path}-shm');
+        if (shmFile.existsSync()) shmFile.deleteSync();
+      } catch (e2) {
+        try {
+          dbFile.deleteSync();
+        } catch (_) {}
+      }
+      AppDatabase.wasCorruptedAndRecovered = true;
+    }
+  }
+}
+
 LazyDatabase _openConnection([String? path]) {
   return LazyDatabase(() async {
     // Special case for in-memory database (commonly used in tests)
@@ -316,6 +351,7 @@ LazyDatabase _openConnection([String? path]) {
       if (Platform.isAndroid) {
         await applyWorkaroundToOpenSqlite3OnOldAndroidVersions();
       }
+      _checkAndRecoverCorruptedDatabase(dbFile);
       return NativeDatabase.createInBackground(dbFile, setup: _setupDatabase);
     }
     
@@ -329,6 +365,7 @@ LazyDatabase _openConnection([String? path]) {
       if (Platform.isAndroid) {
         await applyWorkaroundToOpenSqlite3OnOldAndroidVersions();
       }
+      _checkAndRecoverCorruptedDatabase(dbFile);
       return NativeDatabase.createInBackground(dbFile, setup: _setupDatabase);
     }
     
@@ -347,6 +384,7 @@ LazyDatabase _openConnection([String? path]) {
     final cachebase = (await getTemporaryDirectory()).path;
     sqlite3_api.sqlite3.tempDirectory = cachebase;
 
+    _checkAndRecoverCorruptedDatabase(dbFile);
     return NativeDatabase.createInBackground(dbFile, setup: _setupDatabase);
   });
 }

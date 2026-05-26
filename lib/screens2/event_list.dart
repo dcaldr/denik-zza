@@ -28,6 +28,21 @@ class _EventListState extends State<EventList> {
     database = DatabaseWrapper.getDatabase();
     _actionsFuture = database.getAllZzaActions();
     _fetchCurrentEventID();
+
+    if (DatabaseWrapper.wasCorruptedAndRecovered) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Databáze byla poškozena a musela být obnovena.'),
+              backgroundColor: Colors.orange,
+              duration: Duration(seconds: 5),
+            ),
+          );
+          DatabaseWrapper.wasCorruptedAndRecovered = false;
+        }
+      });
+    }
   }
 
   void _fetchCurrentEventID() async {

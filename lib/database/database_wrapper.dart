@@ -231,4 +231,10 @@ class DatabaseWrapper {
           'PRODUCTION SAFETY VIOLATION: App is not in production mode!');
     }
   }
+
+  /// True if a physical database file was automatically recovered from physical corruption on startup.
+  static bool get wasCorruptedAndRecovered => AppDatabase.wasCorruptedAndRecovered;
+  static set wasCorruptedAndRecovered(bool value) {
+    AppDatabase.wasCorruptedAndRecovered = value;
+  }
 }
