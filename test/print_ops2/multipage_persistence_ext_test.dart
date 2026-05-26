@@ -43,6 +43,7 @@ void main() {
         omezeniList: [],
         lekList: [],
         zaznamList: [],
+        validate: false,
       );
 
       final analysis = result.analysis;

@@ -89,7 +89,8 @@ void main() {
       final result = await template1.analyzeAndBuildAppend(
         theme: theme,
         osoba: p1, 
-        zaznamList: [r1, r2, r3]
+        zaznamList: [r1, r2, r3],
+        validate: false,
       );
       final file1 = File(p.join(outputDir.path, '01_gap_forced.pdf'));
       await file1.writeAsBytes(result.pdfBytes);

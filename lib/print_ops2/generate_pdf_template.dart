@@ -1,5 +1,4 @@
 import 'package:denik_zza/print_ops2/print_pdf_header.dart';
-import 'package:denik_zza/print_ops2/print_pdf_records.dart';
 import 'package:denik_zza/print_ops2/pdf_record_row.dart';
 import 'package:denik_zza/print_ops2/pdf_header_section.dart';
 import 'package:denik_zza/print_ops2/pdf_constants.dart';
@@ -152,10 +151,11 @@ class GeneratePdfTemplate {
     List<MemoryOmezeni>? omezeniList,
     List<MemoryLek>? lekList,
     List<MemoryZaznam>? zaznamList,
+    bool validate = true,
   }) async {
     _osoba = osoba;
     _zaznamList = zaznamList;
-    if (!canAppend()) {
+    if (validate && !canAppend()) {
       throw StateError('Cannot build append PDF when canAppend() is false (e.g., no new unprinted records exist).');
     }
     AppLogger.l.d('PDF GEN: analyzeAndBuildAppend START for ${osoba.id}');

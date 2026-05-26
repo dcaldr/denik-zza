@@ -170,5 +170,8 @@ class FailingDbWrapper implements DatabaseInterface {
   Future<void> deleteAllergiesLimitationsByParticipantID(int id) => _real.deleteAllergiesLimitationsByParticipantID(id);
 
   @override
+  Future<void> backupDatabase(String targetPath) => _real.backupDatabase(targetPath);
+
+  @override
   Future<void> close() => _real.close();
 }

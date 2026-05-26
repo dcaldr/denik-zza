@@ -53,6 +53,7 @@ Future<int> countPagesForRecords({
     theme: actualTheme,
     osoba: person,
     zaznamList: records,
+    validate: false,
   );
   final pages = result.analysis.finalPages;
   _pageCountCache[cacheKey] = pages;

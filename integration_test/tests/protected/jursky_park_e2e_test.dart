@@ -1821,7 +1821,7 @@ void main() {
           // Explicitly dispose the mounted app tree before framework teardown.
           // This helps ensure controllers cancel stream subscriptions before DB close.
           await tester.pumpWidget(const SizedBox.shrink());
-          await tester.pumpAndSettle();
+          await boundedSettle(tester);
         }
       });
     });

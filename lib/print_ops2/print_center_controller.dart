@@ -633,6 +633,7 @@ class PrintCenterController extends SafeChangeNotifier {
         omezeniList: _omezeni,
         lekList: _leky,
         zaznamList: _records,
+        validate: false,
       );
 
       _appendAnalysis = result.analysis;

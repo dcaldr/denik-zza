@@ -59,7 +59,7 @@ void main() {
             GeneratePdfTemplate.named(osoba: person, zaznamList: records);
         // Using analyzeAndBuildAppend PASS 1 logic (all printed)
         final result = await template.analyzeAndBuildAppend(
-            theme: testTheme, osoba: person, zaznamList: records);
+            theme: testTheme, osoba: person, zaznamList: records, validate: false);
 
         if (result.analysis.finalPages > 1) {
           pageCapacity = i - 1; // Previous count fit on 1 page
