@@ -79,4 +79,20 @@ class ZzaAppConfig {
     }
     return [appRouteObserver];
   }
+
+  // Zpusobilost upload size limit (bytes). Centralized here to avoid magic numbers.
+  // Default: 5 MB. Tests can override via `testMaxUploadBytesForTests`.
+  static const int _defaultZpusobilostMaxUploadBytes = 5 * 1024 * 1024;
+  static int? _testZpusobilostMaxUploadBytes;
+
+  /// Max upload size for zpusobilost files (in bytes).
+  /// Use `testMaxUploadBytesForTests` in tests to override.
+  static int get zpusobilostMaxUploadBytes =>
+      _testZpusobilostMaxUploadBytes ?? _defaultZpusobilostMaxUploadBytes;
+
+  /// Overrides the `zpusobilostMaxUploadBytes` for tests. Set to `null` to
+  /// restore the production default.
+  static set testMaxUploadBytesForTests(int? value) {
+    _testZpusobilostMaxUploadBytes = value;
+  }
 }

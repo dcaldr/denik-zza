@@ -6,6 +6,7 @@ import 'file_viewer_screen_widget.dart';
 import '../../utils/file_exceptions.dart';
 import 'package:denik_zza/utils/app_logger.dart';
 import 'package:denik_zza/services/system/system_interface.dart';
+import 'package:denik_zza/design_system/zza_app_config.dart';
 
 class FileViewerLogic extends StatefulWidget {
   final Function(String) onFileUploaded;
@@ -40,9 +41,17 @@ class _FileViewerLogicState extends State<FileViewerLogic> {
         } on FileOperationException catch (e, st) {
           AppLogger.l.w('Uploading selected file failed', error: e, stackTrace: st);
           if (!mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Nepodařilo se nahrát soubor. Zkuste to znovu.')),
-          );
+          // Map known file errors to user-friendly localized messages
+          if (e.message.toLowerCase().contains('file too large')) {
+            final mb = (ZzaAppConfig.zpusobilostMaxUploadBytes / (1024 * 1024)).toStringAsFixed(0);
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Soubor je příliš velký — max ${mb} MB')),
+            );
+          } else {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Nepodařilo se nahrát soubor. Zkuste to znovu.')),
+            );
+          }
           return;
         }
       }

@@ -13,6 +13,7 @@ import '../../infrastructure/robots/event_list_robot.dart';
 import '../../infrastructure/robots/event_detail_robot.dart';
 import '../../infrastructure/robots/intake_robot.dart';
 import '../../infrastructure/builders/test_data_builder.dart';
+import '../../infrastructure/helpers/db_verification_helpers.dart';
 
 /// Layer 3 (Focused Workflow): Zpusobilost document upload
 ///
@@ -30,6 +31,23 @@ void main() {
 
   group('Focused - Document Upload (Zpusobilost)', () {
     late FakeFilePicker fakeFilePicker;
+
+    Future<void> openSeededIntake({
+      required WidgetTester tester,
+      required EventListRobot eventList,
+      required EventDetailRobot eventDetail,
+      required IntakeRobot intake,
+    }) async {
+      await eventList.selectEvent(seededEventId);
+      await tester.pumpAndSettle();
+
+      await eventDetail.tapIntakeFormFromDrawer();
+      await tester.pumpAndSettle();
+
+      await intake.verifyPageShown();
+      await intake.selectParticipant('Test Test Test');
+      await tester.pumpAndSettle();
+    }
 
     setUp(() async {
       // Generate unique testName for each test case to ensure fresh DB file
@@ -69,23 +87,16 @@ void main() {
       await tester.pumpAndSettle();
 
       final eventList = EventListRobot(tester);
-      await eventList.verifyPageShown();
-
-      // Select the seeded event
-      await eventList.selectEvent(seededEventId);
-      await tester.pumpAndSettle();
-
-      // Navigate to intake form via drawer
       final eventDetail = EventDetailRobot(tester);
-      await eventDetail.tapIntakeFormFromDrawer();
-      await tester.pumpAndSettle();
 
       final intake = IntakeRobot(tester);
-      await intake.verifyPageShown();
-
-      // Search for the participant (Test Test Test)
-      await intake.selectParticipant('Test Test Test');
-      await tester.pumpAndSettle();
+      await eventList.verifyPageShown();
+      await openSeededIntake(
+        tester: tester,
+        eventList: eventList,
+        eventDetail: eventDetail,
+        intake: intake,
+      );
 
       // Set up fake file picker to return PDF
       final pdfPath = fixtures.pdf1;
@@ -102,6 +113,72 @@ void main() {
       // Upload document and wait for completion (waits internally)
       await intake.tapUploadDocument();
       await intake.verifyDocumentUploaded();
+    });
+
+    testWidgetsWithDiagnostics('Upload PDF, save, reopen, and verify persistence',
+        (WidgetTester tester) async {
+      AppLogger.l.i('[Zpusobilost] Launching app for reopen/persistence test');
+      app.main();
+      await tester.pumpAndSettle();
+
+      final eventList = EventListRobot(tester);
+      final eventDetail = EventDetailRobot(tester);
+      final intake = IntakeRobot(tester);
+      final db = DatabaseWrapper.getDatabase();
+      final dbHelpers = DbVerificationHelpers(db);
+
+      await eventList.verifyPageShown();
+      await openSeededIntake(
+        tester: tester,
+        eventList: eventList,
+        eventDetail: eventDetail,
+        intake: intake,
+      );
+
+      final pdfPath = fixtures.pdf1;
+      fakeFilePicker.setMockResult(
+        FilePickerResult([
+          PlatformFile(
+            name: '1.pdf',
+            size: 0,
+            path: pdfPath,
+          ),
+        ]),
+      );
+
+      await intake.tapUploadDocument();
+      await intake.verifyDocumentUploaded();
+      await intake.tapSaveAndArrived();
+
+      await dbHelpers.waitForArrivalStatusPersisted(
+        jmeno: 'Test',
+        prijmeni: 'Test Test',
+        expectedArrived: true,
+      );
+      final participantId = await dbHelpers.getParticipantId('Test', 'Test Test');
+      final saved = await db.getOsobaById(participantId);
+      expect(saved.potvrzeniPath, isNotNull,
+          reason: 'Document path should be written to DB after save');
+      expect(saved.potvrzeniPath!.isNotEmpty, isTrue,
+          reason: 'Document path should not be empty after save');
+
+      final handled = await tester.binding.handlePopRoute();
+      expect(handled, isTrue,
+          reason: 'Intake should pop back to EventDetail after save');
+      await tester.pumpAndSettle();
+      await eventDetail.verifyPageShown();
+
+      await eventDetail.tapIntakeFormFromDrawer();
+      await tester.pumpAndSettle();
+      await intake.verifyPageShown();
+
+      await intake.selectParticipant('Test Test Test');
+      await tester.pumpAndSettle();
+      await intake.verifyDocumentUploaded();
+
+      final reopened = await db.getOsobaById(participantId);
+      expect(reopened.potvrzeniPath, equals(saved.potvrzeniPath),
+          reason: 'Reopened participant should keep the same document path');
     });
 
     testWidgetsWithDiagnostics('Upload JPG document', (WidgetTester tester) async {

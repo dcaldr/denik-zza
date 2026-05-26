@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:denik_zza/utils/file_exceptions.dart';
 import 'package:denik_zza/utils/file_ops_atomic.dart';
 import 'package:denik_zza/utils/temp_file_helper.dart';
+import 'package:denik_zza/design_system/zza_app_config.dart';
 
 /// File Manager Mode enumeration following DatabaseWrapper pattern
 enum FileManagerMode {
@@ -496,7 +497,7 @@ class FileManager {
     }
 
     // Validate file size and name to avoid surprising large uploads or bad names.
-    const int maxUploadFileSize = 5 * 1024 * 1024; // 5 MB
+    final int maxUploadFileSize = ZzaAppConfig.zpusobilostMaxUploadBytes;
     const int maxFileNameLength = 200;
     final originalName = pickedFile.uri.pathSegments.last;
     if (originalName.length > maxFileNameLength) {
