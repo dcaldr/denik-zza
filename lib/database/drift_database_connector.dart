@@ -809,6 +809,11 @@ class DriftDatabaseConnector implements DatabaseInterface {
   }
 
   @override
+  Future<void> backupDatabase(String targetPath) async {
+    await _driftDatabase.exportDatabaseBackup(targetPath);
+  }
+
+  @override
   Future<void> close() async {
     await _driftDatabase.close();
   }

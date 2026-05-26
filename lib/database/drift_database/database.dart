@@ -275,6 +275,18 @@ Future<int> updateEvent(int id, ZzaActionsCompanion action) {
       return null;
     }
   }
+
+  /// Performs an atomic, transaction-consistent backup using VACUUM INTO.
+  Future<void> exportDatabaseBackup(String targetPath) async {
+    if (connection.executor.dialect != SqlDialect.sqlite) {
+      throw UnsupportedError('Database backup via VACUUM INTO is only supported on SQLite.');
+    }
+    final file = File(targetPath);
+    if (file.existsSync()) {
+      file.deleteSync();
+    }
+    await customStatement('VACUUM INTO ?', [targetPath]);
+  }
 }
 
 
@@ -289,8 +301,8 @@ LazyDatabase _openConnection([String? path]) {
     if (path == ':memory:') {
       return NativeDatabase.memory();
     }
-    // If a concrete file path was provided (ends with .db), use it directly
-    if (path != null && path.toLowerCase().endsWith('.db')) {
+    // If a concrete file path was provided (ends with .db or .sqlite), use it directly
+    if (path != null && (path.toLowerCase().endsWith('.db') || path.toLowerCase().endsWith('.sqlite'))) {
       final dbFile = File(path);
       final directory = dbFile.parent;
       if (!directory.existsSync()) {

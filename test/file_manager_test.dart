@@ -2,10 +2,14 @@ import 'dart:ui';
 
 import 'package:denik_zza/input/file_manager.dart';
 import 'package:denik_zza/utils/file_exceptions.dart';
+import 'package:denik_zza/database/database_wrapper.dart';
+import 'package:denik_zza/database/drift_database/database.dart';
+import 'package:denik_zza/database/drift_database_connector.dart';
+import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/services.dart';
 import 'package:logger/logger.dart';
 import 'dart:io';
-import 'dart:typed_data';
 
 var logger = Logger(
   printer: PrettyPrinter(),
@@ -15,10 +19,22 @@ var loggerNoStack = Logger(
   printer: PrettyPrinter(methodCount: 0),
 );
 
-//TODO: path provider needs to be mocked or bypassed as https://github.com/flutter/packages/blob/main/packages/path_provider/path_provider/test/path_provider_test.dart
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   DartPluginRegistrant.ensureInitialized();
+
+  setUpAll(() async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(const MethodChannel('plugins.flutter.io/path_provider'), (MethodCall methodCall) async {
+      if (methodCall.method == 'getApplicationDocumentsDirectory') {
+        return Directory.systemTemp.path;
+      }
+      if (methodCall.method == 'getTemporaryDirectory') {
+        return Directory.systemTemp.path;
+      }
+      return null;
+    });
+  });
   group('FileManager bypass test  logic', () {
     test('bypass test  true', () async {
       FileManager fileManager = FileManager(isTesting: true);
@@ -110,10 +126,19 @@ void main() {
         expect(Directory('${eventDir.path}/zpusobilosti').existsSync(), isTrue);
         expect(Directory('${eventDir.path}/vysetreni').existsSync(), isTrue);
 
-        // Create fake db.sqlite in the persistent DB root
+        // Setup real SQLite database using Drift and add content to backup
         final dbFile = File('${dbRoot.path}/db.sqlite');
-        await dbFile.writeAsString('dummy-db');
-        expect(await dbFile.exists(), isTrue);
+        final database = AppDatabase(dbFile.path);
+        await database.addZzaAction(ZzaActionsCompanion(
+          actionTitle: const Value('Real Backup Event'),
+          actionDescription: const Value('Backup testing'),
+          dateFrom: Value(DateTime.now()),
+          dateTo: Value(DateTime.now()),
+        ));
+        await database.close();
+
+        // Inject database into DatabaseWrapper
+        DatabaseWrapper.useTestDriftDatabase(AppDatabase(dbFile.path));
 
         // Run backup
         await fm.backupDB();
@@ -126,10 +151,15 @@ void main() {
             .where((f) => f.path.endsWith('.sqlite'))
             .toList();
         expect(backups.isNotEmpty, isTrue, reason: 'No backup .sqlite found');
-        // Optionally verify content copied
-        final content = await backups.first.readAsString();
-        expect(content, 'dummy-db');
+        
+        // Open backup database and verify it has our inserted data
+        final backupDb = AppDatabase(backups.first.path);
+        final actions = await backupDb.getAllZzaActions();
+        expect(actions.length, 1);
+        expect(actions.first.actionTitle, 'Real Backup Event');
+        await backupDb.close();
       } finally {
+        await DatabaseWrapper.dispose();
         await dbRoot.delete(recursive: true);
         await eventsRoot.delete(recursive: true);
       }
@@ -174,17 +204,24 @@ void main() {
       }
     });
 
-    test('backupDB throws when database file is missing', () async {
-      final eventsRoot = await Directory.systemTemp.createTemp('fm_backup_missing_');
+    test('backupDB throws FileOperationException when database backup fails', () async {
+      final eventsRoot = await Directory.systemTemp.createTemp('fm_backup_failed_');
       try {
         final fm = FileManager(isTesting: false);
         fm.eventDir = eventsRoot;
 
-        expect(
-          () async => await fm.backupDB(),
+        // Inject the failing database connector to simulate backup failure
+        final db = AppDatabase.testInMemory();
+        final mock = FailingDatabaseConnector(db);
+        DatabaseWrapper.useTestDatabaseInterface(mock);
+
+        await expectLater(
+          fm.backupDB(),
           throwsA(isA<FileOperationException>()),
         );
+        await db.close();
       } finally {
+        await DatabaseWrapper.dispose();
         await eventsRoot.delete(recursive: true);
       }
     });
@@ -255,4 +292,13 @@ void main() {
       }
     });
   });
+}
+
+class FailingDatabaseConnector extends DriftDatabaseConnector {
+  FailingDatabaseConnector(super.database) : super.withDatabase();
+
+  @override
+  Future<void> backupDatabase(String targetPath) async {
+    throw Exception('Simulated database backup error');
+  }
 }

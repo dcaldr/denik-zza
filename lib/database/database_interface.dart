@@ -213,6 +213,9 @@ abstract class DatabaseInterface {
   /// Deletes all allergies/limitations associated with a participant.
   Future<void> deleteAllergiesLimitationsByParticipantID(int id);
 
+  /// Performs a safe, transaction-consistent database backup.
+  Future<void> backupDatabase(String targetPath);
+
   /// Closes the database connection and releases resources.
   Future<void> close();
 }

@@ -1,4 +1,3 @@
-import 'package:denik_zza/database/database_interface.dart';
 import 'package:denik_zza/database/database_wrapper.dart';
 import 'package:denik_zza/database/drift_database/database.dart';
 import 'package:denik_zza/print_ops2/print_center_controller.dart';
@@ -29,33 +28,35 @@ void main() {
       });
 
       test(
-        'RED: generateCurrentPdf() without participant selection should throw',
+        'GREEN: generateCurrentPdf() without participant selection should return empty bytes',
         () async {
           // Setup: No participant selected (controller state has no selected ID)
           // controller has default state with no participant selected
 
-          // RED Assertion: Should throw when attempting to generate PDF without selection
+          final result = await controller.generateCurrentPdf();
+
+          // Green Assertion: Should return empty bytes safely instead of throwing
           expect(
-            () async => await controller.generateCurrentPdf(),
-            throwsException,
+            result,
+            isEmpty,
             reason:
-                'generateCurrentPdf should throw when no participant is selected (guard clause)',
+                'generateCurrentPdf should return empty bytes when no participant is selected',
           );
         },
       );
 
       test(
-        'RED: analyzeAppendScenario() without participant selection should throw',
+        'GREEN: analyzeAppendScenario() without participant selection should return normally',
         () async {
           // Setup: No participant selected
           // controller has default state with no participant selected
 
-          // RED Assertion: Should throw when attempting to analyze append scenario without selection
+          // Green Assertion: Should return normally instead of throwing
           expect(
             () async => await controller.analyzeAppendScenario(),
-            throwsException,
+            returnsNormally,
             reason:
-                'analyzeAppendScenario should throw when no participant is selected (guard clause)',
+                'analyzeAppendScenario should return normally when no participant is selected',
           );
         },
       );

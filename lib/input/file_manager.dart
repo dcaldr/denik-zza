@@ -436,30 +436,23 @@ class FileManager {
     }
 
     try {
-      final dbDir = await getDbFilePath();
-      if (dbDir == null) {
-        logger.e('Error getting db path');
-        throw FileOperationException('Failed to get database file path');
-      }
-      final dbFile = File('$dbDir/db.sqlite');
-      if (!await dbFile.exists()) {
-        logger.e('Database file not found for backup: ${dbFile.path}');
-        throw FileOperationException('Database file not found: ${dbFile.path}');
-      }
       final backupDir = Directory(path.join(eventDir!.path, 'backup'));
       await backupDir.create(recursive: true);
       await preflightWrite(backupDir);
+      
       final newName = await nameCollisionSolver(backupDir, 'db_backup.sqlite');
       if (newName == null) {
         logger.e('Error resolving name collision for backup file');
         throw FileOperationException('Could not resolve unique name for backup file');
       }
       final backupFile = File(path.join(backupDir.path, newName));
+      
       try {
-        await copyAtomic(dbFile, backupFile);
-        logger.i('Backup created: ${backupFile.path}');
+        final db = DatabaseWrapper.getDatabase();
+        await db.backupDatabase(backupFile.path);
+        logger.i('Backup created successfully via SQLite VACUUM INTO: ${backupFile.path}');
       } catch (e) {
-        logger.e('Error creating backup (atomic): $e');
+        logger.e('Error creating database backup: $e');
         throw FileOperationException('Backup failed', e);
       }
     } on FileOperationException {
