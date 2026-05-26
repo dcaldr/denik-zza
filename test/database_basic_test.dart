@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:denik_zza/database/drift_database/database.dart';
 import 'utils/database_test_helper.dart';
@@ -60,6 +62,21 @@ void main() {
       final actions = await database.select(database.zzaActions).get();
       expect(actions, hasLength(1));
       expect(actions.first.actionTitle, equals('Test Action'));
+    });
+
+    test('opens in WAL journal mode for file-based database', () async {
+      final tempDir = await Directory.systemTemp.createTemp('db_wal_test_');
+      final dbFile = File('${tempDir.path}/db.sqlite');
+      final db = AppDatabase(dbFile.path);
+
+      try {
+        final result = await db.customSelect('PRAGMA journal_mode;').getSingle();
+        final journalMode = result.read<String>('journal_mode');
+        expect(journalMode.toLowerCase(), equals('wal'));
+      } finally {
+        await db.close();
+        await tempDir.delete(recursive: true);
+      }
     });
   });
 }

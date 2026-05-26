@@ -9,7 +9,7 @@ import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
-import 'package:sqlite3/sqlite3.dart';
+import 'package:sqlite3/sqlite3.dart' as sqlite3_api;
 import 'package:sqlite3_flutter_libs/sqlite3_flutter_libs.dart';
 
 import 'tables.dart';
@@ -295,6 +295,11 @@ Future<int> updateEvent(int id, ZzaActionsCompanion action) {
 ///
 ///
 
+void _setupDatabase(sqlite3_api.Database database) {
+  database.execute('PRAGMA journal_mode=WAL;');
+  database.execute('PRAGMA synchronous=NORMAL;');
+}
+
 LazyDatabase _openConnection([String? path]) {
   return LazyDatabase(() async {
     // Special case for in-memory database (commonly used in tests)
@@ -311,7 +316,7 @@ LazyDatabase _openConnection([String? path]) {
       if (Platform.isAndroid) {
         await applyWorkaroundToOpenSqlite3OnOldAndroidVersions();
       }
-      return NativeDatabase.createInBackground(dbFile);
+      return NativeDatabase.createInBackground(dbFile, setup: _setupDatabase);
     }
     
     // Backward-compat: Special case for historic test file paths (contain 'testDB')
@@ -324,7 +329,7 @@ LazyDatabase _openConnection([String? path]) {
       if (Platform.isAndroid) {
         await applyWorkaroundToOpenSqlite3OnOldAndroidVersions();
       }
-      return NativeDatabase.createInBackground(dbFile);
+      return NativeDatabase.createInBackground(dbFile, setup: _setupDatabase);
     }
     
     // Use FileManager to get the database path
@@ -340,8 +345,8 @@ LazyDatabase _openConnection([String? path]) {
     // Make sqlite3 pick a more suitable location for temporary files - the
     // one from the system may be inaccessible due to sandboxing.
     final cachebase = (await getTemporaryDirectory()).path;
-    sqlite3.tempDirectory = cachebase;
+    sqlite3_api.sqlite3.tempDirectory = cachebase;
 
-    return NativeDatabase.createInBackground(dbFile);
+    return NativeDatabase.createInBackground(dbFile, setup: _setupDatabase);
   });
 }
