@@ -20,10 +20,18 @@ import 'package:denik_zza/services/system/system_interface.dart';
 /// it will return the mock result instead of opening a native dialog.
 class FakeFilePicker implements SystemInterface {
   FilePickerResult? _mockResult;
+  Object? _mockError;
 
   /// Set the result that pickFiles() will return.
   void setMockResult(FilePickerResult? result) {
     _mockResult = result;
+    _mockError = null;
+  }
+
+  /// Set an error that pickFiles() will throw.
+  void setMockError(Object error) {
+    _mockError = error;
+    _mockResult = null;
   }
 
   @override
@@ -40,6 +48,9 @@ class FakeFilePicker implements SystemInterface {
     bool lockParentWindow = false,
     bool readSequential = false,
   }) async {
+    if (_mockError != null) {
+      throw _mockError!;
+    }
     return _mockResult;
   }
 

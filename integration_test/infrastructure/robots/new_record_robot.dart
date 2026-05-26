@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'base_robot.dart';
 
@@ -46,6 +47,19 @@ class NewRecordRobot extends BaseRobot {
   // Health info
   Finder get healthInfoToggle => findKey('NewRecordPage_health_info_toggle');
   Finder get zpusobilostButton => findKey('NewRecordPage_zpusobilost_button');
+
+  /// Verifies the způsobilost document button is enabled.
+  Future<void> verifyZpusobilostButtonEnabled(bool enabled) async {
+    final button = tester.widget<IconButton>(zpusobilostButton);
+    expect(button.onPressed != null, equals(enabled),
+        reason: 'Způsobilost button enabled status should be $enabled');
+  }
+
+  /// Taps the způsobilost document button.
+  Future<void> tapZpusobilostButton() async {
+    await tap(zpusobilostButton);
+    await smartSettle();
+  }
 
   /// Verifies the page is shown with key form elements.
   Future<void> verifyPageShown() async {
