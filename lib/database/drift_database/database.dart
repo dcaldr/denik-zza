@@ -44,6 +44,16 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
+  /// File-based database for integration tests with synchronous stream closure.
+  factory AppDatabase.integrationTest(String path) {
+    return AppDatabase.fromConnection(
+      DatabaseConnection(
+        _openConnection(path),
+        closeStreamsSynchronously: true,
+      ),
+    );
+  }
+
   @override
   int get schemaVersion => 1;
 

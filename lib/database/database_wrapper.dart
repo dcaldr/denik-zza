@@ -173,7 +173,7 @@ class DatabaseWrapper {
 
     if (_databaseMode == DatabaseMode.integrationTest) {
       // File-based database for integration tests (inspectable after test)
-      _cachedImplicitTestDb ??= AppDatabase(_integrationTestDbPath);
+      _cachedImplicitTestDb ??= AppDatabase.integrationTest(_integrationTestDbPath!);
       return DriftDatabaseConnector.withDatabase(_cachedImplicitTestDb!);
     }
 

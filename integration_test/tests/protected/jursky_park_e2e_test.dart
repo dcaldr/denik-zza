@@ -1815,12 +1815,14 @@ void main() {
         // ✅✅✅ TEST BODY COMPLETE - ABOUT TO ENTER TEARDOWN ✅✅✅
         // ============================================================
         // Flush and rethrow any errors collected during the soft-mode run
-        logger.finalize();
-
-        // Explicitly dispose the mounted app tree before framework teardown.
-        // This helps ensure controllers cancel stream subscriptions before DB close.
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pump(const Duration(milliseconds: 50));
+        try {
+          logger.finalize();
+        } finally {
+          // Explicitly dispose the mounted app tree before framework teardown.
+          // This helps ensure controllers cancel stream subscriptions before DB close.
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
       });
     });
   });
