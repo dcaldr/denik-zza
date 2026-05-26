@@ -1,5 +1,9 @@
 import 'dart:io';
 
+import 'package:denik_zza/database/drift_database/database.dart';
+import 'package:denik_zza/database/drift_database_connector.dart';
+import 'package:denik_zza/database/in_memory_structures_tmp/memory_akce.dart';
+import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
 import 'package:denik_zza/input/csv_review_models.dart';
 import 'package:denik_zza/input/input_parser.dart';
 import 'package:denik_zza/services/csv_import_service.dart';
@@ -71,5 +75,111 @@ void main() {
         await tempDir.delete(recursive: true);
       }
     });
+
+    group('finalizeImport', () {
+      late AppDatabase db;
+      late DriftDatabaseConnector dbConnector;
+      late DefaultCsvImportService customService;
+
+      setUp(() async {
+        db = AppDatabase.testInMemory();
+        dbConnector = DriftDatabaseConnector.withDatabase(db);
+        customService = DefaultCsvImportService(database: dbConnector);
+
+        // We must create an event and set it as current, otherwise person inserts are skipped.
+        final now = DateTime.now();
+        final event = MemoryAction(
+          idAkce: null,
+          nadpis: 'Test Event',
+          popis: 'Csv testing',
+          odkdy: now,
+          dokdy: now.add(const Duration(days: 7)),
+        );
+        await dbConnector.addEvent(event);
+        final actions = await dbConnector.getAllZzaActions();
+        expect(actions, isNotEmpty);
+        await dbConnector.updateCurrentEvent(actions.first.idAkce);
+      });
+
+      tearDown(() async {
+        await dbConnector.close();
+        await db.close();
+      });
+
+      test('happy path inserts all approved rows successfully in single transaction', () async {
+        final CsvImportSession session = await customService.loadCsv('test/data/first.csv');
+        expect(session.review.rows, isNotEmpty);
+
+        final decisions = <int, CsvRowDecision>{
+          for (final row in session.review.rows)
+            row.originalIndex: CsvRowDecision.approved,
+        };
+
+        final result = await customService.finalizeImport(
+          session: session,
+          decisions: decisions,
+        );
+
+        expect(result.savedCount, session.review.rows.length);
+        expect(result.failures, isEmpty);
+
+        final participants = await dbConnector.getParticipantsByCurrentEvent();
+        expect(participants.length, session.review.rows.length);
+      });
+
+      test('rolls back entire transaction on any failure', () async {
+        final tempDir = await Directory.systemTemp.createTemp('csv_rollback_');
+        try {
+          final csvFile = File('${tempDir.path}/rollback.csv');
+          await csvFile.writeAsString(
+            'jméno,příjmení,rodné číslo,způsobilost,pojišťovna\n'
+            'Jan,Hus,1306102567,1,ozp\n'
+            'Petr,Novotny,1405102567,1,vzp\n'
+          );
+
+          final CsvImportSession session = await customService.loadCsv(csvFile.path);
+          expect(session.review.rows.length, 2);
+
+          final decisions = <int, CsvRowDecision>{
+            session.review.rows[0].originalIndex: CsvRowDecision.approved,
+            session.review.rows[1].originalIndex: CsvRowDecision.approved,
+          };
+
+          final failingDb = FailingInsertDatabaseConnector(db, failOnIndex: 1);
+          final serviceWithFailingDb = DefaultCsvImportService(database: failingDb);
+
+          final result = await serviceWithFailingDb.finalizeImport(
+            session: session,
+            decisions: decisions,
+          );
+
+          expect(result.savedCount, 0);
+          expect(result.failures, isNotEmpty);
+          expect(result.failures.first.message, contains('selhalo'));
+
+          final participants = await dbConnector.getParticipantsByCurrentEvent();
+          expect(participants, isEmpty);
+        } finally {
+          await tempDir.delete(recursive: true);
+        }
+      });
+    });
   });
+}
+
+class FailingInsertDatabaseConnector extends DriftDatabaseConnector {
+  FailingInsertDatabaseConnector(super.database, {required this.failOnIndex}) : super.withDatabase();
+
+  final int failOnIndex;
+  int _insertCount = 0;
+
+  @override
+  Future<bool> addOsoba(MemoryOsoba osoba) async {
+    if (_insertCount == failOnIndex) {
+      _insertCount++;
+      throw Exception('Simulated database write failure');
+    }
+    _insertCount++;
+    return super.addOsoba(osoba);
+  }
 }

@@ -240,44 +240,59 @@ class DefaultCsvImportService implements CsvImportService {
     final List<int> savedRows = <int>[];
     final List<CsvFinalizeFailure> failures = <CsvFinalizeFailure>[];
 
-    for (final int rowIndex in approvedIndices) {
-      final CsvReviewRow? row = rowsByIndex[rowIndex];
-      if (row == null) {
-        failures.add(
-          CsvFinalizeFailure(
-            originalIndex: rowIndex,
-            message: 'Řádek $rowIndex nebyl nalezen a nebyl uložen.',
-          ),
-        );
-        continue;
-      }
+    try {
+      await database.transaction(() async {
+        for (final int rowIndex in approvedIndices) {
+          final CsvReviewRow? row = rowsByIndex[rowIndex];
+          if (row == null) {
+            throw _CsvTransactionException(
+              rowIndex: rowIndex,
+              message: 'Řádek $rowIndex nebyl nalezen a nebyl uložen.',
+            );
+          }
 
-      try {
-        final MemoryOsoba person = await _buildPersonFromRow(parser, row);
-        final bool saved = await database.addOsoba(person);
-        if (saved) {
-          savedRows.add(rowIndex);
-        } else {
-          failures.add(
-            CsvFinalizeFailure(
-              originalIndex: rowIndex,
-              message: 'Řádek $rowIndex se nepodařilo uložit do databáze.',
-            ),
-          );
+          try {
+            final MemoryOsoba person = await _buildPersonFromRow(parser, row);
+            final bool saved = await database.addOsoba(person);
+            if (!saved) {
+              throw _CsvTransactionException(
+                rowIndex: rowIndex,
+                message: 'Řádek $rowIndex se nepodařilo uložit do databáze.',
+              );
+            }
+            savedRows.add(rowIndex);
+          } catch (error) {
+            if (error is _CsvTransactionException) {
+              rethrow;
+            }
+            throw _CsvTransactionException(
+              rowIndex: rowIndex,
+              message: 'Uložení řádku $rowIndex selhalo: ${error.toString()}',
+            );
+          }
         }
-      } catch (error, stackTrace) {
-        _logger.e(
-          'Finalize import failed for row $rowIndex',
-          error: error,
-          stackTrace: stackTrace,
-        );
-        failures.add(
-          CsvFinalizeFailure(
-            originalIndex: rowIndex,
-            message: 'Uložení řádku $rowIndex selhalo: ${error.toString()}',
-          ),
-        );
-      }
+      });
+    } on _CsvTransactionException catch (error) {
+      savedRows.clear();
+      failures.add(
+        CsvFinalizeFailure(
+          originalIndex: error.rowIndex,
+          message: error.message,
+        ),
+      );
+    } catch (error, stackTrace) {
+      _logger.e(
+        'Unexpected failure during finalize import transaction.',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      savedRows.clear();
+      failures.add(
+        CsvFinalizeFailure(
+          originalIndex: approvedIndices.isNotEmpty ? approvedIndices.first : 0,
+          message: 'Neočekávaná chyba při zápisu do databáze: ${error.toString()}',
+        ),
+      );
     }
 
     return CsvFinalizeResult(
@@ -462,4 +477,17 @@ class DefaultCsvImportService implements CsvImportService {
     final String normalized = TextTools.normText(columnName);
     return normalized.replaceAll(RegExp(r'\s+'), '_');
   }
+}
+
+class _CsvTransactionException implements Exception {
+  _CsvTransactionException({
+    required this.rowIndex,
+    required this.message,
+  });
+
+  final int rowIndex;
+  final String message;
+
+  @override
+  String toString() => 'CsvTransactionException: $message (row: $rowIndex)';
 }
