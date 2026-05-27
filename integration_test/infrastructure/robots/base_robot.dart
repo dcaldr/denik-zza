@@ -39,6 +39,32 @@ class BaseRobot {
 
   BaseRobot(this.tester);
 
+  /// Asserts that no global or visual error states are present in the active widget tree.
+  /// 
+  /// This checks for:
+  /// 1. [ErrorWidget] (the Flutter Red Screen of Death, which happens when a build fails)
+  /// 2. [Icons.error_outline] (our standard error icon rendered during file viewer loading failures,
+  ///    database transaction failures, CSV validation failures, or calibration failures)
+  /// 
+  /// If [allowErrorOutline] is true, ignores [Icons.error_outline] (useful for negative/error path tests).
+  void assertNoErrorState({bool allowErrorOutline = false}) {
+    expect(
+      find.byType(ErrorWidget),
+      findsNothing,
+      reason: 'A Flutter ErrorWidget (Red Screen of Death) was detected in the widget tree. '
+              'This indicates a widget build or layout exception occurred during the test.',
+    );
+    
+    if (!allowErrorOutline) {
+      expect(
+        find.byIcon(Icons.error_outline),
+        findsNothing,
+        reason: 'An Icons.error_outline visual error sentinel was detected in the widget tree. '
+                'This indicates a visual rendering failure, data loading failure, or toast error occurred.',
+      );
+    }
+  }
+
   /// Logical name of the screen the robot expects to control.
   String get screenName => runtimeType.toString();
 
@@ -167,6 +193,7 @@ class BaseRobot {
   /// Verifies the current screen contract and captures diagnostics if it fails.
   Future<void> verifyScreenContract({String? reason}) async {
     await pumpAndSettle();
+    assertNoErrorState();
 
     final missing = <String>[];
     for (final checkpoint in screenCheckpoints) {
@@ -286,6 +313,7 @@ class BaseRobot {
     } else {
       await pump();
     }
+    assertNoErrorState();
   }
 
   /// Taps a widget but suppresses hit-test warnings. Use when the widget
@@ -298,6 +326,7 @@ class BaseRobot {
     } else {
       await pump();
     }
+    assertNoErrorState();
   }
 
   /// Enters text into a widget found by [finder] and waits.
@@ -311,6 +340,7 @@ class BaseRobot {
     } else {
       await pump();
     }
+    assertNoErrorState();
   }
 
   /// Waits for a text field to be completely cleared after an async save operation.

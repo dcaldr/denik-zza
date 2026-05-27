@@ -1,9 +1,12 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:path/path.dart' as path;
 
 import 'package:denik_zza/design_system/tokens/app_colors.dart';
 import 'package:denik_zza/design_system/tokens/app_radii.dart';
 import 'package:denik_zza/design_system/tokens/app_spacing.dart';
+import 'package:denik_zza/input/file_manager.dart';
 import 'package:denik_zza/screens2/widgets/file_viewer_screen_widget.dart';
 import 'package:denik_zza/shared/navigation/named_page_route.dart';
 
@@ -172,6 +175,12 @@ class NewRecordPageDialogs {
       return;
     }
 
+    final resolvedPath = (File(filePath).existsSync())
+        ? filePath
+        : (FileManager().eventDir != null && !path.isAbsolute(filePath))
+            ? path.join(FileManager().eventDir!.path, 'zpusobilosti', filePath)
+            : filePath;
+
     Navigator.push(
       context,
       NamedPageRoute(
@@ -185,7 +194,7 @@ class NewRecordPageDialogs {
             ),
           ),
           body: FileViewerScreen(
-            initialFilePath: filePath,
+            initialFilePath: resolvedPath,
           ),
         ),
       ),

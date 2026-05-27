@@ -171,6 +171,7 @@ class PrintCenterController extends SafeChangeNotifier {
   /// Select a participant and load its details (records, meds, restrictions).
   Future<void> selectParticipant(MemoryOsoba osoba) async {
     AppLogger.l.d('CONTROLLER: selectParticipant called for "${osoba.jmeno} ${osoba.prijmeni}" (ID: ${osoba.id})');
+    await _loadPrinterCalibration();
     _selected = osoba;
     _selectionAbandoned = false; // mark selection as active again
     // Reset flow state only on new selection
