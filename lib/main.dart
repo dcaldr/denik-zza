@@ -17,19 +17,23 @@ void main() async {
 }
 
 class MyApp extends StatelessWidget {
+  static final GlobalKey rootRepaintBoundaryKey = GlobalKey();
   const MyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: ZzaAppConfig.appTitle,
-      theme: ZzaAppConfig.theme,
-      builder: ZzaAppConfig.responsiveBuilder,
-      navigatorObservers: ZzaAppConfig.navigatorObservers,
-      home: EventList(),
-      locale: ZzaAppConfig.supportedLocales.first,
-      supportedLocales: ZzaAppConfig.supportedLocales,
-      localizationsDelegates: ZzaAppConfig.delegates,
+    return RepaintBoundary(
+      key: rootRepaintBoundaryKey,
+      child: MaterialApp(
+        title: ZzaAppConfig.appTitle,
+        theme: ZzaAppConfig.theme,
+        builder: ZzaAppConfig.responsiveBuilder,
+        navigatorObservers: ZzaAppConfig.navigatorObservers,
+        home: EventList(),
+        locale: ZzaAppConfig.supportedLocales.first,
+        supportedLocales: ZzaAppConfig.supportedLocales,
+        localizationsDelegates: ZzaAppConfig.delegates,
+      ),
     );
   }
 }

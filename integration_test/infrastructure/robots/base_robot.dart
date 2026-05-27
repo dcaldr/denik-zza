@@ -213,6 +213,7 @@ class BaseRobot {
         'missing: ${missing.join(', ')}',
       );
     }
+
   }
 
   /// Verifies that a navigation action reached the expected target screen.
@@ -405,6 +406,7 @@ class BaseRobot {
     if (!dropdownFound) {
       throw StateError('BaseRobot: No autocomplete suggestion found for "$targetText"');
     }
+
 
     // Tap the suggestion (use .last to get dropdown, not any input echo).
     await tester.tap(find.text(targetText).last);
