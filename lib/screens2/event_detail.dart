@@ -166,7 +166,7 @@ class _ActionDetailState extends State<ActionDetail> with RouteAware {
                         const Divider(),
                         AppSpacing.largeGap,
                         Text(
-                          'Popis Akce\n${widget.action.popis}',
+                          'Popis Akce\n${widget.action.popis ?? ""}',
                           style: const TextStyle(fontSize: 16),
                         ),
                         const Divider(),
