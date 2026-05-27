@@ -494,7 +494,7 @@ void main() {
       await newRecord.tapZpusobilostButton();
 
       // Verify full-screen Scaffold AppBar title
-      expect(find.text('Dokument způsobilosti'), findsOneWidget);
+      expect(find.byKey(const Key('FileViewerScreen_title')), findsOneWidget);
 
       // Pop back using handlePopRoute
       final popped = await tester.binding.handlePopRoute();
@@ -537,8 +537,8 @@ void main() {
       await intake.tapUploadDocument();
       await intake.verifyDocumentUploaded();
 
-      // Verify the warning text "Nepodporovaný formát souboru" is visible inline
-      expect(find.text('Nepodporovaný formát souboru'), findsOneWidget);
+      // Verify the warning text is visible inline using its key
+      expect(find.byKey(const Key('FileViewerScreen_unsupported_format_warning')), findsOneWidget);
     });
 
     testWidgetsWithDiagnostics('Show SnackBar on upload failure',

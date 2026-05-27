@@ -217,7 +217,12 @@ class _FileViewerScreenState extends State<FileViewerScreen> {
         extension == '.webp') {
       content = _buildImageView();
     } else {
-      content = const Center(child: Text('Nepodporovaný formát souboru'));
+      content = const Center(
+        child: Text(
+          'Nepodporovaný formát souboru',
+          key: Key('FileViewerScreen_unsupported_format_warning'),
+        ),
+      );
     }
 
     return Stack(

@@ -71,6 +71,7 @@ class _EventListState extends State<EventList> {
   AppBar _buildAppBar(BuildContext context) {
     return AppBar(
       title: const Text(EventListConstants.title,
+          key: Key('EventList_title'),
           style: EventListConstants.titleStyle),
       actions: <Widget>[
         IconButton(

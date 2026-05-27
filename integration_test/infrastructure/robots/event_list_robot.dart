@@ -17,7 +17,7 @@ class EventListRobot extends BaseRobot {
 
   @override
   Iterable<ScreenCheckpoint> get screenCheckpoints => [
-        ScreenCheckpoint('EventList header', find.text('Všechny akce')),
+        ScreenCheckpoint('EventList header', findKey('EventList_title')),
         ScreenCheckpoint('EventList add button', addEventButton),
       ];
 

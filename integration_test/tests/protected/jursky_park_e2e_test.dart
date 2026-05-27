@@ -5,11 +5,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path/path.dart' as path;
+import 'package:file_picker/file_picker.dart';
 import 'package:denik_zza/main.dart' as app;
 import 'package:denik_zza/utils/mode_coordinator.dart';
 import 'package:denik_zza/database/database_wrapper.dart';
 import 'package:denik_zza/utils/app_logger.dart';
 import 'package:denik_zza/services/system/system_interface.dart';
+import 'package:denik_zza/screens2/participant_registration_form.dart';
 
 import '../../infrastructure/data/datasets/jursky_park_data.dart';
 import '../../infrastructure/robots/app_drawer_robot.dart';
@@ -653,6 +655,8 @@ void main() {
         final aggregatedPrint = AggregatedPrintRobot(tester);
         final db = DatabaseWrapper.getDatabase();
         final dbHelpers = DbVerificationHelpers(db);
+        final capture = CapturingSystemInterface.forCurrentTest();
+        SystemInterface.registerWith(capture);
         final world = ExpectedWorldState(jurskyParkParticipants.sublist(0, 15));
         int? jaraWorldIndex;
         const int jaraDatasetIndex = 15;
@@ -834,6 +838,15 @@ void main() {
               await dbHelpers
                   .verifyCompleteParticipant(p.copyWith(prisel: true));
               await verifyIntakeSave(p, true);
+
+              // Verify document path persistence for Jára Cimrman
+              final participantId = await dbHelpers.getParticipantId(p.jmeno, p.prijmeni);
+              final saved = await db.getOsobaById(participantId);
+              expect(saved.potvrzeniPath, isNotNull,
+                  reason: 'Jára Cimrman document path should be saved in DB');
+              expect(saved.potvrzeniPath!.isNotEmpty, isTrue,
+                  reason: 'Jára Cimrman document path should not be empty');
+
               // Update ExpectedWorldState so subsequent checks pass
               world.addNewParticipant(p);
               jaraWorldIndex = world.participants.length - 1;
@@ -853,7 +866,69 @@ void main() {
                     prijmeni: p.prijmeni,
                     expectedNote: 'Poznámka intake:');
               }
+
+              // Verify document path persistence for Karel, Božena, Alfons, Milada, Věra, Bedřich
+              final listWithDocs = [
+                'Karel Čapek',
+                'Božena Němcová',
+                'Alfons Mucha',
+                'Milada Horáková',
+                'Věra Čáslavská',
+                'Bedřich Smetana'
+              ];
+              final fullName = '${p.jmeno} ${p.prijmeni}';
+              if (listWithDocs.contains(fullName)) {
+                final participantId = await dbHelpers.getParticipantId(p.jmeno, p.prijmeni);
+                final saved = await db.getOsobaById(participantId);
+                expect(saved.potvrzeniPath, isNotNull,
+                    reason: '$fullName document path should be saved in DB');
+                expect(saved.potvrzeniPath!.isNotEmpty, isTrue,
+                    reason: '$fullName document path should not be empty');
+              }
+
               await verifyIntakeSave(p, arrived);
+            },
+            onParticipantLoaded: (p, intake) async {
+              const fixturesDir = 'integration_test/infrastructure/data/fixtures';
+              String? fileToUpload;
+              String? nameToUpload;
+
+              if (p.jmeno == 'Karel' && p.prijmeni == 'Čapek') {
+                fileToUpload = '$fixturesDir/1.pdf';
+                nameToUpload = '1.pdf';
+              } else if (p.jmeno == 'Božena' && p.prijmeni == 'Němcová') {
+                fileToUpload = '$fixturesDir/2.pdf';
+                nameToUpload = '2.pdf';
+              } else if (p.jmeno == 'Alfons' && p.prijmeni == 'Mucha') {
+                fileToUpload = '$fixturesDir/vysoká-široká.pdf';
+                nameToUpload = 'vysoká-široká.pdf';
+              } else if (p.jmeno == 'Milada' && p.prijmeni == 'Horáková') {
+                fileToUpload = '$fixturesDir/4.pdf';
+                nameToUpload = '4.pdf';
+              } else if (p.jmeno == 'Věra' && p.prijmeni == 'Čáslavská') {
+                fileToUpload = '$fixturesDir/6-siroka.pdf';
+                nameToUpload = '6-siroka.pdf';
+              } else if (p.jmeno == 'Bedřich' && p.prijmeni == 'Smetana') {
+                fileToUpload = '$fixturesDir/IMG_20260509_172808_066.webp';
+                nameToUpload = 'IMG_20260509_172808_066.webp';
+              } else if (p.jmeno == 'Jára' && p.prijmeni == 'Cimrman') {
+                fileToUpload = '$fixturesDir/Projekt - Drawing 12107600539814452944.png';
+                nameToUpload = 'Projekt - Drawing 12107600539814452944.png';
+              }
+
+              if (fileToUpload != null && nameToUpload != null) {
+                capture.setMockResult(
+                  FilePickerResult([
+                    PlatformFile(
+                      name: nameToUpload,
+                      size: 0,
+                      path: fileToUpload,
+                    ),
+                  ]),
+                );
+                await intake.tapUploadDocument();
+                await intake.verifyDocumentUploaded();
+              }
             },
           );
         });
@@ -879,6 +954,14 @@ void main() {
             2,
             TestRestriction.omezeni('Kontrola slunečního krému provedena'),
           );
+
+          // Phase 2 document uploads automatically check ways of eligibility to true:
+          world.setZpusobilost(0, true);  // Karel Čapek
+          world.setZpusobilost(1, true);  // Božena Němcová
+          world.setZpusobilost(4, true);  // Alfons Mucha
+          world.setZpusobilost(6, true);  // Milada Horáková
+          world.setZpusobilost(8, true);  // Věra Čáslavská
+          world.setZpusobilost(14, true); // Bedřich Smetana
 
           await world.verifyAll(dbHelpers);
         });
@@ -926,6 +1009,26 @@ void main() {
           await participantDetail.tapEdit();
 
           await participantEditor.waitForFormReady();
+
+          // Verify document path is loaded in the form memory
+          final formWidget = tester.widget<ParticipantRegistrationForm>(find.byType(ParticipantRegistrationForm));
+          expect(formWidget.osoba?.potvrzeniPath, isNotNull,
+              reason: 'Jára document path should be loaded in the form memory');
+          expect(formWidget.osoba?.potvrzeniPath!.endsWith('Projekt - Drawing 12107600539814452944.png'), isTrue,
+              reason: 'Jára document path in form memory should match Jára\'s drawing');
+
+          // Verify "Má způsobilost" checkbox starts as true (auto-toggled during Intake)
+          final checkboxFinder = find.byKey(
+              const Key('ParticipantRegistrationForm_zpusobilost_checkbox'));
+          expect(tester.widget<Checkbox>(checkboxFinder).value, isTrue,
+              reason: 'Jára zpusobilost checkbox should be true by default');
+
+          // Toggle "Má způsobilost" to false
+          await tester.ensureVisible(checkboxFinder);
+          await tester.tap(checkboxFinder);
+          await tester.pumpAndSettle();
+          expect(tester.widget<Checkbox>(checkboxFinder).value, isFalse);
+
           const updatedNote = 'Poznámka edit: Jára po úpravě';
           await participantEditor.enterPoznamka(updatedNote);
 
@@ -947,7 +1050,12 @@ void main() {
           expect(jaraDb.poznamka, contains(updatedNote),
               reason: 'Jára note should be updated in DB after edit');
 
+          // Assert zpusobilost persisted as false
+          expect(jaraDb.zpusobilost, isFalse,
+              reason: 'Jára zpusobilost should persist as false in DB');
+
           world.setNote(jaraWorldIndex!, updatedNote);
+          world.setZpusobilost(jaraWorldIndex!, false);
 
           // Update ExpectedWorldState
           world.addRestriction(jaraWorldIndex!, newRestriction);
@@ -975,11 +1083,7 @@ void main() {
         // ============================================================
         logger.section('PHASE 2.7: First Print Setup (Printer Calibration)');
 
-        // Register CapturingSystemInterface BEFORE any prints
-        // so all PDFs (including Phase 2.7 calibration, NewRecordPage print, etc.) are captured.
-        // It replaces the original `SystemInterface` with a mocked one.
-        final capture = CapturingSystemInterface.forCurrentTest();
-        SystemInterface.registerWith(capture);
+        // CapturingSystemInterface is already registered at the start of the test.
 
         await logger.step('Navigate to Print Center and Start Setup', () async {
           await dashboard.navigateToPrintCenter();
@@ -1030,6 +1134,27 @@ void main() {
         await logger.step('Navigate to New Record', () async {
           await dashboard.navigateToNewRecordPage();
           await newRecord.waitForKey('NewRecordPage_participantAutocomplete');
+
+          // Verify ways of eligibility document viewing seam for Jára Cimrman
+          await newRecord.selectParticipant('Jára Cimrman');
+          await tester.pumpAndSettle();
+
+          // Verify eligibility document button is enabled
+          await newRecord.verifyZpusobilostButtonEnabled(true);
+
+          // Tap document button to open Scaffold-wrapped route
+          await newRecord.tapZpusobilostButton();
+
+          // Assert the Scaffold AppBar title is shown
+          expect(find.byKey(const Key('FileViewerScreen_title')), findsOneWidget);
+
+          // Pop route back using handlePopRoute
+          final popped = await tester.binding.handlePopRoute();
+          expect(popped, isTrue);
+          await tester.pumpAndSettle();
+
+          // Settle and verify we are back on the form
+          await newRecord.verifyPageShown();
         });
 
         // Interleaved records across participants (simulate real arrival order)

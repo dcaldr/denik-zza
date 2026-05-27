@@ -102,6 +102,7 @@ class _FileViewerLogicState extends State<FileViewerLogic> {
                         const Text('soubor nenalezen.'),
                         const SizedBox(height: 8),
                         ElevatedButton(
+                          key: const Key('FileViewerLogic_uploadButton'),
                           onPressed: _pickFile,
                           child: const Text('nahrát soubor'),
                         ),

@@ -203,8 +203,8 @@ class IntakeRobot extends BaseRobot {
   Future<void> verifyDocumentRemoved({
     Duration timeout = const Duration(seconds: 5),
   }) async {
-    final removalComplete = await waitForText(
-      'nahrát soubor',
+    final removalComplete = await waitForKey(
+      'FileViewerLogic_uploadButton',
       timeout: timeout,
     );
     expect(removalComplete, isTrue,

@@ -35,6 +35,7 @@ Future<void> runProcessIntakeScenario({
   required Future<void> Function(TestParticipant) onJaraCancelVerify,
   required Future<void> Function(TestParticipant) onJaraCreated,
   required Future<void> Function(TestParticipant, bool arrived) onParticipantSaved,
+  Future<void> Function(TestParticipant, IntakeRobot)? onParticipantLoaded,
 }) async {
   for (int turn = 0; turn < intakeOrder.length; turn++) {
     final i = intakeOrder[turn];
@@ -60,12 +61,18 @@ Future<void> runProcessIntakeScenario({
         participantEditor: participantEditor,
         p: p,
       );
+      if (onParticipantLoaded != null) {
+        await onParticipantLoaded(p, intake);
+      }
       await intake.tapSaveAndArrived();
       await onJaraCreated(p);
       continue;
     }
 
     await intake.selectParticipant('${p.jmeno} ${p.prijmeni}');
+    if (onParticipantLoaded != null) {
+      await onParticipantLoaded(p, intake);
+    }
 
     switch (i) {
       case 1: // P2 Božena
@@ -88,6 +95,9 @@ Future<void> runProcessIntakeScenario({
         await intake.tapCancel();
         await intake.waitForFormReady();
         await intake.selectParticipant('${p.jmeno} ${p.prijmeni}');
+        if (onParticipantLoaded != null) {
+          await onParticipantLoaded(p, intake);
+        }
         await intake.tapSaveAndArrived();
         await onParticipantSaved(p, true);
         break;

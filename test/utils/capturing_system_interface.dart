@@ -60,6 +60,21 @@ class CapturingSystemInterface implements SystemInterface {
     );
   }
 
+  FilePickerResult? _mockResult;
+  Object? _mockError;
+
+  /// Set the result that pickFiles() will return.
+  void setMockResult(FilePickerResult? result) {
+    _mockResult = result;
+    _mockError = null;
+  }
+
+  /// Set an error that pickFiles() will throw.
+  void setMockError(Object error) {
+    _mockError = error;
+    _mockResult = null;
+  }
+
   @override
   Future<FilePickerResult?> pickFiles({
     String? dialogTitle,
@@ -73,7 +88,10 @@ class CapturingSystemInterface implements SystemInterface {
     bool lockParentWindow = false,
     bool readSequential = false,
   }) async {
-    return null;
+    if (_mockError != null) {
+      throw _mockError!;
+    }
+    return _mockResult;
   }
 
   @override
