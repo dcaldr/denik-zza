@@ -1,12 +1,16 @@
+import 'package:flutter_test/flutter_test.dart';
 import '../robots/intake_robot.dart';
 import '../robots/participant_editor_robot.dart';
 import '../data/models/test_participant.dart';
 import '../data/models/test_restriction.dart';
 
+typedef ScreenshotCallback = Future<void> Function(String filename, String screenName);
+
 /// Helper to populate participant form inside intake form.
 Future<void> fillParticipantInIntakeForm({
   required ParticipantEditorRobot participantEditor,
   required TestParticipant p,
+  bool includeMedicationsAndRestrictions = false,
 }) async {
   await participantEditor.fillFromTestData(
     p,
@@ -14,11 +18,13 @@ Future<void> fillParticipantInIntakeForm({
     skipPohlavi: false,
     checkSubmitButton: false,
   );
-  for (final med in p.leky) {
-    await participantEditor.addMedication(med);
-  }
-  for (final r in p.omezeni) {
-    await participantEditor.addRestriction(r);
+  if (includeMedicationsAndRestrictions) {
+    for (final med in p.leky) {
+      await participantEditor.addMedication(med);
+    }
+    for (final r in p.omezeni) {
+      await participantEditor.addRestriction(r);
+    }
   }
 }
 
@@ -27,6 +33,7 @@ Future<void> fillParticipantInIntakeForm({
 /// Encapsulates the intake search, save, cancel, and modification flows.
 /// Processes participants sequentially, signaling updates via callbacks.
 Future<void> runProcessIntakeScenario({
+  required WidgetTester tester,
   required IntakeRobot intake,
   required ParticipantEditorRobot participantEditor,
   required List<TestParticipant> participants,
@@ -36,6 +43,7 @@ Future<void> runProcessIntakeScenario({
   required Future<void> Function(TestParticipant) onJaraCreated,
   required Future<void> Function(TestParticipant, bool arrived) onParticipantSaved,
   Future<void> Function(TestParticipant, IntakeRobot)? onParticipantLoaded,
+  ScreenshotCallback? onScreenshot,
 }) async {
   for (int turn = 0; turn < intakeOrder.length; turn++) {
     final i = intakeOrder[turn];
@@ -49,6 +57,7 @@ Future<void> runProcessIntakeScenario({
       await fillParticipantInIntakeForm(
         participantEditor: participantEditor,
         p: p,
+        includeMedicationsAndRestrictions: true,
       );
       await intake.tapCancel();
       await intake.waitForFormReady();
@@ -60,6 +69,7 @@ Future<void> runProcessIntakeScenario({
       await fillParticipantInIntakeForm(
         participantEditor: participantEditor,
         p: p,
+        includeMedicationsAndRestrictions: true,
       );
       if (onParticipantLoaded != null) {
         await onParticipantLoaded(p, intake);
@@ -69,7 +79,39 @@ Future<void> runProcessIntakeScenario({
       continue;
     }
 
-    await intake.selectParticipant('${p.jmeno} ${p.prijmeni}');
+    if (i == 1 && onScreenshot != null) {
+      // Custom autocomplete flow for Božena Němcová to capture suggestions dropdown open state
+      final fullName = '${p.jmeno} ${p.prijmeni}';
+      final searchReady = await intake.waitForKey(
+        'IntakeForm_personSearch_input',
+        timeout: const Duration(seconds: 5),
+      );
+      if (!searchReady) {
+        throw StateError('IntakeRobot: Search field not found within timeout');
+      }
+
+      await tester.tap(intake.personSearchInput);
+      await tester.enterText(intake.personSearchInput, 'Bože');
+      final suggestionVisible = await intake.waitForText(
+        fullName,
+        timeout: const Duration(seconds: 3),
+        pollInterval: const Duration(milliseconds: 50),
+      );
+      if (!suggestionVisible) {
+        throw StateError(
+          'IntakeRobot: autocomplete suggestion "$fullName" not visible in time',
+        );
+      }
+
+      // 12. suggestions dropdown open
+      await onScreenshot('12_intake_form_autocomplete_open', 'NewIntakeFormImprovedScreen');
+
+      await tester.tap(find.text(fullName).last);
+      await tester.pumpAndSettle();
+    } else {
+      await intake.selectParticipant('${p.jmeno} ${p.prijmeni}');
+    }
+
     if (onParticipantLoaded != null) {
       await onParticipantLoaded(p, intake);
     }
@@ -77,6 +119,9 @@ Future<void> runProcessIntakeScenario({
     switch (i) {
       case 1: // P2 Božena
         await intake.modifyNote('Poznámka intake: Dorazil včas');
+        if (onScreenshot != null) {
+          await onScreenshot('13_intake_form_filled_showcase', 'NewIntakeFormImprovedScreen');
+        }
         await intake.tapSaveAndArrived();
         await onParticipantSaved(p, true);
         break;

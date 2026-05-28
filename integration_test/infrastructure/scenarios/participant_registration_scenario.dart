@@ -1,6 +1,8 @@
 import '../robots/participant_editor_robot.dart';
 import '../data/models/test_participant.dart';
 
+typedef ScreenshotCallback = Future<void> Function(String filename, String screenName);
+
 /// Scenario: Participant Registration
 ///
 /// Encapsulates the registration form filling workflow.
@@ -10,9 +12,14 @@ Future<void> runParticipantRegistrationScenario({
   required TestParticipant participant,
   required bool manualEntry,
   required int index,
+  ScreenshotCallback? onScreenshot,
 }) async {
   // Ensure form is clean (checkboxes reset) before starting
   await participantEditor.assertFormClean();
+
+  if (index == 0 && onScreenshot != null) {
+    await onScreenshot('06_participant_editor_empty', 'ParticipantEditorScreen');
+  }
 
   // Fill basic form data
   await participantEditor.fillFromTestData(
@@ -72,6 +79,10 @@ Future<void> runParticipantRegistrationScenario({
     } else {
       await participantEditor.addRestriction(r);
     }
+  }
+
+  if (index == 0 && onScreenshot != null) {
+    await onScreenshot('07_participant_editor_filled', 'ParticipantEditorScreen');
   }
 
   await participantEditor.tapSubmit();
