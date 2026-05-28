@@ -138,8 +138,7 @@ class MemoryOmezeniLogic implements LogicInterface {
     _items.clear();
     _newOmezeni.clear();
     _cachedOmezeniByName.clear();
-    // Refresh suggestions for next participant
-    fetchData();
+    // Suggestions refreshed on next selectPerson() call via fetchData(participantId)
   }
 
   /// Update participant ID for all pending restrictions
@@ -267,8 +266,7 @@ class MemoryLekLogic implements LogicInterface {
     _items.clear();
     _newLeky.clear();
     _cachedLekByName.clear();
-    // Refresh suggestions for next participant
-    fetchData();
+    // Suggestions refreshed on next selectPerson() call via fetchData(participantId)
   }
 
   /// Update participant ID for all pending medications
