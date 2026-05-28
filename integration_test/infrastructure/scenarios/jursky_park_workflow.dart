@@ -40,11 +40,14 @@ import 'process_intake_scenario.dart';
 import '../../../test/setup_templates/hardcoded_setup.dart';
 import '../../../test/utils/capturing_system_interface.dart';
 
+typedef ScreenshotCallback = Future<void> Function(String filename, String screenName);
+
 /// Core sequence of steps for the Jurský Park E2E workflow.
 /// Decoupled to allow 100% DRY reuse in both standard verification and screenshot generation.
 Future<void> runJurskyParkWorkflow({
   required WidgetTester tester,
   required TestStepLogger logger,
+  ScreenshotCallback? onScreenshot,
 }) async {
   final dashboard = EventListRobot(tester);
   final eventEditor = EventEditorRobot(tester);
@@ -85,15 +88,30 @@ Future<void> runJurskyParkWorkflow({
 
   // Nested helper to create a batch of records
   Future<void> createRecordBatch(
-    List<MapEntry<TestParticipant, TestRecord>> records,
-  ) async {
+    List<MapEntry<TestParticipant, TestRecord>> records, {
+    bool isFirstBatch = false,
+  }) async {
     for (final entry in records) {
       final p = entry.key;
       final record = entry.value;
-      await newRecord.createRecordFromTestData(
-        '${p.jmeno} ${p.prijmeni}',
-        record,
-      );
+      if (entry == records.first && isFirstBatch && onScreenshot != null) {
+        await newRecord.selectParticipant('${p.jmeno} ${p.prijmeni}');
+        await newRecord.enterTitle(record.nazev);
+        await newRecord.enterDescription(record.popis);
+        if (record.teplota != null) {
+          await newRecord.enterText(newRecord.temperatureInput, record.teplota!.toStringAsFixed(1));
+        }
+        if (record.poznamka != null) {
+          await newRecord.enterNote(record.poznamka!);
+        }
+        await onScreenshot('15_new_record_filled', 'NewRecordPageScreen');
+        await newRecord.tapSave();
+      } else {
+        await newRecord.createRecordFromTestData(
+          '${p.jmeno} ${p.prijmeni}',
+          record,
+        );
+      }
       await newRecord.waitForFormReady();
     }
   }
@@ -108,6 +126,9 @@ Future<void> runJurskyParkWorkflow({
     await tester.pump();
     await dashboard.waitForKey('EventList_add_button',
         timeout: const Duration(seconds: 5));
+    if (onScreenshot != null) {
+      await onScreenshot('01_event_list_empty', 'EventListScreen');
+    }
   });
 
   await logger.step('Verify Clean DB State', () async {
@@ -122,6 +143,7 @@ Future<void> runJurskyParkWorkflow({
       description: jurskyParkEvent.description,
       dateFrom: DateTime.parse(jurskyParkEvent.dateFrom),
       dateTo: DateTime.parse(jurskyParkEvent.dateTo),
+      onScreenshot: onScreenshot,
     );
 
     // Wait for event to appear
@@ -130,6 +152,10 @@ Future<void> runJurskyParkWorkflow({
     expect(eventFound, isTrue,
         reason: 'Event should appear in dashboard');
 
+    if (onScreenshot != null) {
+      await onScreenshot('04_event_list_populated', 'EventListScreen');
+    }
+
     // ✅ DB VERIFICATION
     await dbHelpers.verifyEventExists(jurskyParkEvent.title);
   });
@@ -137,6 +163,11 @@ Future<void> runJurskyParkWorkflow({
   await logger.step('Navigate to Add Participant', () async {
     await dashboard.tapEvent(jurskyParkEvent.title);
     await eventDetail.waitForKey('EventDetail_addButton');
+
+    if (onScreenshot != null) {
+      await onScreenshot('05_event_detail_empty', 'EventDetailScreen');
+    }
+
     await eventDetail.tapAddParticipant();
     await participantEditor.waitForFormReady();
   });
@@ -159,6 +190,7 @@ Future<void> runJurskyParkWorkflow({
         participant: p,
         manualEntry: manualEntry,
         index: i,
+        onScreenshot: onScreenshot,
       );
 
       await dbHelpers.waitForParticipantPersisted(
@@ -211,8 +243,16 @@ Future<void> runJurskyParkWorkflow({
     await boundedSettle(tester);
     await eventDetail.verifyPageShown();
 
+    if (onScreenshot != null) {
+      await onScreenshot('08_event_detail_populated', 'EventDetailScreen');
+    }
+
     await dashboard.navigateToIntakeForm();
     await intake.waitForKey('IntakeForm_saveAndArrived_button');
+
+    if (onScreenshot != null) {
+      await onScreenshot('11_intake_form_empty', 'NewIntakeFormImprovedScreen');
+    }
   });
 
   final intakeOrder = List<int>.generate(
@@ -227,6 +267,7 @@ Future<void> runJurskyParkWorkflow({
       'Intake: Process all ${jurskyParkParticipants.length} participants',
       () async {
     await runProcessIntakeScenario(
+      tester: tester,
       intake: intake,
       participantEditor: participantEditor,
       participants: jurskyParkParticipants,
@@ -336,6 +377,7 @@ Future<void> runJurskyParkWorkflow({
           await intake.verifyDocumentUploaded();
         }
       },
+      onScreenshot: onScreenshot,
     );
   });
 
@@ -405,6 +447,10 @@ Future<void> runJurskyParkWorkflow({
     await participantDetail.verifyPageShown();
     await participantDetail
         .verifyParticipantName('${jara.jmeno} ${jara.prijmeni}');
+
+    if (onScreenshot != null) {
+      await onScreenshot('09_participant_detail_showcase', 'ParticipantDetailScreen');
+    }
 
     // Tap Edit
     await participantDetail.tapEdit();
@@ -487,6 +533,10 @@ Future<void> runJurskyParkWorkflow({
 
     await firstPrint.verifyPageShown();
 
+    if (onScreenshot != null) {
+      await onScreenshot('10_first_print_showcase', 'FirstPrintScreen');
+    }
+
     // Step 0: Explanation
     await firstPrint.tapNext();
 
@@ -528,6 +578,10 @@ Future<void> runJurskyParkWorkflow({
   await logger.step('Navigate to New Record', () async {
     await dashboard.navigateToNewRecordPage();
     await newRecord.waitForKey('NewRecordPage_participantAutocomplete');
+
+    if (onScreenshot != null) {
+      await onScreenshot('14_new_record_empty', 'NewRecordPageScreen');
+    }
 
     await newRecord.selectParticipant('Jára Cimrman');
     await tester.pumpAndSettle();
@@ -588,7 +642,7 @@ Future<void> runJurskyParkWorkflow({
   final batch3 = interleavedRecords.sublist(batch2End);
 
   await logger.step('Records Batch 1/${batch1.length} records', () async {
-    await createRecordBatch(batch1);
+    await createRecordBatch(batch1, isFirstBatch: true);
   });
 
   await logger.step('Navigation Interlude: Intake Form visit', () async {
@@ -784,6 +838,12 @@ Future<void> runJurskyParkWorkflow({
 
   await logger.step('Full Print: Franz Kafka', () async {
     await dashboard.navigateToPrintCenter();
+    await printCenter.verifyPageShown();
+
+    if (onScreenshot != null) {
+      await onScreenshot('16_print_center_populated', 'PrintCenterScreen');
+    }
+
     await printCenter.tapPersonModeCard();
     await personMode.verifyPageShown();
     await personMode
@@ -1186,6 +1246,15 @@ Future<void> runJurskyParkWorkflow({
     expect(participantsWithUnprintedRecords, isEmpty,
         reason:
             'All records must be printed for all participants after mega clear-out');
+
+    // Pop back to Print Center to capture empty/clean PrintCenter dashboard
+    final popped = await tester.binding.handlePopRoute();
+    expect(popped, isTrue);
+    await printCenter.verifyPageShown();
+
+    if (onScreenshot != null) {
+      await onScreenshot('17_print_center_empty', 'PrintCenterScreen');
+    }
   });
 
   await logger.step(

@@ -25,6 +25,7 @@ void main() {
     late int seededEventId;
 
     setUp(() async {
+      await DatabaseWrapper.dispose(); // Systemic safety: clear any stale database connection cache
       final uniqueTestName = 'screenshot_showcase_${DateTime.now().millisecondsSinceEpoch}';
       await ModeCoordinator.setIntegrationTestMode(testName: uniqueTestName);
       
@@ -62,7 +63,7 @@ void main() {
 
       // --- SCREEN 1: EVENT LIST (Empty/Clean State) ---
       await eventList.verifyPageShown();
-      await captureShowcasePng('01_event_list_empty', tester);
+      await captureShowcasePng('01_event_list_empty', 'EventListScreen', tester);
 
       // Navigate into the seeded Event Detail screen
       await eventList.selectEvent(seededEventId);
@@ -70,7 +71,7 @@ void main() {
 
       // --- SCREEN 2: EVENT DETAIL (Dashboard State) ---
       await eventDetail.verifyPageShown();
-      await captureShowcasePng('02_event_detail_dashboard', tester);
+      await captureShowcasePng('02_event_detail_dashboard', 'EventDetailScreen', tester);
 
       // Navigate to Intake Form
       await eventDetail.tapIntakeFormFromDrawer();
@@ -78,16 +79,25 @@ void main() {
 
       // --- SCREEN 3: INTAKE SCREEN (Empty State) ---
       await intake.verifyPageShown();
-      await captureShowcasePng('03_intake_form_empty', tester);
+      await captureShowcasePng('03_intake_form_empty', 'NewIntakeFormImprovedScreen', tester);
 
       // --- SCREEN 4: INTAKE AUTOCOMPLETE (Mid-Input State) ---
       // Focus field and input search text to show dropdown
       await tester.tap(intake.personSearchInput);
       await tester.enterText(intake.personSearchInput, 'Bož');
-      
+
       // Wait for suggestion list to populate and show dropdown
-      await tester.pump(const Duration(milliseconds: 200));
-      await captureShowcasePng('04_intake_autocomplete_mid_input', tester);
+      final suggestionVisible = await intake.waitForText(
+        'Božena Němcová',
+        timeout: const Duration(seconds: 3),
+        pollInterval: const Duration(milliseconds: 50),
+      );
+      expect(
+        suggestionVisible,
+        isTrue,
+        reason: 'Autocomplete suggestion should appear before screenshot capture',
+      );
+      await captureShowcasePng('04_intake_autocomplete_mid_input', 'NewIntakeFormImprovedScreen', tester);
 
       // Complete selection
       await tester.tap(find.text('Božena Němcová').last);
@@ -119,7 +129,7 @@ void main() {
       await intake.modifyNote('Dorazila v doprovodu rodičů. Všechny dokumenty kompletní.');
 
       // Capture filled showcase state just before saving
-      await captureShowcasePng('05_intake_form_filled_showcase', tester);
+      await captureShowcasePng('05_intake_form_filled_showcase', 'NewIntakeFormImprovedScreen', tester);
 
       // Clean save to complete test run safely
       await intake.tapSaveAndArrived();
