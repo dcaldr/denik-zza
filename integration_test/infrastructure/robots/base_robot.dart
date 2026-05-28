@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../diagnostics/diagnostics.dart' as diagnostics;
 import '../diagnostics/test_route_observer.dart';
 import 'package:denik_zza/design_system/zza_app_config.dart';
+import '../helpers/screen_tracker.dart';
 
 class ScreenCheckpoint {
   final String label;
@@ -214,6 +215,8 @@ class BaseRobot {
       );
     }
 
+    // Passive screen visit tracking
+    ScreenTracker.instance.recordVisit(screenName);
   }
 
   /// Verifies that a navigation action reached the expected target screen.

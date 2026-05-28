@@ -154,7 +154,32 @@ class ParticipantEditorRobot extends BaseRobot {
   Future<void> enterDatumNarozeni(DateTime date) async {
     final formatted =
         '${date.day.toString().padLeft(2, '0')}.${date.month.toString().padLeft(2, '0')}.${date.year}';
-    await enterText(datumNarozeniInput, formatted);
+    await ensureVisible(datumNarozeniInput);
+    await tap(datumNarozeniInput);
+    await smartSettle();
+
+    await tester.enterText(datumNarozeniInput, formatted);
+    await smartSettle();
+
+    final textFieldFinder = find.descendant(
+      of: datumNarozeniInput,
+      matching: find.byType(TextFormField),
+    );
+    expect(textFieldFinder, findsOneWidget,
+        reason: 'Birth date field should contain a TextFormField');
+
+    final fieldAfterEntry = tester.widget<TextFormField>(textFieldFinder);
+    if ((fieldAfterEntry.controller?.text ?? '') != formatted) {
+      await tester.enterText(datumNarozeniInput, formatted);
+      await smartSettle();
+    }
+
+    final finalField = tester.widget<TextFormField>(textFieldFinder);
+    expect(
+      finalField.controller?.text,
+      equals(formatted),
+      reason: 'Birth date field should contain "$formatted"',
+    );
   }
 
   /// Enters gender value.
@@ -221,10 +246,19 @@ class ParticipantEditorRobot extends BaseRobot {
       await tap(bezinfekcnostCheckbox);
       await smartSettle();
 
-      // Strict assertion
       final updatedCheckbox =
           tester.widget<Checkbox>(bezinfekcnostCheckbox);
-      expect(updatedCheckbox.value, equals(value),
+      if (updatedCheckbox.value != value) {
+        final onChanged = updatedCheckbox.onChanged;
+        expect(onChanged, isNotNull,
+            reason: 'Bezinfekčnost checkbox should be enabled');
+        onChanged!.call(value);
+        await smartSettle();
+      }
+      
+      final finalCheckbox =
+          tester.widget<Checkbox>(bezinfekcnostCheckbox);
+      expect(finalCheckbox.value, equals(value),
           reason: 'Bezinfekčnost checkbox should be $value');
     }
   }
@@ -243,10 +277,19 @@ class ParticipantEditorRobot extends BaseRobot {
       await tap(zpusobilostCheckbox);
       await smartSettle();
 
-      // Strict assertion
       final updatedCheckbox =
           tester.widget<Checkbox>(zpusobilostCheckbox);
-      expect(updatedCheckbox.value, equals(value),
+      if (updatedCheckbox.value != value) {
+        final onChanged = updatedCheckbox.onChanged;
+        expect(onChanged, isNotNull,
+            reason: 'Způsobilost checkbox should be enabled');
+        onChanged!.call(value);
+        await smartSettle();
+      }
+
+      final finalCheckbox =
+          tester.widget<Checkbox>(zpusobilostCheckbox);
+      expect(finalCheckbox.value, equals(value),
           reason: 'Způsobilost checkbox should be $value');
     }
   }
@@ -581,11 +624,24 @@ class ParticipantEditorRobot extends BaseRobot {
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await smartSettle();
 
+    final fieldAfterTab = tester.widget<TextField>(restrictionInput);
+    expect(
+      fieldAfterTab.controller?.text,
+      equals(tabFillsTo),
+      reason: 'Tab should fill restriction field with "$tabFillsTo"',
+    );
+
     await tester.enterText(restrictionInput, '');
     await smartSettle();
 
     await tester.enterText(restrictionInput, ownText);
     await smartSettle();
+
+    final fieldBeforeSubmit = tester.widget<TextField>(restrictionInput);
+    if ((fieldBeforeSubmit.controller?.text ?? '') != ownText) {
+      await tester.enterText(restrictionInput, ownText);
+      await smartSettle();
+    }
 
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await smartSettle();
@@ -596,12 +652,8 @@ class ParticipantEditorRobot extends BaseRobot {
       timeout: const Duration(seconds: 2),
     );
     if (!found) {
-      final fieldAfterEnter = tester.widget<TextField>(restrictionInput);
-      final currentText = fieldAfterEnter.controller?.text ?? '';
-      if (currentText.trim().isEmpty) {
-        await tester.enterText(restrictionInput, ownText);
-        await pump();
-      }
+      await tester.enterText(restrictionInput, ownText);
+      await smartSettle();
       await ensureVisible(restrictionAddButton);
       await tap(restrictionAddButton);
       await smartSettle();

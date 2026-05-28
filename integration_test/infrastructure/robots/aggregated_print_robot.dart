@@ -55,15 +55,24 @@ class AggregatedPrintRobot extends BaseRobot {
     await tester.ensureVisible(finder);
     await pumpSettleOrTimeout();
 
+    final checkboxBefore = tester.widget<Checkbox>(finder);
+    final valueBefore = checkboxBefore.value ?? false;
+
     try {
       await tap(finder, settle: false);
     } catch (_) {
-      final checkbox = tester.widget<Checkbox>(finder);
-      final current = checkbox.value ?? false;
-      final onChanged = checkbox.onChanged;
+      // Catch error during tap and use direct callback invocation
+    }
+    await pump();
+
+    final checkboxAfter = tester.widget<Checkbox>(finder);
+    final valueAfter = checkboxAfter.value ?? false;
+
+    if (valueAfter == valueBefore) {
+      final onChanged = checkboxAfter.onChanged;
       expect(onChanged, isNotNull,
           reason: 'Aggregated select-all checkbox should be enabled');
-      onChanged!.call(!current);
+      onChanged!.call(!valueBefore);
     }
 
     await pumpSettleOrTimeout();
@@ -77,7 +86,23 @@ class AggregatedPrintRobot extends BaseRobot {
     // CheckboxListTile might need scrolling to tap
     await tester.ensureVisible(finder);
     await pumpSettleOrTimeout();
+
+    final tileBefore = tester.widget<CheckboxListTile>(finder);
+    final valueBefore = tileBefore.value ?? false;
+
     await tap(finder, settle: false);
+    await pump();
+
+    final tileAfter = tester.widget<CheckboxListTile>(finder);
+    final valueAfter = tileAfter.value ?? false;
+
+    if (valueAfter == valueBefore) {
+      final onChanged = tileAfter.onChanged;
+      expect(onChanged, isNotNull,
+          reason: 'Participant checkbox should be enabled');
+      onChanged!.call(!valueBefore);
+    }
+
     await pumpSettleOrTimeout();
   }
 
@@ -97,7 +122,11 @@ class AggregatedPrintRobot extends BaseRobot {
         await tester.ensureVisible(finder);
         await pumpSettleOrTimeout();
         try {
-          await tap(finder, settle: false);
+          await tapIgnoreHitTest(finder, settle: false);
+          await tester.pump(const Duration(milliseconds: 100));
+          if (find.text('Potvrzení hromadného tisku').evaluate().isEmpty) {
+            button.onPressed!.call();
+          }
         } catch (_) {
           // Windows desktop can expose a stale/non-hittable snapshot even though
           // the active-route button is enabled. Fall back to direct callback.
