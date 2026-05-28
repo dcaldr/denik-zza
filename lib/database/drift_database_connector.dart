@@ -55,7 +55,9 @@ class DriftDatabaseConnector implements DatabaseInterface {
   /// This is CRITICAL for test isolation.
   static Future<void> reset() async {
     if (_singleton != null) {
+      print('[DriftDatabaseConnector.reset] before close');
       await _singleton!.close();
+      print('[DriftDatabaseConnector.reset] after close');
       _singleton = null;
     }
   }
@@ -815,6 +817,8 @@ class DriftDatabaseConnector implements DatabaseInterface {
 
   @override
   Future<void> close() async {
+    print('[DriftDatabaseConnector.close] before _driftDatabase.close');
     await _driftDatabase.close();
+    print('[DriftDatabaseConnector.close] after _driftDatabase.close');
   }
 }

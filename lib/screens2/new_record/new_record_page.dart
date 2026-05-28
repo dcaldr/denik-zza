@@ -359,7 +359,9 @@ class NewRecordPageState extends State<NewRecordPage> {
   Future<void> _saveRecord() async {
     if (_isSaving) return;
     if (_selectedParticipant == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.removeCurrentSnackBar();
+      messenger.showSnackBar(
         SnackBar(
           content: const Text('Nejprve vyberte účastníka'),
           backgroundColor: AppColors.orangeBackground,
@@ -380,7 +382,9 @@ class NewRecordPageState extends State<NewRecordPage> {
       );
 
       if (validationError != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        final messenger = ScaffoldMessenger.of(context);
+        messenger.removeCurrentSnackBar();
+        messenger.showSnackBar(
           SnackBar(content: Text(validationError)),
         );
         setState(() {
@@ -440,7 +444,9 @@ class NewRecordPageState extends State<NewRecordPage> {
         });
 
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
+          final messenger = ScaffoldMessenger.of(context);
+          messenger.removeCurrentSnackBar();
+          messenger.showSnackBar(
             const SnackBar(
                 content: Text('Záznam úrazu byl úspěšně uložen do deníku!')),
           );
@@ -448,7 +454,9 @@ class NewRecordPageState extends State<NewRecordPage> {
       } catch (e, st) {
         AppLogger.l.e('Failed to save new record', error: e, stackTrace: st);
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
+          final messenger = ScaffoldMessenger.of(context);
+          messenger.removeCurrentSnackBar();
+          messenger.showSnackBar(
             const SnackBar(
               content: Text('Nepodařilo se uložit záznam úrazu. Zkuste to znovu.'),
             ),

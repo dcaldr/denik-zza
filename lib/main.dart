@@ -17,8 +17,10 @@ void main() async {
 }
 
 class MyApp extends StatelessWidget {
-  static final GlobalKey rootRepaintBoundaryKey = GlobalKey();
   const MyApp({super.key});
+
+  // Integration screenshot helpers capture from this root boundary.
+  static final GlobalKey rootRepaintBoundaryKey = GlobalKey();
 
   @override
   Widget build(BuildContext context) {
