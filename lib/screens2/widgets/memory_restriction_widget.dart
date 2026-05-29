@@ -54,8 +54,12 @@ class MemoryOmezeniLogic implements LogicInterface {
 
   @override
   void addItem(String name) {
-    if (_items.contains(name)) {
-      return;
+    // Prevent visually-duplicate entries by comparing normalized text
+    final norm = TextTools.normText(name);
+    for (final existing in _items) {
+      if (TextTools.normText(existing) == norm) {
+        return;
+      }
     }
     _items.add(name);
     final typOmezeni = _resolveRestrictionType(name);
@@ -131,6 +135,8 @@ class MemoryOmezeniLogic implements LogicInterface {
       }
     }
     _newOmezeni.clear();
+    _items.clear();
+    _cachedOmezeniByName.clear();
     await fetchData();
   }
 
@@ -192,17 +198,23 @@ class MemoryLekLogic implements LogicInterface {
 
   @override
   void addItem(String name) {
-    if (!_items.contains(name)) {
-      _items.add(name);
-      final parsed = _parseMedicationInput(name);
-      MemoryLek newLek = MemoryLek.fullNamed(
-        nazev: parsed.name,
-        popisDavkovani: parsed.dosage,
-        idOsoby: pid ?? -1,
-        id: null,
-      );
-      _newLeky.add(newLek);
+    // Medication entries may include dosage in parentheses; compare base name normalized
+    final parsed = _parseMedicationInput(name);
+    final norm = TextTools.normText(parsed.name);
+    for (final existing in _items) {
+      final existingParsed = _parseMedicationInput(existing);
+      if (TextTools.normText(existingParsed.name) == norm) {
+        return;
+      }
     }
+    _items.add(name);
+    MemoryLek newLek = MemoryLek.fullNamed(
+      nazev: parsed.name,
+      popisDavkovani: parsed.dosage,
+      idOsoby: pid ?? -1,
+      id: null,
+    );
+    _newLeky.add(newLek);
   }
 
   // Accepts either plain names ("Panthenol") or formatted values
@@ -259,6 +271,8 @@ class MemoryLekLogic implements LogicInterface {
       }
     }
     _newLeky.clear();
+    _items.clear();
+    _cachedLekByName.clear();
     await fetchData();
   }
 
