@@ -13,7 +13,7 @@ import '../../infrastructure/helpers/screen_tracker.dart';
 import '../../infrastructure/scenarios/jursky_park_workflow.dart';
 
 Future<void> _traceTearDown(String message) async {
-  final traceFile = File('test_outputs/screenshots/teardown_trace.txt');
+  final traceFile = File('test_outputs/screenshots/debug/teardown_trace.txt');
   await traceFile.create(recursive: true);
   await traceFile.writeAsString('$message\n', mode: FileMode.append);
 }
