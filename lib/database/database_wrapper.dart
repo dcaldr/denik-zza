@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:denik_zza/database/drift_database/database.dart';
 import 'package:denik_zza/database/drift_database_connector.dart';
 import 'package:denik_zza/database/database_interface.dart';
@@ -190,7 +192,19 @@ class DatabaseWrapper {
   ///
   /// Call this method in the global `tearDown` to ensure no test pollution.
   static Future<void> dispose() async {
+    // Attempt to cancel any active subscriptions / resources registered
+    // by application services before closing the DB. This prevents
+    // lingering listeners from keeping the DB open and hanging close().
+    try {
+      print('[DatabaseWrapper.dispose] running pre-close cleanup...');
+      await precloseCleanup();
+      print('[DatabaseWrapper.dispose] pre-close cleanup finished');
+    } catch (e, st) {
+      print('[DatabaseWrapper.dispose] ERROR during pre-close cleanup: $e');
+      debugPrint('DatabaseWrapper.dispose precloseCleanup failed: $e\n$st');
+    }
     _shutdownSignalActive = true;
+    print('[DatabaseWrapper.dispose] START - checking resources...');
 
     try {
       // Idempotent fast-path: teardown may call dispose multiple times
@@ -198,16 +212,20 @@ class DatabaseWrapper {
       if (_databaseMode == DatabaseMode.production &&
           _injectedTestDb == null &&
           _cachedImplicitTestDb == null) {
+        print('[DatabaseWrapper.dispose] EARLY RETURN - production mode, no test dbs');
         return;
       }
 
       if (_injectedTestDb != null) {
         try {
+          print('[DatabaseWrapper.dispose] closing injectedTestDb...');
           await _injectedTestDb!.close();
+          print('[DatabaseWrapper.dispose] injectedTestDb closed successfully');
         } catch (e, st) {
           // Safe to continue closing other resources even if one fails
           // Avoid importing logging packages here; rethrowing would break teardown.
           // Use debugPrint to keep lightweight and test-friendly.
+          print('[DatabaseWrapper.dispose] ERROR closing injectedTestDb: $e');
           debugPrint('DatabaseWrapper.dispose: failed closing injectedTestDb: $e\n$st');
         }
         _injectedTestDb = null;
@@ -215,8 +233,15 @@ class DatabaseWrapper {
 
       if (_cachedImplicitTestDb != null) {
         try {
-          await _cachedImplicitTestDb!.close();
+          print('[DatabaseWrapper.dispose] closing cachedImplicitTestDb...');
+          try {
+            await _cachedImplicitTestDb!.close().timeout(const Duration(seconds: 15));
+            print('[DatabaseWrapper.dispose] cachedImplicitTestDb closed successfully');
+          } on TimeoutException {
+            print('[DatabaseWrapper.dispose] TIMEOUT on cachedImplicitTestDb.close() after 15s - force skipping');
+          }
         } catch (e, st) {
+          print('[DatabaseWrapper.dispose] ERROR closing cachedImplicitTestDb: $e');
           debugPrint('DatabaseWrapper.dispose: failed closing cachedImplicitTestDb: $e\n$st');
         }
         _cachedImplicitTestDb = null;
@@ -227,18 +252,75 @@ class DatabaseWrapper {
       // CRITICAL: Reset the Drift singleton to close any open connections
       // that might be holding file locks (especially in Debug Mode).
       try {
+        print('[DatabaseWrapper.dispose] calling DriftDatabaseConnector.reset()...');
         await DriftDatabaseConnector.reset();
+        print('[DatabaseWrapper.dispose] DriftDatabaseConnector.reset() completed');
       } catch (e, st) {
+        print('[DatabaseWrapper.dispose] ERROR in DriftDatabaseConnector.reset(): $e');
         debugPrint('DatabaseWrapper.dispose: DriftDatabaseConnector.reset() failed: $e\n$st');
       }
 
       // Clear integration test path and restore default mode
       _integrationTestDbPath = null;
       _databaseMode = DatabaseMode.production;
+      print('[DatabaseWrapper.dispose] cleanup complete, restoring production mode');
     } finally {
       // Always clear shutdown flag so tests don't get blocked by a stuck state.
       _shutdownSignalActive = false;
+      print('[DatabaseWrapper.dispose] COMPLETE - shutdown flag cleared');
     }
+  }
+
+  // ---- Pre-close resource management -------------------------------------
+  static final List<StreamSubscription<dynamic>> _registeredSubscriptions = [];
+  static final List<Future<void> Function()> _preCloseCallbacks = [];
+
+  /// Register a [StreamSubscription] so it can be cancelled automatically
+  /// during `dispose()` to avoid hanging DB close operations.
+  static void registerStreamSubscription(StreamSubscription sub) {
+    _registeredSubscriptions.add(sub);
+  }
+
+  /// Unregister a previously registered [StreamSubscription].
+  static void unregisterStreamSubscription(StreamSubscription sub) {
+    _registeredSubscriptions.remove(sub);
+  }
+
+  /// Register a callback to run before the DB is closed. Callback should
+  /// complete quickly; it is run and awaited during `dispose()`.
+  static void registerPreCloseCallback(Future<void> Function() cb) {
+    _preCloseCallbacks.add(cb);
+  }
+
+  /// Unregister a previously registered pre-close callback.
+  static void unregisterPreCloseCallback(Future<void> Function() cb) {
+    _preCloseCallbacks.remove(cb);
+  }
+
+  /// Run all registered pre-close callbacks and cancel registered
+  /// subscriptions with a timeout to avoid long hangs.
+  static Future<void> precloseCleanup() async {
+    // Run callbacks first
+    for (final cb in List<Future<void> Function()>.from(_preCloseCallbacks)) {
+      try {
+        await cb().timeout(const Duration(seconds: 3));
+      } catch (e, st) {
+        print('[DatabaseWrapper.precloseCleanup] callback error: $e');
+        debugPrint('precloseCleanup callback error: $e\n$st');
+      }
+    }
+
+    // Cancel subscriptions
+    final subs = List<StreamSubscription<dynamic>>.from(_registeredSubscriptions);
+    for (final s in subs) {
+      try {
+        await s.cancel().timeout(const Duration(seconds: 3));
+      } catch (e, st) {
+        print('[DatabaseWrapper.precloseCleanup] subscription cancel error: $e');
+        debugPrint('precloseCleanup cancel error: $e\n$st');
+      }
+    }
+    _registeredSubscriptions.clear();
   }
 
   /// Validates that the current configuration is safe for production use.

@@ -54,12 +54,22 @@ class DriftDatabaseConnector implements DatabaseInterface {
   /// Resets the singleton and closes the database connection.
   /// This is CRITICAL for test isolation.
   static Future<void> reset() async {
+    print('[DriftDatabaseConnector.reset] START - singleton is null: ${_singleton == null}');
     if (_singleton != null) {
-      print('[DriftDatabaseConnector.reset] before close');
-      await _singleton!.close();
-      print('[DriftDatabaseConnector.reset] after close');
+      try {
+        print('[DriftDatabaseConnector.reset] calling close()...');
+        await _singleton!.close();
+        print('[DriftDatabaseConnector.reset] close() completed');
+      } catch (e, st) {
+        print('[DriftDatabaseConnector.reset] ERROR during close(): $e');
+        rethrow;
+      }
       _singleton = null;
+      print('[DriftDatabaseConnector.reset] singleton cleared');
+    } else {
+      print('[DriftDatabaseConnector.reset] singleton already null, skipping close');
     }
+    print('[DriftDatabaseConnector.reset] COMPLETE');
   }
 
   @override
