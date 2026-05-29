@@ -54,22 +54,22 @@ class DriftDatabaseConnector implements DatabaseInterface {
   /// Resets the singleton and closes the database connection.
   /// This is CRITICAL for test isolation.
   static Future<void> reset() async {
-    print('[DriftDatabaseConnector.reset] START - singleton is null: ${_singleton == null}');
+    AppLogger.l.d('[DriftDatabaseConnector.reset] START - singleton is null: ${_singleton == null}');
     if (_singleton != null) {
       try {
-        print('[DriftDatabaseConnector.reset] calling close()...');
+        AppLogger.l.d('[DriftDatabaseConnector.reset] calling close()...');
         await _singleton!.close();
-        print('[DriftDatabaseConnector.reset] close() completed');
+        AppLogger.l.d('[DriftDatabaseConnector.reset] close() completed');
       } catch (e, st) {
-        print('[DriftDatabaseConnector.reset] ERROR during close(): $e');
+        AppLogger.l.e('[DriftDatabaseConnector.reset] ERROR during close(): $e', error: e, stackTrace: st);
         rethrow;
       }
       _singleton = null;
-      print('[DriftDatabaseConnector.reset] singleton cleared');
+      AppLogger.l.d('[DriftDatabaseConnector.reset] singleton cleared');
     } else {
-      print('[DriftDatabaseConnector.reset] singleton already null, skipping close');
+      AppLogger.l.d('[DriftDatabaseConnector.reset] singleton already null, skipping close');
     }
-    print('[DriftDatabaseConnector.reset] COMPLETE');
+    AppLogger.l.d('[DriftDatabaseConnector.reset] COMPLETE');
   }
 
   @override
@@ -827,8 +827,8 @@ class DriftDatabaseConnector implements DatabaseInterface {
 
   @override
   Future<void> close() async {
-    print('[DriftDatabaseConnector.close] before _driftDatabase.close');
+    AppLogger.l.d('[DriftDatabaseConnector.close] before _driftDatabase.close');
     await _driftDatabase.close();
-    print('[DriftDatabaseConnector.close] after _driftDatabase.close');
+    AppLogger.l.d('[DriftDatabaseConnector.close] after _driftDatabase.close');
   }
 }

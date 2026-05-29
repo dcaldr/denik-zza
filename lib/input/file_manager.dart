@@ -472,6 +472,7 @@ class FileManager {
     // In inMemory mode, return synthetic directory (matches writeTempCsvBytes pattern)
     if (_mode == FileManagerMode.inMemory) {
       logger.d('Zpusobilost folder in memory mode: memory://zpusobilosti');
+      AppLogger.l.d('[FileManager] getZpusobilostFolder -> memory mode');
       return Directory('memory://zpusobilosti');
     }
 
@@ -487,8 +488,10 @@ class FileManager {
   /// Uploads a zpusobilost (qualification document) file to the event directory.
   /// Returns the filename on success. Throws FileOperationException on any failure.
   Future<String> putZpusobilost(File pickedFile) async {
+    AppLogger.l.d('[FileManager] putZpusobilost START picked=${pickedFile.path} mode=${_mode.value}');
     if (_mode == FileManagerMode.inMemory) {
       logger.d('Zpusobilost upload skipped (memory mode) - returning absolute path');
+      AppLogger.l.d('[FileManager] putZpusobilost SKIP memory mode -> ${pickedFile.path}');
       return pickedFile.path;
     }
     if (eventDir == null) {
@@ -532,6 +535,7 @@ class FileManager {
       try {
         await copyAtomic(pickedFile, destinationFile);
         logger.i('File uploaded to: ${destinationFile.path}');
+        AppLogger.l.d('[FileManager] putZpusobilost FINISH -> ${destinationFile.path} size=${await destinationFile.length()}');
         return newName;
       } catch (e) {
         logger.e('Error uploading file atomically: $e');
@@ -661,6 +665,7 @@ class FileManager {
       case FileManagerMode.inMemory:
         // Return synthetic path, don't write to disk
         logger.d('Temp CSV in memory mode: memory://temp/$resolvedName');
+        AppLogger.l.d('[FileManager] writeTempCsvBytes SKIP memory mode -> memory://temp/$resolvedName size=${bytes.length}');
         return 'memory://temp/$resolvedName';
 
       case FileManagerMode.persist:
@@ -673,6 +678,7 @@ class FileManager {
         try {
           await writeBytesAtomic(target, bytes);
           logger.d('Temp CSV written (persist): ${target.path}');
+          AppLogger.l.d('[FileManager] writeTempCsvBytes FINISH persist -> ${target.path} size=${bytes.length}');
           return target.path;
         } catch (e) {
           logger.e('Failed to write temp CSV (persist): $e');
@@ -687,6 +693,7 @@ class FileManager {
         try {
           await writeBytesAtomic(target, bytes);
           logger.d('Temp CSV written (production): ${target.path}');
+          AppLogger.l.d('[FileManager] writeTempCsvBytes FINISH production -> ${target.path} size=${bytes.length}');
           return target.path;
         } catch (e) {
           logger.e('Failed to write temp CSV (production): $e');
@@ -702,8 +709,10 @@ class FileManager {
   ///
   /// [filePath] - The absolute path returned by writeTempCsvBytes
   Future<void> deleteTempFile(String filePath) async {
+    AppLogger.l.d('[FileManager] deleteTempFile START path=$filePath mode=${_mode.value}');
     if (_mode == FileManagerMode.inMemory) {
       logger.d('Temp file deletion skipped (memory mode): $filePath');
+      AppLogger.l.d('[FileManager] deleteTempFile SKIP memory mode -> $filePath');
       return; // No-op in memory mode
     }
 
@@ -712,6 +721,7 @@ class FileManager {
       try {
         await file.delete();
         logger.d('Temp file deleted: $filePath');
+        AppLogger.l.d('[FileManager] deleteTempFile FINISH deleted=$filePath');
       } catch (error) {
         // Make temp deletion failures visible to caller for P0
         logger.w('Failed to delete temp file: $filePath', error: error);
@@ -719,6 +729,7 @@ class FileManager {
       }
     } else {
       logger.d('Temp file does not exist (already cleaned?): $filePath');
+      AppLogger.l.d('[FileManager] deleteTempFile NOOP not-exists -> $filePath');
     }
   }
 

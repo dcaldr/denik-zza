@@ -10,6 +10,7 @@ import 'package:denik_zza/services/system/system_interface.dart';
 import '../../infrastructure/helpers/fake_file_picker.dart';
 import '../../infrastructure/builders/test_data_builder.dart';
 import '../../infrastructure/helpers/screenshot_capture_helper.dart';
+import '../../infrastructure/helpers/bounded_settle.dart';
 import '../../infrastructure/robots/event_list_robot.dart';
 import '../../infrastructure/robots/event_detail_robot.dart';
 import '../../infrastructure/robots/intake_robot.dart';
@@ -52,7 +53,7 @@ void main() {
     testWidgets('Capture clean empty and rich showcase states', (tester) async {
       // 1. Launch App (Event List)
       app.main();
-      await tester.pumpAndSettle();
+      await boundedSettle(tester);
 
       final eventList = EventListRobot(tester);
       final eventDetail = EventDetailRobot(tester);
@@ -65,7 +66,7 @@ void main() {
 
       // Navigate into the seeded Event Detail screen
       await eventList.selectEvent(seededEventId);
-      await tester.pumpAndSettle();
+      await boundedSettle(tester);
 
       // --- SCREEN 2: EVENT DETAIL (Dashboard State) ---
       await eventDetail.verifyPageShown();
@@ -73,7 +74,7 @@ void main() {
 
       // Navigate to Intake Form
       await eventDetail.tapIntakeFormFromDrawer();
-      await tester.pumpAndSettle();
+      await boundedSettle(tester);
 
       // --- SCREEN 3: INTAKE SCREEN (Empty State) ---
       await intake.verifyPageShown();
@@ -99,7 +100,7 @@ void main() {
 
       // Complete selection
       await tester.tap(find.text('Božena Němcová').last);
-      await tester.pumpAndSettle();
+      await boundedSettle(tester);
 
       // --- SCREEN 5: INTAKE FORM (Filled Showcase State) ---
       // Enter medical records & upload confirmation PDF
@@ -131,7 +132,7 @@ void main() {
 
       // Clean save to complete test run safely
       await intake.tapSaveAndArrived();
-      await tester.pumpAndSettle();
+      await boundedSettle(tester);
     });
   });
 }

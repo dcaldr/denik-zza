@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:denik_zza/database/drift_database/database.dart';
 import 'package:denik_zza/database/drift_database_connector.dart';
 import 'package:denik_zza/database/database_interface.dart';
+import 'package:denik_zza/utils/app_logger.dart';
 import 'package:flutter/widgets.dart';
 
 /// Database selection modes for better type safety and clarity.
@@ -196,15 +197,15 @@ class DatabaseWrapper {
     // by application services before closing the DB. This prevents
     // lingering listeners from keeping the DB open and hanging close().
     try {
-      print('[DatabaseWrapper.dispose] running pre-close cleanup...');
+      AppLogger.l.d('[DatabaseWrapper.dispose] running pre-close cleanup...');
       await precloseCleanup();
-      print('[DatabaseWrapper.dispose] pre-close cleanup finished');
+      AppLogger.l.d('[DatabaseWrapper.dispose] pre-close cleanup finished');
     } catch (e, st) {
-      print('[DatabaseWrapper.dispose] ERROR during pre-close cleanup: $e');
+      AppLogger.l.w('[DatabaseWrapper.dispose] ERROR during pre-close cleanup: $e');
       debugPrint('DatabaseWrapper.dispose precloseCleanup failed: $e\n$st');
     }
     _shutdownSignalActive = true;
-    print('[DatabaseWrapper.dispose] START - checking resources...');
+    AppLogger.l.d('[DatabaseWrapper.dispose] START - checking resources...');
 
     try {
       // Idempotent fast-path: teardown may call dispose multiple times
@@ -212,20 +213,20 @@ class DatabaseWrapper {
       if (_databaseMode == DatabaseMode.production &&
           _injectedTestDb == null &&
           _cachedImplicitTestDb == null) {
-        print('[DatabaseWrapper.dispose] EARLY RETURN - production mode, no test dbs');
+        AppLogger.l.d('[DatabaseWrapper.dispose] EARLY RETURN - production mode, no test dbs');
         return;
       }
 
       if (_injectedTestDb != null) {
         try {
-          print('[DatabaseWrapper.dispose] closing injectedTestDb...');
+          AppLogger.l.d('[DatabaseWrapper.dispose] closing injectedTestDb...');
           await _injectedTestDb!.close();
-          print('[DatabaseWrapper.dispose] injectedTestDb closed successfully');
+          AppLogger.l.d('[DatabaseWrapper.dispose] injectedTestDb closed successfully');
         } catch (e, st) {
           // Safe to continue closing other resources even if one fails
           // Avoid importing logging packages here; rethrowing would break teardown.
           // Use debugPrint to keep lightweight and test-friendly.
-          print('[DatabaseWrapper.dispose] ERROR closing injectedTestDb: $e');
+          AppLogger.l.e('[DatabaseWrapper.dispose] ERROR closing injectedTestDb: $e', error: e, stackTrace: st);
           debugPrint('DatabaseWrapper.dispose: failed closing injectedTestDb: $e\n$st');
         }
         _injectedTestDb = null;
@@ -233,15 +234,15 @@ class DatabaseWrapper {
 
       if (_cachedImplicitTestDb != null) {
         try {
-          print('[DatabaseWrapper.dispose] closing cachedImplicitTestDb...');
+          AppLogger.l.d('[DatabaseWrapper.dispose] closing cachedImplicitTestDb...');
           try {
             await _cachedImplicitTestDb!.close().timeout(const Duration(seconds: 15));
-            print('[DatabaseWrapper.dispose] cachedImplicitTestDb closed successfully');
+            AppLogger.l.d('[DatabaseWrapper.dispose] cachedImplicitTestDb closed successfully');
           } on TimeoutException {
-            print('[DatabaseWrapper.dispose] TIMEOUT on cachedImplicitTestDb.close() after 15s - force skipping');
+            AppLogger.l.w('[DatabaseWrapper.dispose] TIMEOUT on cachedImplicitTestDb.close() after 15s - force skipping');
           }
         } catch (e, st) {
-          print('[DatabaseWrapper.dispose] ERROR closing cachedImplicitTestDb: $e');
+          AppLogger.l.e('[DatabaseWrapper.dispose] ERROR closing cachedImplicitTestDb: $e', error: e, stackTrace: st);
           debugPrint('DatabaseWrapper.dispose: failed closing cachedImplicitTestDb: $e\n$st');
         }
         _cachedImplicitTestDb = null;
@@ -252,22 +253,22 @@ class DatabaseWrapper {
       // CRITICAL: Reset the Drift singleton to close any open connections
       // that might be holding file locks (especially in Debug Mode).
       try {
-        print('[DatabaseWrapper.dispose] calling DriftDatabaseConnector.reset()...');
+        AppLogger.l.d('[DatabaseWrapper.dispose] calling DriftDatabaseConnector.reset()...');
         await DriftDatabaseConnector.reset();
-        print('[DatabaseWrapper.dispose] DriftDatabaseConnector.reset() completed');
+        AppLogger.l.d('[DatabaseWrapper.dispose] DriftDatabaseConnector.reset() completed');
       } catch (e, st) {
-        print('[DatabaseWrapper.dispose] ERROR in DriftDatabaseConnector.reset(): $e');
+        AppLogger.l.e('[DatabaseWrapper.dispose] ERROR in DriftDatabaseConnector.reset(): $e', error: e, stackTrace: st);
         debugPrint('DatabaseWrapper.dispose: DriftDatabaseConnector.reset() failed: $e\n$st');
       }
 
       // Clear integration test path and restore default mode
       _integrationTestDbPath = null;
       _databaseMode = DatabaseMode.production;
-      print('[DatabaseWrapper.dispose] cleanup complete, restoring production mode');
+      AppLogger.l.d('[DatabaseWrapper.dispose] cleanup complete, restoring production mode');
     } finally {
       // Always clear shutdown flag so tests don't get blocked by a stuck state.
       _shutdownSignalActive = false;
-      print('[DatabaseWrapper.dispose] COMPLETE - shutdown flag cleared');
+      AppLogger.l.d('[DatabaseWrapper.dispose] COMPLETE - shutdown flag cleared');
     }
   }
 
@@ -297,26 +298,50 @@ class DatabaseWrapper {
     _preCloseCallbacks.remove(cb);
   }
 
+  /// Register a named pre-close callback for clearer diagnostics during teardown.
+  ///
+  /// This wraps the provided callback with logging so `precloseCleanup` can
+  /// report which named callback started/finished/errored.
+  static void registerNamedPreCloseCallback(String name, Future<void> Function() cb) {
+    registerPreCloseCallback(() async {
+      AppLogger.l.d('[preClose:$name] START');
+      try {
+        await cb();
+        AppLogger.l.d('[preClose:$name] DONE');
+      } catch (e, st) {
+        AppLogger.l.w('[preClose:$name] ERROR: $e', error: e, stackTrace: st);
+        rethrow;
+      }
+    });
+  }
+
   /// Run all registered pre-close callbacks and cancel registered
   /// subscriptions with a timeout to avoid long hangs.
   static Future<void> precloseCleanup() async {
     // Run callbacks first
-    for (final cb in List<Future<void> Function()>.from(_preCloseCallbacks)) {
+    final callbacks = List<Future<void> Function()>.from(_preCloseCallbacks);
+    for (int i = 0; i < callbacks.length; i++) {
+      final cb = callbacks[i];
+      AppLogger.l.d('[DatabaseWrapper.precloseCleanup] running callback #${i + 1}/${callbacks.length}');
       try {
         await cb().timeout(const Duration(seconds: 3));
+        AppLogger.l.d('[DatabaseWrapper.precloseCleanup] callback #${i + 1} finished');
       } catch (e, st) {
-        print('[DatabaseWrapper.precloseCleanup] callback error: $e');
+        AppLogger.l.w('[DatabaseWrapper.precloseCleanup] callback #${i + 1} error: $e');
         debugPrint('precloseCleanup callback error: $e\n$st');
       }
     }
 
     // Cancel subscriptions
     final subs = List<StreamSubscription<dynamic>>.from(_registeredSubscriptions);
-    for (final s in subs) {
+    for (int i = 0; i < subs.length; i++) {
+      final s = subs[i];
       try {
+        AppLogger.l.d('[DatabaseWrapper.precloseCleanup] cancelling subscription #${i + 1}/${subs.length} (hash=${s.hashCode})');
         await s.cancel().timeout(const Duration(seconds: 3));
+        AppLogger.l.d('[DatabaseWrapper.precloseCleanup] cancelled subscription #${i + 1}');
       } catch (e, st) {
-        print('[DatabaseWrapper.precloseCleanup] subscription cancel error: $e');
+        AppLogger.l.w('[DatabaseWrapper.precloseCleanup] subscription cancel error: $e');
         debugPrint('precloseCleanup cancel error: $e\n$st');
       }
     }

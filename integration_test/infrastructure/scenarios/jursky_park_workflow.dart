@@ -478,7 +478,7 @@ Future<void> runJurskyParkWorkflow({
     // Toggle "Má způsobilost" to false
     await tester.ensureVisible(checkboxFinder);
     await tester.tap(checkboxFinder);
-    await tester.pumpAndSettle();
+    await boundedSettle(tester);
     expect(tester.widget<Checkbox>(checkboxFinder).value, isFalse);
 
     const updatedNote = 'Poznámka edit: Jára po úpravě';
@@ -589,7 +589,7 @@ Future<void> runJurskyParkWorkflow({
     }
 
     await newRecord.selectParticipant('Jára Cimrman');
-    await tester.pumpAndSettle();
+    await boundedSettle(tester);
 
     await newRecord.verifyZpusobilostButtonEnabled(true);
 
@@ -599,7 +599,7 @@ Future<void> runJurskyParkWorkflow({
 
     final popped = await tester.binding.handlePopRoute();
     expect(popped, isTrue);
-    await tester.pumpAndSettle();
+    await boundedSettle(tester);
 
     await newRecord.verifyPageShown();
   });
@@ -741,7 +741,7 @@ Future<void> runJurskyParkWorkflow({
     world.markPrinted(0); // Index 0 = Karel Čapek
 
     await personMode.tap(personMode.findKey('PersonMode_backToCenter'));
-    await dashboard.pumpAndSettle();
+    await boundedSettle(tester);
 
     expect(capture.capturedPdfs.length, equals(3),
         reason:
@@ -752,7 +752,7 @@ Future<void> runJurskyParkWorkflow({
 
   await logger.step('Navigate to Print Center', () async {
     await dashboard.navigateToPrintCenter();
-    await dashboard.pumpAndSettle();
+    await boundedSettle(tester);
   });
 
   // ============================================================

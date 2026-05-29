@@ -19,6 +19,7 @@ import '../../infrastructure/robots/intake_robot.dart';
 import '../../infrastructure/robots/new_record_robot.dart';
 import '../../infrastructure/builders/test_data_builder.dart';
 import '../../infrastructure/helpers/db_verification_helpers.dart';
+import '../../infrastructure/helpers/bounded_settle.dart';
 
 /// Layer 3 (Focused Workflow): Zpusobilost document upload
 ///
@@ -45,14 +46,14 @@ void main() {
       required IntakeRobot intake,
     }) async {
       await eventList.selectEvent(seededEventId);
-      await tester.pumpAndSettle();
+      await boundedSettle(tester);
 
       await eventDetail.tapIntakeFormFromDrawer();
-      await tester.pumpAndSettle();
+      await boundedSettle(tester);
 
       await intake.verifyPageShown();
       await intake.selectParticipant('Test Test Test');
-      await tester.pumpAndSettle();
+      await boundedSettle(tester);
     }
 
     setUp(() async {
@@ -103,7 +104,7 @@ void main() {
     testWidgetsWithDiagnostics('Upload PDF document', (WidgetTester tester) async {
       AppLogger.l.i('[Zpusobilost] Launching app for PDF upload test');
       app.main();
-      await tester.pumpAndSettle();
+      await boundedSettle(tester);
 
       final eventList = EventListRobot(tester);
       final eventDetail = EventDetailRobot(tester);
@@ -138,7 +139,7 @@ void main() {
         (WidgetTester tester) async {
       AppLogger.l.i('[Zpusobilost] Launching app for reopen/persistence test');
       app.main();
-      await tester.pumpAndSettle();
+      await boundedSettle(tester);
 
       final eventList = EventListRobot(tester);
       final eventDetail = EventDetailRobot(tester);
@@ -203,7 +204,7 @@ void main() {
     testWidgetsWithDiagnostics('Upload JPG document', (WidgetTester tester) async {
       AppLogger.l.i('[Zpusobilost] Launching app for JPG upload test');
       app.main();
-      await tester.pumpAndSettle();
+      await boundedSettle(tester);
 
       final eventList = EventListRobot(tester);
       final eventDetail = EventDetailRobot(tester);
@@ -236,7 +237,7 @@ void main() {
     testWidgetsWithDiagnostics('Remove uploaded document', (WidgetTester tester) async {
       AppLogger.l.i('[Zpusobilost] Launching app for removal test');
       app.main();
-      await tester.pumpAndSettle();
+      await boundedSettle(tester);
 
       final eventList = EventListRobot(tester);
       final eventDetail = EventDetailRobot(tester);
@@ -272,7 +273,7 @@ void main() {
     testWidgetsWithDiagnostics('Upload PNG document', (WidgetTester tester) async {
       AppLogger.l.i('[Zpusobilost] Launching app for PNG upload test');
       app.main();
-      await tester.pumpAndSettle();
+      await boundedSettle(tester);
 
       final eventList = EventListRobot(tester);
       final eventDetail = EventDetailRobot(tester);
@@ -306,7 +307,7 @@ void main() {
         (WidgetTester tester) async {
       AppLogger.l.i('[Zpusobilost] Launching app for WebP upload test');
       app.main();
-      await tester.pumpAndSettle();
+      await boundedSettle(tester);
 
       final eventList = EventListRobot(tester);
       final eventDetail = EventDetailRobot(tester);
@@ -341,7 +342,7 @@ void main() {
         (WidgetTester tester) async {
       AppLogger.l.i('[Zpusobilost] Launching app for auto-toggle checkbox test');
       app.main();
-      await tester.pumpAndSettle();
+      await boundedSettle(tester);
 
       final eventList = EventListRobot(tester);
       final eventDetail = EventDetailRobot(tester);
@@ -382,7 +383,7 @@ void main() {
       // Verify manual override still works (can be unchecked)
       await tester.ensureVisible(checkboxFinder);
       await tester.tap(checkboxFinder);
-      await tester.pumpAndSettle();
+      await boundedSettle(tester);
       expect(tester.widget<Checkbox>(checkboxFinder).value, isFalse);
     });
 
@@ -391,7 +392,7 @@ void main() {
         (WidgetTester tester) async {
       AppLogger.l.i('[Zpusobilost] Launching app for checkbox manual persistence test');
       app.main();
-      await tester.pumpAndSettle();
+      await boundedSettle(tester);
 
       final eventList = EventListRobot(tester);
       final eventDetail = EventDetailRobot(tester);
@@ -413,7 +414,7 @@ void main() {
       // Toggle to true
       await tester.ensureVisible(checkboxFinder);
       await tester.tap(checkboxFinder);
-      await tester.pumpAndSettle();
+      await boundedSettle(tester);
       expect(tester.widget<Checkbox>(checkboxFinder).value, isTrue);
 
       await intake.tapSaveAndArrived();
