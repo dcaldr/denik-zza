@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -10,6 +8,7 @@ import '../../infrastructure/helpers/test_step_logger.dart';
 import '../../infrastructure/helpers/screenshot_capture_helper.dart';
 import '../../infrastructure/helpers/screen_tracker.dart';
 import '../../infrastructure/helpers/teardown_helpers.dart';
+import '../../infrastructure/helpers/bounded_settle.dart';
 import '../../infrastructure/scenarios/jursky_park_workflow.dart';
 
 void main() {
@@ -34,7 +33,7 @@ void main() {
     testWidgets('Generate all E2E milestone showcase screenshots', (tester) async {
       // 1. Launch App
       app.main();
-      await tester.pumpAndSettle();
+      await boundedSettle(tester);
 
       try {
         // 2. Execute Jurský Park E2E workflow with passive callbacks

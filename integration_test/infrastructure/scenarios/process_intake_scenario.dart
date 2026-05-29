@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import '../helpers/bounded_settle.dart';
 import '../robots/intake_robot.dart';
 import '../robots/participant_editor_robot.dart';
 import '../data/models/test_participant.dart';
@@ -111,7 +112,7 @@ Future<void> runProcessIntakeScenario({
       await onScreenshot('12_intake_form_autocomplete_open', 'NewIntakeFormImprovedScreen');
 
       await tester.tap(find.text(fullName).last);
-      await tester.pumpAndSettle();
+      await boundedSettle(tester);
     } else {
       await intake.selectParticipant('${p.jmeno} ${p.prijmeni}');
     }

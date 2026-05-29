@@ -8,6 +8,7 @@ import 'package:denik_zza/utils/mode_coordinator.dart';
 import '../../infrastructure/data/datasets/jursky_park_data.dart' show jurskyParkParticipants;
 import '../../infrastructure/robots/event_list_robot.dart';
 import '../../infrastructure/robots/intake_robot.dart';
+import '../../infrastructure/helpers/bounded_settle.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -59,13 +60,13 @@ void main() {
 
     // Launch app
     app.main();
-    await tester.pumpAndSettle();
+    await boundedSettle(tester);
 
     // Navigate to Intake
     final dashboard = EventListRobot(tester);
     await dashboard.verifyPageShown();
     await dashboard.tapEvent('Repro Event');
-    await tester.pumpAndSettle();
+    await boundedSettle(tester);
     await dashboard.navigateToIntakeForm();
     final intake = IntakeRobot(tester);
     await intake.waitForKey('IntakeForm_personSearch_input');
@@ -73,7 +74,7 @@ void main() {
     // Autocomplete flow: type 'Bože', wait for suggestion, select it
     await tester.tap(intake.personSearchInput);
     await tester.enterText(intake.personSearchInput, 'Bože');
-    await tester.pumpAndSettle();
+    await boundedSettle(tester);
 
     // Wait until suggestion with full name appears in the UI
     final fullName = '${boz.jmeno} ${boz.prijmeni}';
@@ -82,12 +83,12 @@ void main() {
 
     // Tap the suggestion and settle
     await tester.tap(find.text(fullName).last);
-    await tester.pumpAndSettle();
+    await boundedSettle(tester);
 
     // Modify note and save (mimic the scenario)
     await intake.modifyNote('Poznámka intake: Dorazil včas');
     await intake.tapSaveAndArrived();
-    await tester.pumpAndSettle();
+    await boundedSettle(tester);
 
     // Verify DB: Bozena should have exactly 1 omezeni (the original), not 2
     final bozAll = await db.getAllergiesLimitationsByParticipantID(bozId);
