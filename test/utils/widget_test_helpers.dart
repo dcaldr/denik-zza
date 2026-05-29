@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:denik_zza/utils/app_logger.dart';
 
 /// Pumps frames until the widget defined by [finder] is no longer present in the widget tree.
 ///
@@ -14,16 +15,23 @@ Future<void> pumpUntilGone(
   Duration timeout = const Duration(seconds: 10),
 }) async {
   final end = DateTime.now().add(timeout);
+  AppLogger.l.d('pumpUntilGone START finder=${finder.toString()} timeout=${timeout.inMilliseconds}ms');
   bool found = finder.evaluate().isNotEmpty;
 
+  int loop = 0;
   while (found && DateTime.now().isBefore(end)) {
     // Pump a single frame with duration to advance clock and process timers (e.g. Drift)
     await tester.pump(const Duration(milliseconds: 100));
     found = finder.evaluate().isNotEmpty;
+    loop++;
+    if (loop % 20 == 0) {
+      AppLogger.l.v('pumpUntilGone looping (${loop}) hasScheduledFrame=${tester.binding.hasScheduledFrame}');
+    }
   }
 
 
   if (found) {
+    AppLogger.l.w('pumpUntilGone TIMED OUT finder=${finder.toString()} after ${timeout.inSeconds}s');
     throw TestFailure('Timed out waiting for ${finder.toString()} to disappear');
   }
 }
@@ -41,18 +49,25 @@ Future<void> pumpUntilFound(
   Duration timeout = const Duration(seconds: 10),
 }) async {
   final end = DateTime.now().add(timeout);
+  AppLogger.l.d('pumpUntilFound START finder=${finder.toString()} timeout=${timeout.inMilliseconds}ms');
   bool found = finder.evaluate().isNotEmpty;
 
+  int loop = 0;
   while (!found && DateTime.now().isBefore(end)) {
     // Drift Streams cross isolate/asynchronous boundaries. We MUST yield to the real 
     // Dart event loop to prevent FakeAsync from starving the database read operations!
     await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 10)));
     await tester.pump(const Duration(milliseconds: 50));
     found = finder.evaluate().isNotEmpty;
+    loop++;
+    if (loop % 20 == 0) {
+      AppLogger.l.v('pumpUntilFound looping (${loop}) hasScheduledFrame=${tester.binding.hasScheduledFrame}');
+    }
   }
 
 
   if (!found) {
+    AppLogger.l.w('pumpUntilFound TIMED OUT finder=${finder.toString()} after ${timeout.inSeconds}s');
     throw TestFailure('Timed out waiting for ${finder.toString()} to appear');
   }
 }
@@ -71,6 +86,7 @@ Future<int> pumpAndSettleWithDuration(
 }) async {
   int count = 0;
   final end = DateTime.now().add(timeout);
+  AppLogger.l.d('pumpAndSettleWithDuration START duration=${duration.inMilliseconds}ms timeout=${timeout.inSeconds}s');
   
   // Initial pump
   await tester.pump(duration, phase);
@@ -79,7 +95,11 @@ Future<int> pumpAndSettleWithDuration(
   while (tester.binding.hasScheduledFrame && DateTime.now().isBefore(end)) {
     await tester.pump(duration, phase);
     count++;
+    if (count % 20 == 0) {
+      AppLogger.l.v('pumpAndSettleWithDuration loop count=$count hasScheduledFrame=${tester.binding.hasScheduledFrame} elapsedMs=${DateTime.now().difference(end).inMilliseconds.abs()}');
+    }
   }
+  AppLogger.l.d('pumpAndSettleWithDuration COMPLETE count=$count');
   
   return count;
 }

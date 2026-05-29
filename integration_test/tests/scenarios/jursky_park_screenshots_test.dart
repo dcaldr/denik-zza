@@ -50,7 +50,6 @@ void main() {
           // that can cause divergent behaviour.
           useAutocompleteForScreenshot: false,
         );
-        print('[Screenshots E2E] workflow done');
       } finally {
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump();

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../diagnostics/diagnostics.dart' as diagnostics;
 import '../diagnostics/test_route_observer.dart';
 import 'package:denik_zza/design_system/zza_app_config.dart';
+import 'package:denik_zza/utils/app_logger.dart';
 import '../helpers/screen_tracker.dart';
 
 class ScreenCheckpoint {
@@ -264,7 +265,22 @@ class BaseRobot {
 
   /// Helper to wait for animations to complete.
   Future<void> pumpAndSettle() async {
-    await tester.pumpAndSettle();
+    // Bounded, Drift-safe replacement for tester.pumpAndSettle to avoid hangs
+    // when background timers or isolates repeatedly schedule frames.
+    final timeout = Duration(seconds: 10);
+    final step = Duration(milliseconds: 100);
+    final end = DateTime.now().add(timeout);
+    int count = 0;
+    await tester.pump(step);
+    count++;
+    while (tester.binding.hasScheduledFrame && DateTime.now().isBefore(end)) {
+      await tester.pump(step);
+      count++;
+      if (count % 20 == 0) {
+        AppLogger.l.v('BaseRobot.pumpAndSettle looping count=$count hasScheduledFrame=${tester.binding.hasScheduledFrame}');
+      }
+    }
+    AppLogger.l.d('BaseRobot.pumpAndSettle COMPLETE count=$count');
   }
 
   /// Pumps a single frame without waiting for animations to settle.
