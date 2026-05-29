@@ -5,6 +5,7 @@ import '../../database/database_interface.dart';
 import '../../database/database_wrapper.dart';
 import '../../database/in_memory_structures_tmp/memory_lek.dart';
 import '../../database/in_memory_structures_tmp/memory_omezeni.dart';
+import '../../utils/app_logger.dart';
 
 class MemoryOmezeniLogic implements LogicInterface {
   final DatabaseInterface db;
@@ -111,14 +112,28 @@ class MemoryOmezeniLogic implements LogicInterface {
 
   @override
   Future<void> update() async {
+    print('[MemoryOmezeniLogic.update] pid=$pid items=${_items.length} newOmezeni=${_newOmezeni.length} cached=${_cachedOmezeniByName.length}');
     if (pid != null) {
+      try {
+        final before = await db.getOmezeniByParticipantID(pid!);
+        print('[MemoryOmezeniLogic.update] before delete count=${before.length} for pid=$pid');
+      } catch (e, st) {
+        print('[MemoryOmezeniLogic.update] failed to read before-delete count: $e');
+      }
       await db.deleteAllergiesLimitationsByParticipantID(pid!);
+      try {
+        final afterDelete = await db.getOmezeniByParticipantID(pid!);
+        print('[MemoryOmezeniLogic.update] after delete count=${afterDelete.length} for pid=$pid');
+      } catch (e, st) {
+        print('[MemoryOmezeniLogic.update] failed to read after-delete count: $e');
+      }
     }
     for (final name in _items) {
       final cached = _cachedOmezeniByName[name];
       if (cached != null) {
         cached.idOsoby = pid;
         cached.id = null;
+        print('[MemoryOmezeniLogic.update] re-adding cached omezeni="${cached.omezeni}" pid=$pid');
         await db.addOmezeni(cached);
       } else {
         final newOmezeni = _newOmezeni.firstWhere(
@@ -131,6 +146,7 @@ class MemoryOmezeniLogic implements LogicInterface {
         );
         newOmezeni.idOsoby = pid;
         newOmezeni.id = null;
+        print('[MemoryOmezeniLogic.update] adding new omezeni="${newOmezeni.omezeni}" pid=$pid');
         await db.addOmezeni(newOmezeni);
       }
     }

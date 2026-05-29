@@ -5,7 +5,7 @@ import 'package:denik_zza/database/in_memory_structures_tmp/memory_zaznam.dart';
 /// Enhanced service for managing medical records
 /// Provides more functionality than the basic version
 class RecordService {
-  final DatabaseInterface _db = DatabaseWrapper.getDatabase();
+  DatabaseInterface get _db => DatabaseWrapper.getDatabase();
 
   /// Add a new medical record
   Future<void> addRecord(MemoryZaznam record) async {

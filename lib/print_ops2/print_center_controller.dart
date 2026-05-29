@@ -253,6 +253,8 @@ class PrintCenterController extends SafeChangeNotifier {
         if (!isDisposed) notifyListeners();
       });
     });
+    // Register subscription so global teardown can cancel it if needed.
+    DatabaseWrapper.registerStreamSubscription(_participantsSub!);
   }
 
   /// Mark current selection as abandoned (user clicked "back to center").
@@ -772,7 +774,10 @@ class PrintCenterController extends SafeChangeNotifier {
 
   @override
   void dispose() {
-    _participantsSub?.cancel();
+    if (_participantsSub != null) {
+      DatabaseWrapper.unregisterStreamSubscription(_participantsSub!);
+      _participantsSub?.cancel();
+    }
     super.dispose();
   }
 }
