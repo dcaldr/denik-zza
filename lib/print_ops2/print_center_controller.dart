@@ -22,11 +22,109 @@ import 'package:denik_zza/shared/safe_change_notifier.dart';
 ///
 /// Integration tests still exercise the full Isolate path because they
 /// use [DatabaseMode.integrationTest], not [DatabaseMode.testing].
-Future<T> _runPdfWork<T>(Future<T> Function() work) async {
+///
+/// For integration tests: registers/deregisters work with the test resource
+/// manager so teardown can track pending PDF jobs and wait/timeout gracefully.
+// Track active PDF isolate/count for diagnostics during teardown.
+int _activePdfIsolates = 0;
+
+Future<T> _runPdfWork<T>(
+  Future<T> Function() work, {
+  required String jobName,
+  String? description,
+}) async {
   if (DatabaseWrapper.getCurrentMode() == DatabaseMode.testing) {
     return await work();
   }
-  return await Isolate.run(work);
+
+  _activePdfIsolates++;
+  
+  // Register with test resource manager if in integration test mode
+  String? jobId;
+  if (DatabaseWrapper.getCurrentMode() == DatabaseMode.integrationTest) {
+    try {
+      // Dynamically import to avoid dependency on integration_test in production
+      // This is called only in test mode, so the import is safe
+      jobId = _registerPdfJobWithTestManager(jobName, description);
+    } catch (e) {
+      // If resource manager isn't available, continue anyway
+      AppLogger.l.d('Could not register PDF job with test manager: $e');
+    }
+  }
+
+  AppLogger.l.d(
+    'PrintCenterController: starting Isolate.run (active=$_activePdfIsolates, job=$jobName)',
+  );
+  try {
+    return await Isolate.run(work);
+  } finally {
+    _activePdfIsolates--;
+    if (jobId != null) {
+      try {
+        _deregisterPdfJobWithTestManager(jobId);
+      } catch (e) {
+        AppLogger.l.d('Could not deregister PDF job: $e');
+      }
+    }
+    AppLogger.l.d(
+      'PrintCenterController: finished Isolate.run (active=$_activePdfIsolates, job=$jobName)',
+    );
+  }
+}
+
+/// Production-visible minimal hooks for tests to register/deregister PDF jobs.
+///
+/// These are intentionally tiny nullable function slots. Tests (in
+/// `integration_test/`) may call `installPrintCenterTestHooks` during
+/// test harness setup to enable resource tracking. Keeping these as simple
+/// function pointers avoids introducing test-only types into production APIs.
+typedef RegisterPdfJobHook = String Function(String jobName, {String? description});
+typedef DeregisterPdfJobHook = void Function(String jobId);
+
+RegisterPdfJobHook? _testRegisterPdfJob;
+DeregisterPdfJobHook? _testDeregisterPdfJob;
+
+/// Install test hooks (called from integration test setup). Minimal surface.
+void installPrintCenterTestHooks({required RegisterPdfJobHook register, required DeregisterPdfJobHook deregister}) {
+  _testRegisterPdfJob = register;
+  _testDeregisterPdfJob = deregister;
+}
+
+/// Uninstall test hooks (optional cleanup).
+void uninstallPrintCenterTestHooks() {
+  _testRegisterPdfJob = null;
+  _testDeregisterPdfJob = null;
+}
+
+/// Dynamically register a PDF job with the test resource manager (integration test mode).
+String _registerPdfJobWithTestManager(String jobName, String? description) {
+  // This call must remain extremely small and stable. If you add new PDF
+  // generation paths, always call the centralized `_runPdfWork` helper so
+  // registration is automatic. DO NOT add bespoke registration calls.
+  //
+  // Production code only references these nullable hooks; test code sets
+  // them during setup. This keeps test types out of `lib/` while still
+  // allowing integration tests to observe background work.
+  try {
+    if (_testRegisterPdfJob != null) {
+      return _testRegisterPdfJob!(jobName, description: description);
+    }
+  } catch (e) {
+    // Return a sentinel job id; caller will handle missing deregistration.
+    AppLogger.l.w('installPrintCenterTestHooks register callback threw: $e');
+  }
+  return 'unknown';
+}
+
+/// Dynamically deregister a PDF job with the test resource manager.
+void _deregisterPdfJobWithTestManager(String jobId) {
+  try {
+    if (_testDeregisterPdfJob != null) {
+      _testDeregisterPdfJob!(jobId);
+    }
+  } catch (e) {
+    AppLogger.l.w('installPrintCenterTestHooks deregister callback threw: $e');
+  }
 }
 
 
@@ -58,6 +156,9 @@ enum PrintSimulationResult { success, repeat, noChange, reset, resetAndReprint }
 class PrintCenterController extends SafeChangeNotifier {
   final PrintCenterService _service;
   StreamSubscription<List<MemoryOsoba>>? _participantsSub;
+
+  /// Number of active PDF isolates currently running (for diagnostics).
+  static int get activePdfIsolates => _activePdfIsolates;
 
   PrintCenterController(this._service);
 
@@ -255,43 +356,47 @@ class PrintCenterController extends SafeChangeNotifier {
       final records = _records;
       final isAppend = _mode == PrintMode.append;
 
-      return await _runPdfWork(() async {
-        final theme = PdfFonts.buildTheme(fontData);
-        final template = GeneratePdfTemplate();
+      return await _runPdfWork(
+        () async {
+          final theme = PdfFonts.buildTheme(fontData);
+          final template = GeneratePdfTemplate();
 
-        final canAppendCheck = GeneratePdfTemplate.named(
-          osoba: osoba,
-          zaznamList: records,
-        );
-        final actuallyCanAppend = isAppend && canAppendCheck.canAppend();
-
-        if (actuallyCanAppend) {
-          // Append mode: strict usage of the 3-pass algorithm
-          final result = await template.analyzeAndBuildAppend(
-            theme: theme,
+          final canAppendCheck = GeneratePdfTemplate.named(
             osoba: osoba,
-            omezeniList: omezeni,
-            lekList: leky,
             zaznamList: records,
           );
-          return Uint8List.fromList(result.pdfBytes);
-        } else {
-          // Full mode: Standard generation logic
-          final pages = await template.getPdfPages(
-            theme: theme,
-            osoba: osoba,
-            omezeniList: omezeni,
-            lekList: leky,
-            zaznamList: records,
-          );
+          final actuallyCanAppend = isAppend && canAppendCheck.canAppend();
 
-          final doc = pw.Document();
-          for (final p in pages) {
-            doc.addPage(p);
+          if (actuallyCanAppend) {
+            // Append mode: strict usage of the 3-pass algorithm
+            final result = await template.analyzeAndBuildAppend(
+              theme: theme,
+              osoba: osoba,
+              omezeniList: omezeni,
+              lekList: leky,
+              zaznamList: records,
+            );
+            return Uint8List.fromList(result.pdfBytes);
+          } else {
+            // Full mode: Standard generation logic
+            final pages = await template.getPdfPages(
+              theme: theme,
+              osoba: osoba,
+              omezeniList: omezeni,
+              lekList: leky,
+              zaznamList: records,
+            );
+
+            final doc = pw.Document();
+            for (final p in pages) {
+              doc.addPage(p);
+            }
+            return await doc.save();
           }
-          return await doc.save();
-        }
-      });
+        },
+        jobName: _mode == PrintMode.append ? 'pdf_append' : 'pdf_full',
+        description: '${_selected?.jmeno} - ${_mode.toString()}',
+      );
     } catch (e) {
       _pdfGenerationError = "Chyba generování PDF: $e";
       // We notify on error so UI can show it, but only on error
@@ -336,12 +441,13 @@ class PrintCenterController extends SafeChangeNotifier {
         });
       }
 
-      return await _runPdfWork(() async {
-        final doc = pw.Document();
-        final template = GeneratePdfTemplate();
-        final theme = PdfFonts.buildTheme(fontData);
+      return await _runPdfWork(
+        () async {
+          final doc = pw.Document();
+          final template = GeneratePdfTemplate();
+          final theme = PdfFonts.buildTheme(fontData);
 
-        for (final data in payloadData) {
+          for (final data in payloadData) {
           final pages = await template.getPdfPages(
             theme: theme,
             osoba: data['osoba'] as MemoryOsoba,
@@ -355,8 +461,11 @@ class PrintCenterController extends SafeChangeNotifier {
           }
         }
 
-        return await doc.save();
-      });
+          return await doc.save();
+        },
+        jobName: 'pdf_aggregated',
+        description: '${ids.length} participants',
+      );
     } catch (e) {
       _pdfGenerationError = "Chyba generování hromadného PDF: $e";
       if (!isDisposed) notifyListeners();
@@ -667,3 +776,5 @@ class PrintCenterController extends SafeChangeNotifier {
     super.dispose();
   }
 }
+
+// End of file - test hooks are installed via `installPrintCenterTestHooks` from tests.

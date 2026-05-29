@@ -192,35 +192,53 @@ class DatabaseWrapper {
   static Future<void> dispose() async {
     _shutdownSignalActive = true;
 
-    // Idempotent fast-path: teardown may call dispose multiple times
-    // (global + local hooks). Avoid double close/reset work.
-    if (_databaseMode == DatabaseMode.production &&
-        _injectedTestDb == null &&
-        _cachedImplicitTestDb == null) {
+    try {
+      // Idempotent fast-path: teardown may call dispose multiple times
+      // (global + local hooks). Avoid double close/reset work.
+      if (_databaseMode == DatabaseMode.production &&
+          _injectedTestDb == null &&
+          _cachedImplicitTestDb == null) {
+        return;
+      }
+
+      if (_injectedTestDb != null) {
+        try {
+          await _injectedTestDb!.close();
+        } catch (e, st) {
+          // Safe to continue closing other resources even if one fails
+          // Avoid importing logging packages here; rethrowing would break teardown.
+          // Use debugPrint to keep lightweight and test-friendly.
+          debugPrint('DatabaseWrapper.dispose: failed closing injectedTestDb: $e\n$st');
+        }
+        _injectedTestDb = null;
+      }
+
+      if (_cachedImplicitTestDb != null) {
+        try {
+          await _cachedImplicitTestDb!.close();
+        } catch (e, st) {
+          debugPrint('DatabaseWrapper.dispose: failed closing cachedImplicitTestDb: $e\n$st');
+        }
+        _cachedImplicitTestDb = null;
+      }
+
+      _injectedDatabaseInterface = null;
+
+      // CRITICAL: Reset the Drift singleton to close any open connections
+      // that might be holding file locks (especially in Debug Mode).
+      try {
+        await DriftDatabaseConnector.reset();
+      } catch (e, st) {
+        debugPrint('DatabaseWrapper.dispose: DriftDatabaseConnector.reset() failed: $e\n$st');
+      }
+
+      // Clear integration test path and restore default mode
+      _integrationTestDbPath = null;
+      _databaseMode = DatabaseMode.production;
+    } finally {
+      // Always clear shutdown flag so tests don't get blocked by a stuck state.
       _shutdownSignalActive = false;
-      return;
     }
-
-    if (_injectedTestDb != null) {
-      await _injectedTestDb!.close();
-      _injectedTestDb = null;
-    }
-
-    if (_cachedImplicitTestDb != null) {
-      await _cachedImplicitTestDb!.close();
-      _cachedImplicitTestDb = null;
-    }
-    
-    _injectedDatabaseInterface = null;
-
-    // CRITICAL: Reset the Drift singleton to close any open connections
-    // that might be holding file locks (especially in Debug Mode).
-    await DriftDatabaseConnector.reset();
-
-    // Clear integration test path
-    _integrationTestDbPath = null;
-    _databaseMode = DatabaseMode.production;
-    _shutdownSignalActive = false;
   }
 
   /// Validates that the current configuration is safe for production use.
