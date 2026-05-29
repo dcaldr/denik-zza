@@ -46,7 +46,7 @@ void main() {
     });
 
     tearDown(() async {
-      await DatabaseWrapper.dispose();
+      // Per-test DatabaseWrapper.dispose() removed — global cleanup in flutter_test_config.dart
     });
 
     testWidgetsWithDiagnostics(

@@ -14,8 +14,7 @@ void main() {
 
   testWidgets('Bozena autocomplete small repro - no duplicate restrictions',
       (WidgetTester tester) async {
-    // Setup: clear any prior DB and use an inspectable in-memory DB for this run
-    await DatabaseWrapper.dispose();
+    // Setup: use an inspectable in-memory DB for this run (no prior dispose needed)
     final unique = 'bozena_repro_${DateTime.now().millisecondsSinceEpoch}';
     await ModeCoordinator.setIntegrationTestMode(testName: unique);
 

@@ -25,7 +25,6 @@ void main() {
     late int seededEventId;
 
     setUp(() async {
-      await DatabaseWrapper.dispose(); // Systemic safety: clear any stale database connection cache
       final uniqueTestName = 'screenshot_showcase_${DateTime.now().millisecondsSinceEpoch}';
       await ModeCoordinator.setIntegrationTestMode(testName: uniqueTestName);
       
@@ -47,8 +46,7 @@ void main() {
     });
 
     tearDown(() async {
-      // Prevents "Expected 3, Has 1" test pollution by clearing cache and connection locks
-      await DatabaseWrapper.dispose();
+      // Per-test DatabaseWrapper.dispose() removed — global cleanup in flutter_test_config.dart
     });
 
     testWidgets('Capture clean empty and rich showcase states', (tester) async {

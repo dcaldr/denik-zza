@@ -44,6 +44,10 @@ Future<void> runProcessIntakeScenario({
   required Future<void> Function(TestParticipant, bool arrived) onParticipantSaved,
   Future<void> Function(TestParticipant, IntakeRobot)? onParticipantLoaded,
   ScreenshotCallback? onScreenshot,
+  /// Controls whether the screenshot-run-specific autocomplete branch is used
+  /// during intake. When false, the scenario will use the same
+  /// `selectParticipant` path as the protected E2E test.
+  bool useAutocompleteForScreenshot = true,
 }) async {
   for (int turn = 0; turn < intakeOrder.length; turn++) {
     final i = intakeOrder[turn];
@@ -79,7 +83,7 @@ Future<void> runProcessIntakeScenario({
       continue;
     }
 
-    if (i == 1 && onScreenshot != null) {
+    if (i == 1 && onScreenshot != null && useAutocompleteForScreenshot) {
       // Custom autocomplete flow for Božena Němcová to capture suggestions dropdown open state
       final fullName = '${p.jmeno} ${p.prijmeni}';
       final searchReady = await intake.waitForKey(

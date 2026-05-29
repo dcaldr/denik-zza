@@ -127,10 +127,8 @@ void main() {
     });
 
     tearDown(() async {
-      await DatabaseWrapper.dispose();
-      // Force all microtasks to clear so we don't hold the test runner hostage
-      // We cannot call pump on tester easily without passing it, but `pumpAndSettle` is done
-      // manually if needed. At least the DB is disposed.
+      // Per-test DatabaseWrapper.dispose() removed — global cleanup in flutter_test_config.dart
+      // DatabaseWrapper.dispose() is called centrally to avoid duplicate disposal.
     });
 
     testWidgets(

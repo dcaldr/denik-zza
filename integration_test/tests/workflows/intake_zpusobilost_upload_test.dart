@@ -97,7 +97,7 @@ void main() {
           unsupportedFile.deleteSync();
         } catch (_) {}
       }
-      await DatabaseWrapper.dispose();
+      // Per-test DatabaseWrapper.dispose() removed — global cleanup in flutter_test_config.dart
     });
 
     testWidgetsWithDiagnostics('Upload PDF document', (WidgetTester tester) async {

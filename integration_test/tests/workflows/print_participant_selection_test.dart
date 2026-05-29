@@ -126,8 +126,8 @@ void main() {
     });
 
     tearDownAll(() async {
-      logStep('All tests done, disposing DB');
-      await DatabaseWrapper.dispose();
+      logStep('All tests done — global teardown handles DB disposal');
+      // Do not call DatabaseWrapper.dispose() here; global teardown owns disposal.
     });
 
     testWidgets(

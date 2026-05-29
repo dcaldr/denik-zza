@@ -42,7 +42,7 @@ void main() {
     });
 
     tearDown(() async {
-      await DatabaseWrapper.dispose();
+      // Per-test DatabaseWrapper.dispose() removed — global cleanup in flutter_test_config.dart
     });
 
     test('Jurský Park dataset has 15 participants', () async {

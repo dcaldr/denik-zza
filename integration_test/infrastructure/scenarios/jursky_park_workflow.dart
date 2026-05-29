@@ -48,6 +48,10 @@ Future<void> runJurskyParkWorkflow({
   required WidgetTester tester,
   required TestStepLogger logger,
   ScreenshotCallback? onScreenshot,
+  /// When false, do not exercise the screenshot-specific autocomplete branch
+  /// during intake; this makes screenshot runs use the same participant
+  /// selection path as the protected E2E test for better parity.
+  bool useAutocompleteForScreenshot = true,
 }) async {
   final dashboard = EventListRobot(tester);
   final eventEditor = EventEditorRobot(tester);
@@ -378,6 +382,7 @@ Future<void> runJurskyParkWorkflow({
         }
       },
       onScreenshot: onScreenshot,
+      useAutocompleteForScreenshot: useAutocompleteForScreenshot,
     );
   });
 
