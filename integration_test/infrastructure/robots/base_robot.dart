@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../diagnostics/diagnostics.dart' as diagnostics;
 import '../diagnostics/test_route_observer.dart';
 import 'package:denik_zza/design_system/zza_app_config.dart';
-import 'package:denik_zza/utils/app_logger.dart';
 import '../helpers/screen_tracker.dart';
 
 class ScreenCheckpoint {
@@ -264,23 +263,13 @@ class BaseRobot {
   }
 
   /// Helper to wait for animations to complete.
+  /// Delegates to pumpSettleOrTimeout with a 10-second timeout to ensure
+  /// consistent bounded behavior across all shared settle paths.
   Future<void> pumpAndSettle() async {
-    // Bounded, Drift-safe replacement for tester.pumpAndSettle to avoid hangs
-    // when background timers or isolates repeatedly schedule frames.
-    final timeout = Duration(seconds: 10);
-    final step = Duration(milliseconds: 100);
-    final end = DateTime.now().add(timeout);
-    int count = 0;
-    await tester.pump(step);
-    count++;
-    while (tester.binding.hasScheduledFrame && DateTime.now().isBefore(end)) {
-      await tester.pump(step);
-      count++;
-      if (count % 20 == 0) {
-        AppLogger.l.v('BaseRobot.pumpAndSettle looping count=$count hasScheduledFrame=${tester.binding.hasScheduledFrame}');
-      }
-    }
-    AppLogger.l.d('BaseRobot.pumpAndSettle COMPLETE count=$count');
+    await pumpSettleOrTimeout(
+      timeout: const Duration(seconds: 10),
+      step: const Duration(milliseconds: 100),
+    );
   }
 
   /// Pumps a single frame without waiting for animations to settle.
@@ -311,13 +300,14 @@ class BaseRobot {
     } while (DateTime.now().isBefore(deadline) && tester.binding.hasScheduledFrame);
   }
 
-  /// Helper that uses pumpAndSettle in normal mode and pump in fast mode.
+  /// Helper that uses bounded pumpSettleOrTimeout in normal mode and pump in fast mode.
   /// Use this to replace hardcoded explicit pumpAndSettle() calls.
+  /// Ensures all settle paths are bounded and cannot hang indefinitely.
   Future<void> smartSettle() async {
     if (isFastMode) {
       await pump();
     } else {
-      await pumpAndSettle();
+      await pumpSettleOrTimeout();
     }
   }
 
