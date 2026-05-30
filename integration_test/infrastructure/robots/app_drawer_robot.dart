@@ -44,7 +44,7 @@ class AppDrawerRobot extends BaseRobot {
       }
     }
 
-    await pumpAndSettle();
+    await pumpSettleOrTimeout();
   }
 
   Future<void> verifyOpen() async {
@@ -61,7 +61,7 @@ class AppDrawerRobot extends BaseRobot {
       if (filtr.evaluate().isNotEmpty) {
         await ensureVisible(filtr);
         await tap(filtr);
-        await pumpAndSettle();
+        await pumpSettleOrTimeout();
       }
 
       if (item.evaluate().isEmpty) {
@@ -76,7 +76,7 @@ class AppDrawerRobot extends BaseRobot {
           if (fallbackText.evaluate().isNotEmpty) {
             await ensureVisible(fallbackText);
             await tap(fallbackText);
-            await pumpAndSettle();
+            await pumpSettleOrTimeout();
             return;
           }
 
@@ -100,10 +100,10 @@ class AppDrawerRobot extends BaseRobot {
         // Use the element's BuildContext to push the route directly.
         final ctx = element;
         Navigator.of(ctx).pop(); // close drawer if it's open
-        await pumpAndSettle();
+        await pumpSettleOrTimeout();
         Navigator.of(ctx).push(MaterialPageRoute(
             builder: (context) => const NewIntakeFormImproved()));
-        await pumpAndSettle();
+        await pumpSettleOrTimeout();
         return;
       }
     } catch (_) {
@@ -111,7 +111,7 @@ class AppDrawerRobot extends BaseRobot {
     }
 
     await tap(item);
-    await pumpAndSettle();
+    await pumpSettleOrTimeout();
   }
 
   /// Convenience: open the drawer then tap the item key.

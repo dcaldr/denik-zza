@@ -14,6 +14,7 @@ import 'package:integration_test/integration_test.dart';
 
 import '../../infrastructure/robots/intake_robot.dart';
 import '../../infrastructure/helpers/db_verification_helpers.dart';
+import '../../../test/utils/widget_test_helpers.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -22,11 +23,11 @@ void main() {
     /// Helper to wait for loading to complete (event-based).
     Future<void> waitForLoading(WidgetTester tester) async {
       final searchField = find.byKey(const Key('IntakeForm_personSearch_input'));
-      for (int i = 0; i < 100; i++) {
-        await tester.pump(const Duration(milliseconds: 50));
-        if (searchField.evaluate().isNotEmpty) return;
-      }
-      throw StateError('IntakeForm search field not found after loading');
+      await pumpUntilFound(
+        tester,
+        searchField,
+        timeout: const Duration(seconds: 5),
+      );
     }
 
     // ========== BASIC FUNCTIONALITY ==========
@@ -93,11 +94,11 @@ void main() {
       await tester.tap(searchField);
       await tester.pump();
       await tester.enterText(searchField, 'Komenský Jan');
-      
-      for (int i = 0; i < 20; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-        if (find.text('Jan Komenský').evaluate().isNotEmpty) break;
-      }
+      await pumpUntilFound(
+        tester,
+        find.text('Jan Komenský'),
+        timeout: const Duration(seconds: 3),
+      );
       
       expect(find.text('Jan Komenský'), findsWidgets);
     });
@@ -111,11 +112,11 @@ void main() {
       await tester.tap(searchField);
       await tester.pump();
       await tester.enterText(searchField, 'Dvořák');
-      
-      for (int i = 0; i < 20; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-        if (find.text('Antonín Dvořák').evaluate().isNotEmpty) break;
-      }
+      await pumpUntilFound(
+        tester,
+        find.text('Antonín Dvořák'),
+        timeout: const Duration(seconds: 3),
+      );
       
       expect(find.text('Antonín Dvořák'), findsWidgets);
     });
@@ -129,11 +130,11 @@ void main() {
       await tester.tap(searchField);
       await tester.pump();
       await tester.enterText(searchField, 'Bed');
-      
-      for (int i = 0; i < 20; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-        if (find.text('Bedřich Smetana').evaluate().isNotEmpty) break;
-      }
+      await pumpUntilFound(
+        tester,
+        find.text('Bedřich Smetana'),
+        timeout: const Duration(seconds: 3),
+      );
       
       expect(find.text('Bedřich Smetana'), findsWidgets);
     });
@@ -257,7 +258,11 @@ void main() {
       await tester.pump();
       
       // Type nothing, just tap — wait long enough to confirm nothing appears
-      await tester.pump(const Duration(milliseconds: 200));
+      await pumpUntilGone(
+        tester,
+        find.text('Václav Havel'),
+        timeout: const Duration(seconds: 1),
+      );
       
       // No dropdown suggestions should appear (only input field)
       // Specific participant names should not be visible as dropdown items
@@ -273,8 +278,11 @@ void main() {
       await tester.tap(searchField);
       await tester.pump();
       await tester.enterText(searchField, 'XYZNOTEXIST');
-      
-      await tester.pump(const Duration(milliseconds: 200));
+      await pumpUntilGone(
+        tester,
+        find.text('Václav Havel'),
+        timeout: const Duration(seconds: 1),
+      );
       
       // No participant names should match
       expect(find.text('Václav Havel'), findsNothing);
@@ -425,7 +433,7 @@ void main() {
       
       // Check for loading indicator (may or may not be present depending on timing)
       // This test just verifies no crash during loading phase
-      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pump();
       
       // Wait for loading to complete
       await waitForLoading(tester);

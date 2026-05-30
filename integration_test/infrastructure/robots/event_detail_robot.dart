@@ -29,7 +29,7 @@ class EventDetailRobot extends BaseRobot {
   }
 
   Future<void> verifyParticipantPresent(String name) async {
-    await pumpAndSettle();
+    await pumpSettleOrTimeout();
     expect(find.text(name), findsOneWidget);
   }
 
@@ -107,7 +107,7 @@ class EventDetailRobot extends BaseRobot {
           return;
         }
       }
-      await pump(const Duration(milliseconds: 50));
+      await pumpSettleOrTimeout();
     }
     throw TestFailure('Field "$fieldKey" did not reach expected text "$expectedText" within timeout');
   }
@@ -139,7 +139,7 @@ class EventDetailRobot extends BaseRobot {
             break;
           }
 
-          await pumpAndSettle();
+          await pumpSettleOrTimeout();
 
           try {
             await eventListRobot.verifyPageShown();

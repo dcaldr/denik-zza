@@ -29,7 +29,7 @@ Future<void> _navigateToKarelEdit({
 }) async {
   AppLogger.l.i('[ParticipantEdit] Launching app');
   app.main();
-  await dashboard.pumpAndSettle();
+  await dashboard.pumpSettleOrTimeout();
 
   AppLogger.l.i('[ParticipantEdit] Opening event');
   final eventFound = await dashboard.waitForText(
@@ -700,7 +700,7 @@ void main() {
         // Use index 1 (Božena Německá) for this test (different from Karel in Test L)
         AppLogger.l.i('[ContactDeep] Launching app');
         app.main();
-        await dashboard.pumpAndSettle();
+        await dashboard.pumpSettleOrTimeout();
 
         AppLogger.l.i('[ContactDeep] Opening event');
         final eventFound = await dashboard.waitForText(

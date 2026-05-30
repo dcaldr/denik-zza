@@ -113,7 +113,7 @@ class AggregatedPrintRobot extends BaseRobot {
     while (stopwatch.elapsed < timeout) {
       final finder = _currentRoutePrintButton();
       if (finder.evaluate().isEmpty) {
-        await pump(const Duration(milliseconds: 100));
+        await pumpSettleOrTimeout();
         continue;
       }
 
@@ -123,7 +123,7 @@ class AggregatedPrintRobot extends BaseRobot {
         await pumpSettleOrTimeout();
         try {
           await tapIgnoreHitTest(finder, settle: false);
-          await tester.pump(const Duration(milliseconds: 100));
+          await pumpSettleOrTimeout();
           if (find.text('Potvrzení hromadného tisku').evaluate().isEmpty) {
             button.onPressed!.call();
           }
@@ -136,7 +136,7 @@ class AggregatedPrintRobot extends BaseRobot {
         return;
       }
 
-      await pump(const Duration(milliseconds: 100));
+      await pumpSettleOrTimeout();
     }
 
     throw TestFailure(
@@ -179,7 +179,7 @@ class AggregatedPrintRobot extends BaseRobot {
         return;
       }
 
-      await tester.pump(const Duration(milliseconds: 100));
+      await pumpSettleOrTimeout();
     }
   }
 }

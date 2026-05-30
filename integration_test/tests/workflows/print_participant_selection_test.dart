@@ -182,7 +182,7 @@ void main() {
 
         logStep('Confirming print success');
         await personMode.confirmPrintSuccess();
-        await tester.pump(const Duration(milliseconds: 500));
+        await personMode.pumpSettleOrTimeout();
 
         logStep('Verifying DB: Milada printed');
         await dbHelpers.verifyParticipantPrinted('Milada', 'Horáková', true);
@@ -239,7 +239,7 @@ void main() {
         logStep('Confirming print success');
         await personMode.confirmPrintSuccess();
         
-        await tester.pump(const Duration(milliseconds: 500));
+        await personMode.pumpSettleOrTimeout();
         logStep('✅ First participant print completed');
 
         // Reset and test last participant (requires max scroll)
@@ -261,7 +261,7 @@ void main() {
         
         logStep('Confirming print success');
         await personMode.confirmPrintSuccess();
-        await tester.pump(const Duration(milliseconds: 500));
+        await personMode.pumpSettleOrTimeout();
         logStep('✅ Last participant print completed');
 
         logStep('Verifying both PDFs captured');

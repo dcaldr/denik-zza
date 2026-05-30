@@ -30,7 +30,7 @@ class EventListRobot extends BaseRobot {
   }
 
   Future<void> verifyEventPresent(String eventName) async {
-    await pumpAndSettle();
+    await pumpSettleOrTimeout();
     expect(find.text(eventName), findsOneWidget);
   }
 

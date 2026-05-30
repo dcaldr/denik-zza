@@ -22,7 +22,7 @@ class FirstPrintRobot extends BaseRobot {
     // Test print proceeds automatically to the next step (evaluation) upon success
     final loaded = await waitForKey('FirstPrint_page1_on_top', timeout: const Duration(seconds: 10));
     expect(loaded, isTrue, reason: 'Should transition to evaluation step after initial print');
-    await pumpAndSettle(); // Ensure any residual animations finish
+    await pumpSettleOrTimeout(); // Ensure any residual animations finish
   }
 
   Future<void> tapPage1OnTop() async {
@@ -46,11 +46,11 @@ class FirstPrintRobot extends BaseRobot {
     
     final completeFound = await waitForKey('FirstPrint_complete', timeout: const Duration(seconds: 5));
     expect(completeFound, isTrue, reason: 'Should transition to confirmation step');
-    await pumpAndSettle();
+    await pumpSettleOrTimeout();
   }
 
   Future<void> tapComplete() async {
     await tap(findKey('FirstPrint_complete'));
-    await pumpAndSettle();
+    await pumpSettleOrTimeout();
   }
 }

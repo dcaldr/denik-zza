@@ -63,7 +63,7 @@ class NewRecordRobot extends BaseRobot {
 
   /// Verifies the page is shown with key form elements.
   Future<void> verifyPageShown() async {
-    await pumpAndSettle();
+    await pumpSettleOrTimeout();
     expect(participantAutocomplete, findsOneWidget);
     expect(titleInput, findsOneWidget);
     expect(descriptionInput, findsOneWidget);

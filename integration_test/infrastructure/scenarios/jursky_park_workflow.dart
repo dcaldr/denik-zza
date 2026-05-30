@@ -1141,7 +1141,7 @@ Future<void> runJurskyParkWorkflow({
         reason:
             'Append print button must be disabled for a fully printed participant');
 
-    await tester.pump(const Duration(milliseconds: 500));
+    await boundedSettle(tester);
     await tester.tap(find.byIcon(Icons.arrow_back));
     await dashboard.pumpSettleOrTimeout();
   });

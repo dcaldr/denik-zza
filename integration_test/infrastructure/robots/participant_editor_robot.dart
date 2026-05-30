@@ -112,7 +112,7 @@ class ParticipantEditorRobot extends BaseRobot {
   /// If [checkSubmitButton] is false, it skips verifying the submit button 
   /// (useful when the form is embedded in Intake and uses an external save button).
   Future<void> verifyPageShown({bool checkSubmitButton = true}) async {
-    await pumpAndSettle();
+    await pumpSettleOrTimeout();
     expect(jmenoInput, findsOneWidget);
     expect(prijmeniInput, findsOneWidget);
     if (checkSubmitButton) {

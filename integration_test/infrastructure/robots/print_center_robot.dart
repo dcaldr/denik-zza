@@ -64,7 +64,7 @@ class PrintCenterRobot extends BaseRobot {
         final inkWell = tester.widget<InkWell>(inkWellFinder.first);
         if (inkWell.onTap != null) return;
       }
-      await pump(const Duration(milliseconds: 100));
+      await pumpSettleOrTimeout();
     }
     throw TestFailure('Card "$key" did not become enabled within $timeout');
   }

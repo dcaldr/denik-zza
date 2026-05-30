@@ -72,8 +72,9 @@ class PersonModeFlowRobot extends BaseRobot {
       rethrow;
     }
 
-    // Wait for any route transition animations to complete (avoid hitting snapshot widgets)
-    await pumpAndSettle();
+    // Wait for any route transition animations to complete without hanging on
+    // background timers or loaders.
+    await pumpSettleOrTimeout();
 
     // Find the ListTile ancestor of the text (larger, more reliable tap target)
     final listTileFinder = find.ancestor(
@@ -119,7 +120,7 @@ class PersonModeFlowRobot extends BaseRobot {
     // Step 1: Wait for Enablement
     int ticks = 0;
     while (true) {
-      await tester.pump(const Duration(milliseconds: 100));
+      await pumpSettleOrTimeout();
       ticks++;
       
       final buttonFinder = find.byKey(const Key('PersonMode_printButton'));

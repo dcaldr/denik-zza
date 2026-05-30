@@ -60,7 +60,7 @@ void main() {
         // Launch app
         AppLogger.l.i('[IntakeEdit] Launching app');
         app.main();
-        await eventListRobot.pumpAndSettle();
+        await eventListRobot.pumpSettleOrTimeout();
 
         // Navigate: EventList → EventDetail
         AppLogger.l.i('[IntakeEdit] Opening event');
@@ -115,7 +115,7 @@ void main() {
         // Launch and navigate to intake
         AppLogger.l.i('[IntakeEdit] Launching app');
         app.main();
-        await eventListRobot.pumpAndSettle();
+        await eventListRobot.pumpSettleOrTimeout();
 
         AppLogger.l.i('[IntakeEdit] Opening event');
         final eventFound = await eventListRobot.waitForText(

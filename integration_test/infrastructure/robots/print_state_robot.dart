@@ -79,7 +79,7 @@ class PrintStateRobot extends BaseRobot {
     while (finder.evaluate().isEmpty && drags < 100) {
       try {
         await tester.drag(listFinder, const Offset(0, -200));
-        await pump(const Duration(milliseconds: 40));
+        await pumpSettleOrTimeout();
         drags++;
       } catch (e) {
         AppLogger.l.e(

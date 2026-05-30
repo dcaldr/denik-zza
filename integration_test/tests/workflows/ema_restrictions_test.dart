@@ -143,7 +143,7 @@ void main() {
 
       logStep('Launching app');
       app.main();
-      await dashboard.pumpAndSettle();
+      await dashboard.pumpSettleOrTimeout();
 
       logStep('Waiting for event on dashboard');
       final eventFound = await dashboard.waitForText(
