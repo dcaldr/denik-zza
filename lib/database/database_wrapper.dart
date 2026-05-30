@@ -201,8 +201,7 @@ class DatabaseWrapper {
       await precloseCleanup();
       AppLogger.l.d('[DatabaseWrapper.dispose] pre-close cleanup finished');
     } catch (e, st) {
-      AppLogger.l.w('[DatabaseWrapper.dispose] ERROR during pre-close cleanup: $e');
-      debugPrint('DatabaseWrapper.dispose precloseCleanup failed: $e\n$st');
+      AppLogger.l.w('[DatabaseWrapper.dispose] ERROR during pre-close cleanup: $e', error: e, stackTrace: st);
     }
     _shutdownSignalActive = true;
     AppLogger.l.d('[DatabaseWrapper.dispose] START - checking resources...');
@@ -227,7 +226,6 @@ class DatabaseWrapper {
           // Avoid importing logging packages here; rethrowing would break teardown.
           // Use debugPrint to keep lightweight and test-friendly.
           AppLogger.l.e('[DatabaseWrapper.dispose] ERROR closing injectedTestDb: $e', error: e, stackTrace: st);
-          debugPrint('DatabaseWrapper.dispose: failed closing injectedTestDb: $e\n$st');
         }
         _injectedTestDb = null;
       }
@@ -243,7 +241,6 @@ class DatabaseWrapper {
           }
         } catch (e, st) {
           AppLogger.l.e('[DatabaseWrapper.dispose] ERROR closing cachedImplicitTestDb: $e', error: e, stackTrace: st);
-          debugPrint('DatabaseWrapper.dispose: failed closing cachedImplicitTestDb: $e\n$st');
         }
         _cachedImplicitTestDb = null;
       }
@@ -258,7 +255,6 @@ class DatabaseWrapper {
         AppLogger.l.d('[DatabaseWrapper.dispose] DriftDatabaseConnector.reset() completed');
       } catch (e, st) {
         AppLogger.l.e('[DatabaseWrapper.dispose] ERROR in DriftDatabaseConnector.reset(): $e', error: e, stackTrace: st);
-        debugPrint('DatabaseWrapper.dispose: DriftDatabaseConnector.reset() failed: $e\n$st');
       }
 
       // Clear integration test path and restore default mode
@@ -327,8 +323,7 @@ class DatabaseWrapper {
         await cb().timeout(const Duration(seconds: 3));
         AppLogger.l.d('[DatabaseWrapper.precloseCleanup] callback #${i + 1} finished');
       } catch (e, st) {
-        AppLogger.l.w('[DatabaseWrapper.precloseCleanup] callback #${i + 1} error: $e');
-        debugPrint('precloseCleanup callback error: $e\n$st');
+        AppLogger.l.w('[DatabaseWrapper.precloseCleanup] callback #${i + 1} error: $e', error: e, stackTrace: st);
       }
     }
 
@@ -341,8 +336,7 @@ class DatabaseWrapper {
         await s.cancel().timeout(const Duration(seconds: 3));
         AppLogger.l.d('[DatabaseWrapper.precloseCleanup] cancelled subscription #${i + 1}');
       } catch (e, st) {
-        AppLogger.l.w('[DatabaseWrapper.precloseCleanup] subscription cancel error: $e');
-        debugPrint('precloseCleanup cancel error: $e\n$st');
+        AppLogger.l.w('[DatabaseWrapper.precloseCleanup] subscription cancel error: $e', error: e, stackTrace: st);
       }
     }
     _registeredSubscriptions.clear();

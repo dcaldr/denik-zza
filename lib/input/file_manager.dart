@@ -622,11 +622,11 @@ class FileManager {
   Future<bool> verifyWritableReadable(Directory dir) async {
     final probe = File(path.join(dir.path, '.io_probe'));
     try {
-      print('FILEMANAGER TRACE: probe write start ${probe.path} at ${DateTime.now()}');
+      logger.d('FILEMANAGER TRACE: probe write start ${probe.path} at ${DateTime.now()}');
       await probe.writeAsString('probe');
-      print('FILEMANAGER TRACE: probe write done ${probe.path} at ${DateTime.now()}');
+      logger.d('FILEMANAGER TRACE: probe write done ${probe.path} at ${DateTime.now()}');
       final content = await probe.readAsString();
-      print('FILEMANAGER TRACE: probe read done len=${content.length} at ${DateTime.now()}');
+      logger.d('FILEMANAGER TRACE: probe read done len=${content.length} at ${DateTime.now()}');
       await probe.delete();
       return content == 'probe';
     } catch (e, st) {
