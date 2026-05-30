@@ -5,6 +5,7 @@ import 'package:denik_zza/database/database_wrapper.dart';
 import 'package:drift/drift.dart' hide isNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
+import '../helpers/db_access.dart';
 
 void main() {
   group(
@@ -19,8 +20,7 @@ void main() {
         DatabaseWrapper.useTestDriftDatabase(testDb);
 
         // Get connector instance
-        final dbInterface = DatabaseWrapper.getDatabase();
-        connector = dbInterface as DriftDatabaseConnector;
+        connector = getDriftConnector();
       });
 
       tearDown(() async {

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:denik_zza/database/database_wrapper.dart';
 import 'package:denik_zza/database/database_interface.dart';
 import 'package:denik_zza/database/drift_database_connector.dart';
+import 'helpers/db_access.dart';
 // Old custom MemoryDatabase is deprecated; test mode now injects Drift in-memory DB
 
 /// Comprehensive proof-of-concept tests demonstrating the robust database system.
@@ -145,8 +146,8 @@ void main() {
     group('Database Safety Regression Tests', () {
       test('first-run cache access returns null instead of crashing', () async {
         DatabaseWrapper.setTestMode();
-        final connector = DatabaseWrapper.getDatabase() as DriftDatabaseConnector;
-        final db = connector.appDatabase;
+        final connector = getDriftConnector();
+        final db = getAppDatabase();
 
         expect(await db.getPinnedActionID(), isNull);
         expect(await db.getCurrentActionID(), isNull);
@@ -155,7 +156,7 @@ void main() {
 
       test('missing participant lookup fails with a clear exception', () async {
         DatabaseWrapper.setTestMode();
-        final db = DatabaseWrapper.getDatabase() as DriftDatabaseConnector;
+        final db = getDriftConnector();
 
         expect(() => db.getOsobaById(999999), throwsStateError);
       });

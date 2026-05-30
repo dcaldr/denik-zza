@@ -8,6 +8,7 @@ import 'package:denik_zza/utils/mode_coordinator.dart';
 import 'package:denik_zza/database/database_wrapper.dart';
 import 'package:denik_zza/database/drift_database_connector.dart';
 import 'package:denik_zza/database/drift_database/database.dart';
+import 'helpers/db_access.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
 import 'package:denik_zza/input/file_manager.dart';
 import 'package:denik_zza/utils/app_logger.dart';
@@ -121,8 +122,7 @@ void main() {
       final fmConfig = FileManager().getConfigSummary();
       logStep('FileManager config: $fmConfig');
 
-      final db = DatabaseWrapper.getDatabase();
-      final connector = db as DriftDatabaseConnector;
+      final connector = getDriftConnector();
       logStep('Ensuring validation seed data exists');
       await _ensureValidationDataSeeded(connector);
     });
@@ -289,7 +289,7 @@ void main() {
 
     test('DATA INTEGRITY: Multiple independent queries return consistent data', () async {
       final db = DatabaseWrapper.getDatabase();
-      final appDb = (db as DriftDatabaseConnector).appDatabase;
+      final appDb = getAppDatabase();
       final helpers = DbVerificationHelpers(db);
       final milada = _withFullInsuranceName(jurskyParkParticipants[6]);
 
