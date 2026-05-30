@@ -22,6 +22,9 @@ class IntakeController extends SafeChangeNotifier {
   
   // Validation function reference
   bool Function()? _validateParticipantForm;
+  
+  // Future to track async background loading of participant details
+  Future<void>? _loadingFuture;
     /// Initialize the controller
   Future<void> initialize() async {
     // Try to get zpusobilost folder, but don't fail if unavailable
@@ -65,25 +68,25 @@ class IntakeController extends SafeChangeNotifier {
   void setValidationFunction(bool Function()? validate) {
     _validateParticipantForm = validate;
   }
-    /// Handle person selection
-  ///
-  /// Notifies listeners immediately so the form shows basic person data
-  /// (name, DOB, insurance) instantly, then fetches restrictions/medications
-  /// in background and notifies again when those are ready.
   Future<void> selectPerson(MemoryOsoba person) async {
     selectedPerson = person;
     notifyListeners(); // Immediate: form shows basic data right away
 
-    // Background: fetch restrictions & medications, then update
-    await _omezeniLogic.fetchData(person.id);
-    if (isDisposed) {
-      return;
+    // Track the async fetch background future to prevent race conditions during saves
+    _loadingFuture = _loadPersonDetails(person.id);
+    await _loadingFuture;
+  }
+
+  Future<void> _loadPersonDetails(int personId) async {
+    try {
+      await _omezeniLogic.fetchData(personId);
+      if (isDisposed) return;
+      await _lekLogic.fetchData(personId);
+      if (isDisposed) return;
+      notifyListeners(); // Second update: restrictions/meds now populated
+    } catch (e, st) {
+      _logger.e('Failed to load person details in background', error: e, stackTrace: st);
     }
-    await _lekLogic.fetchData(person.id);
-    if (isDisposed) {
-      return;
-    }
-    notifyListeners(); // Second update: restrictions/meds now populated
   }
     /// Handle file upload
   void uploadFile(String newFilePath) {
@@ -114,6 +117,10 @@ class IntakeController extends SafeChangeNotifier {
     _isSaving = true;
     notifyListeners();
     try {
+      // Wait for any pending background loading to complete before saving
+      if (_loadingFuture != null) {
+        await _loadingFuture;
+      }
       final validationResult = _validateParticipantForm?.call() ?? false;
       if (!validationResult) {
         AppLogger.l.d('IntakeController: Form validation failed (markAsArrived=$markAsArrived)');
@@ -189,6 +196,7 @@ class IntakeController extends SafeChangeNotifier {
 
     _omezeniLogic.reset();
     _lekLogic.reset();
+    _loadingFuture = null;
 
     // Refresh available persons after reset (await to prevent race conditions)
     try {

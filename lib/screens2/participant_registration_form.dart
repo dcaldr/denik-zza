@@ -196,7 +196,9 @@ class ParticipantRegistrationFormState
       } else {
         // Populate fields for existing person
         _populateFields(widget.osoba!);
-        _loadRestrictionsForExistingPerson();
+        if (widget.omezeniLogic == null) {
+          _loadRestrictionsForExistingPerson();
+        }
       }
     }
   }
