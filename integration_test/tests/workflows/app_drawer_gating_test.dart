@@ -10,7 +10,7 @@
 // 🚀 Run: flutter test integration_test/tests/workflows/app_drawer_gating_test.dart -d windows
 
 import 'package:denik_zza/database/database_wrapper.dart';
-import 'package:denik_zza/database/drift_database_connector.dart';
+import '../../infrastructure/helpers/db_access.dart';
 import 'package:denik_zza/main.dart' as app;
 import 'package:denik_zza/utils/app_logger.dart';
 import 'package:denik_zza/utils/mode_coordinator.dart';
@@ -39,11 +39,10 @@ void main() {
       await ModeCoordinator.setIntegrationTestMode(
         testName: uniqueTestName,
       );
-      final db =
-          (DatabaseWrapper.getDatabase() as DriftDatabaseConnector).appDatabase;
-      seededEventId = await JurskyParkSeeder.seed(db);
-      final connector = DatabaseWrapper.getDatabase() as DriftDatabaseConnector;
-      await connector.updateCurrentEvent(seededEventId);
+        final db = getAppDatabase();
+        seededEventId = await JurskyParkSeeder.seed(db);
+        final connector = getDriftConnector();
+        await connector.updateCurrentEvent(seededEventId);
     });
 
     tearDown(() async {
@@ -54,8 +53,8 @@ void main() {
       'Drawer intake item is disabled when no event selected',
       (WidgetTester tester) async {
         // Start with NO current event
-        final db = DatabaseWrapper.getDatabase() as DriftDatabaseConnector;
-        await db.updateCurrentEvent(null); // Clear current event
+        final connector = getDriftConnector();
+        await connector.updateCurrentEvent(null); // Clear current event
 
         AppLogger.l.i('[DrawerGating] App launch (no current event)');
         app.main();

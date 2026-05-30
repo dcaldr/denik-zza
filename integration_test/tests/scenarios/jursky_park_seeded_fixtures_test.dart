@@ -1,3 +1,4 @@
+
 // Seed data fixture validation test.
 //
 // Ensures that test datasets (like Jurský Park) have the expected data
@@ -11,7 +12,7 @@
 // 🚀 Run: flutter test integration_test/tests/scenarios/jursky_park_seeded_fixtures_test.dart -d windows
 
 import 'package:denik_zza/database/database_wrapper.dart';
-import 'package:denik_zza/database/drift_database_connector.dart';
+import '../../infrastructure/helpers/db_access.dart';
 import 'package:denik_zza/utils/app_logger.dart';
 import 'package:denik_zza/utils/mode_coordinator.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,10 +33,10 @@ void main() {
         testName: 'jursky_park_fixtures_validation',
       );
       final db =
-          (DatabaseWrapper.getDatabase() as DriftDatabaseConnector).appDatabase;
+          getAppDatabase();
       seededEventId = await JurskyParkSeeder.seed(db);
 
-      final connector = DatabaseWrapper.getDatabase() as DriftDatabaseConnector;
+      final connector = getDriftConnector();
       await connector.updateCurrentEvent(seededEventId);
 
       dbHelpers = DbVerificationHelpers(DatabaseWrapper.getDatabase());

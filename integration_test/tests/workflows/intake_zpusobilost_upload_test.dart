@@ -5,7 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:denik_zza/main.dart' as app;
 import 'package:denik_zza/utils/mode_coordinator.dart';
 import 'package:denik_zza/database/database_wrapper.dart';
-import 'package:denik_zza/database/drift_database_connector.dart';
+import '../../infrastructure/helpers/db_access.dart';
 import 'package:denik_zza/database/drift_database/database.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:denik_zza/utils/app_logger.dart';
@@ -64,8 +64,7 @@ void main() {
       // Enable real filesystem mode for integration tests
       await ModeCoordinator.setIntegrationTestMode(testName: uniqueTestName);
       
-      final db =
-          (DatabaseWrapper.getDatabase() as DriftDatabaseConnector).appDatabase;
+        final db = getAppDatabase();
 
       // Seed test data: 1 event + 1 participant (Test Test Test) with zpusobilost: false
       final setup = await TestDataBuilder.forTest(uniqueTestName)
@@ -83,7 +82,7 @@ void main() {
       }
 
       // Ensure connector updated to seeded event
-      final connector = DatabaseWrapper.getDatabase() as DriftDatabaseConnector;
+      final connector = getDriftConnector();
       await connector.updateCurrentEvent(seededEventId);
 
       // Inject fake file picker (prevents native dialog)
@@ -185,15 +184,15 @@ void main() {
       final handled = await tester.binding.handlePopRoute();
       expect(handled, isTrue,
           reason: 'Intake should pop back to EventDetail after save');
-      await tester.pumpAndSettle();
+      await boundedSettle(tester);
       await eventDetail.verifyPageShown();
 
       await eventDetail.tapIntakeFormFromDrawer();
-      await tester.pumpAndSettle();
+      await boundedSettle(tester);
       await intake.verifyPageShown();
 
       await intake.selectParticipant('Test Test Test');
-      await tester.pumpAndSettle();
+      await boundedSettle(tester);
       await intake.verifyDocumentUploaded();
 
       final reopened = await db.getOsobaById(participantId);
@@ -431,14 +430,14 @@ void main() {
       // Reopen
       final handled = await tester.binding.handlePopRoute();
       expect(handled, isTrue);
-      await tester.pumpAndSettle();
+      await boundedSettle(tester);
 
       await eventDetail.tapIntakeFormFromDrawer();
-      await tester.pumpAndSettle();
+      await boundedSettle(tester);
       await intake.verifyPageShown();
 
       await intake.selectParticipant('Test Test Test');
-      await tester.pumpAndSettle();
+      await boundedSettle(tester);
 
       // Verify UI checkbox is true
       expect(tester.widget<Checkbox>(checkboxFinder).value, isTrue);
@@ -446,11 +445,11 @@ void main() {
       // Toggle to false
       await tester.ensureVisible(checkboxFinder);
       await tester.tap(checkboxFinder);
-      await tester.pumpAndSettle();
+      await boundedSettle(tester);
       expect(tester.widget<Checkbox>(checkboxFinder).value, isFalse);
 
       await intake.tapSaveAndArrived();
-      await tester.pumpAndSettle();
+      await boundedSettle(tester);
 
       // Verify DB persists false
       saved = await db.getOsobaById(participantId);
@@ -462,13 +461,13 @@ void main() {
         (WidgetTester tester) async {
       AppLogger.l.i('[Zpusobilost] Launching app for NewRecordPage document viewer test');
       app.main();
-      await tester.pumpAndSettle();
+      await boundedSettle(tester);
 
       final eventList = EventListRobot(tester);
       final newRecord = NewRecordRobot(tester);
 
       // Preload participant with a document path
-      final dbConnector = DatabaseWrapper.getDatabase() as DriftDatabaseConnector;
+      final dbConnector = getDriftConnector();
       final db = dbConnector.appDatabase;
       final pdfPath = fixtures.pdf1;
       await (db.update(db.participants)..where((t) => t.id.equals(seededParticipantId)))
@@ -476,17 +475,17 @@ void main() {
 
       await eventList.verifyPageShown();
       await eventList.selectEvent(seededEventId);
-      await tester.pumpAndSettle();
+      await boundedSettle(tester);
 
       // Go to NewRecordPage
       await eventList.navigateToNewRecordPage();
-      await tester.pumpAndSettle();
+      await boundedSettle(tester);
 
       await newRecord.verifyPageShown();
 
       // Autocomplete 'Test Test Test'
       await newRecord.selectParticipant('Test Test Test');
-      await tester.pumpAndSettle();
+      await boundedSettle(tester);
 
       // Verify způsobilost button is enabled
       await newRecord.verifyZpusobilostButtonEnabled(true);
@@ -500,7 +499,7 @@ void main() {
       // Pop back using handlePopRoute
       final popped = await tester.binding.handlePopRoute();
       expect(popped, isTrue);
-      await tester.pumpAndSettle();
+      await boundedSettle(tester);
 
       // Back on NewRecordPage
       await newRecord.verifyPageShown();
@@ -510,7 +509,7 @@ void main() {
         (WidgetTester tester) async {
       AppLogger.l.i('[Zpusobilost] Launching app for unsupported format (.txt) test');
       app.main();
-      await tester.pumpAndSettle();
+      await boundedSettle(tester);
 
       final eventList = EventListRobot(tester);
       final eventDetail = EventDetailRobot(tester);
@@ -546,7 +545,7 @@ void main() {
         (WidgetTester tester) async {
       AppLogger.l.i('[Zpusobilost] Launching app for SnackBar upload failure test');
       app.main();
-      await tester.pumpAndSettle();
+      await boundedSettle(tester);
 
       final eventList = EventListRobot(tester);
       final eventDetail = EventDetailRobot(tester);
@@ -564,7 +563,7 @@ void main() {
       fakeFilePicker.setMockError(Exception('File picker error simulation'));
 
       await intake.tapUploadDocument();
-      await tester.pumpAndSettle();
+      await boundedSettle(tester);
 
       // Verify SnackBar warning shows
       expect(find.text('Nepodařilo se nahrát soubor. Zkuste to znovu.'), findsOneWidget);

@@ -4,7 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:denik_zza/main.dart' as app;
 import 'package:denik_zza/utils/mode_coordinator.dart';
 import 'package:denik_zza/database/database_wrapper.dart';
-import 'package:denik_zza/database/drift_database_connector.dart';
+import '../../infrastructure/helpers/db_access.dart';
 import 'package:denik_zza/services/system/system_interface.dart';
 
 import '../../infrastructure/helpers/fake_file_picker.dart';
@@ -29,7 +29,7 @@ void main() {
       final uniqueTestName = 'screenshot_showcase_${DateTime.now().millisecondsSinceEpoch}';
       await ModeCoordinator.setIntegrationTestMode(testName: uniqueTestName);
       
-      final db = (DatabaseWrapper.getDatabase() as DriftDatabaseConnector).appDatabase;
+      final db = getAppDatabase();
 
       // Seed 1 event and 1 baseline participant for autocomplete matching
       final setup = await TestDataBuilder.forTest(uniqueTestName)
@@ -39,7 +39,7 @@ void main() {
 
       seededEventId = setup.eventId;
 
-      final connector = DatabaseWrapper.getDatabase() as DriftDatabaseConnector;
+      final connector = getDriftConnector();
       await connector.updateCurrentEvent(seededEventId);
 
       fakeFilePicker = FakeFilePicker();

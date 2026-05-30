@@ -191,12 +191,13 @@ All DB assertions in one place. Key methods:
 
 ```dart
 // Seed full dataset in setUp (backend)
-final db = (DatabaseWrapper.getDatabase() as DriftDatabaseConnector).appDatabase;
+import '../../infrastructure/helpers/db_access.dart';
+final db = getAppDatabase();
 await JurskyParkSeeder.seed(db);
 
 // Then launch app and go straight to the feature under test
 app.main();
-await tester.pumpAndSettle();
+await boundedSettle(tester);
 // → App boots with all 15 participants already in DB
 ```
 
@@ -251,7 +252,7 @@ void main() {
   group('Focused - My Feature', () {
     setUp(() async {
       await ModeCoordinator.setIntegrationTestMode(testName: 'focused_my_feature');
-      final db = (DatabaseWrapper.getDatabase() as DriftDatabaseConnector).appDatabase;
+      final db = getAppDatabase();
       await JurskyParkSeeder.seed(db); // full 15-participant dataset
     });
 

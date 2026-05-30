@@ -4,7 +4,7 @@ import '../../infrastructure/diagnostics/test_bootstrap.dart';
 import 'package:denik_zza/main.dart' as app;
 import 'package:denik_zza/utils/mode_coordinator.dart';
 import 'package:denik_zza/database/database_wrapper.dart';
-import 'package:denik_zza/database/drift_database_connector.dart';
+import '../../infrastructure/helpers/db_access.dart';
 import 'package:denik_zza/utils/app_logger.dart';
 
 import '../../infrastructure/data/datasets/jursky_park_data.dart';
@@ -68,13 +68,12 @@ void main() {
       await ModeCoordinator.setIntegrationTestMode(
         testName: uniqueTestName,
       );
-      final db =
-          (DatabaseWrapper.getDatabase() as DriftDatabaseConnector).appDatabase;
+        final db = getAppDatabase();
       AppLogger.l.i('[ParticipantEdit] Seeding Jurský Park dataset');
         seededEventId = await JurskyParkSeeder.seed(db);
 
       // Ensure connector/cache + FileManager are updated to the seeded event
-      final connector = DatabaseWrapper.getDatabase() as DriftDatabaseConnector;
+      final connector = getDriftConnector();
         await connector.updateCurrentEvent(seededEventId);
     });
 
