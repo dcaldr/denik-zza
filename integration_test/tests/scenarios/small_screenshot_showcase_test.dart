@@ -3,7 +3,6 @@ import 'package:integration_test/integration_test.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:denik_zza/main.dart' as app;
 import 'package:denik_zza/utils/mode_coordinator.dart';
-import 'package:denik_zza/database/database_wrapper.dart';
 import '../../infrastructure/helpers/db_access.dart';
 import 'package:denik_zza/services/system/system_interface.dart';
 
@@ -62,7 +61,7 @@ void main() {
 
       // --- SCREEN 1: EVENT LIST (Empty/Clean State) ---
       await eventList.verifyPageShown();
-      await captureShowcasePng('01_event_list_empty', 'EventListScreen', tester);
+      await captureShowcasePng('small_screenshot_showcase', '01_event_list_empty', 'EventListScreen', tester);
 
       // Navigate into the seeded Event Detail screen
       await eventList.selectEvent(seededEventId);
@@ -70,7 +69,7 @@ void main() {
 
       // --- SCREEN 2: EVENT DETAIL (Dashboard State) ---
       await eventDetail.verifyPageShown();
-      await captureShowcasePng('02_event_detail_dashboard', 'EventDetailScreen', tester);
+      await captureShowcasePng('small_screenshot_showcase', '02_event_detail_dashboard', 'EventDetailScreen', tester);
 
       // Navigate to Intake Form
       await eventDetail.tapIntakeFormFromDrawer();
@@ -78,7 +77,7 @@ void main() {
 
       // --- SCREEN 3: INTAKE SCREEN (Empty State) ---
       await intake.verifyPageShown();
-      await captureShowcasePng('03_intake_form_empty', 'NewIntakeFormImprovedScreen', tester);
+      await captureShowcasePng('small_screenshot_showcase', '03_intake_form_empty', 'NewIntakeFormImprovedScreen', tester);
 
       // --- SCREEN 4: INTAKE AUTOCOMPLETE (Mid-Input State) ---
       // Focus field and input search text to show dropdown
@@ -96,7 +95,7 @@ void main() {
         isTrue,
         reason: 'Autocomplete suggestion should appear before screenshot capture',
       );
-      await captureShowcasePng('04_intake_autocomplete_mid_input', 'NewIntakeFormImprovedScreen', tester);
+      await captureShowcasePng('small_screenshot_showcase', '04_intake_autocomplete_mid_input', 'NewIntakeFormImprovedScreen', tester);
 
       // Complete selection
       await tester.tap(find.text('Božena Němcová').last);
@@ -128,7 +127,7 @@ void main() {
       await intake.modifyNote('Dorazila v doprovodu rodičů. Všechny dokumenty kompletní.');
 
       // Capture filled showcase state just before saving
-      await captureShowcasePng('05_intake_form_filled_showcase', 'NewIntakeFormImprovedScreen', tester);
+      await captureShowcasePng('small_screenshot_showcase', '05_intake_form_filled_showcase', 'NewIntakeFormImprovedScreen', tester);
 
       // Clean save to complete test run safely
       await intake.tapSaveAndArrived();

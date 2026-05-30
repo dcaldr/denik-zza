@@ -3,18 +3,15 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
 import 'package:path/path.dart' as path;
 import 'package:file_picker/file_picker.dart';
 import 'package:denik_zza/main.dart' as app;
-import 'package:denik_zza/utils/mode_coordinator.dart';
 import 'package:denik_zza/database/database_wrapper.dart';
 import 'package:denik_zza/utils/app_logger.dart';
 import 'package:denik_zza/services/system/system_interface.dart';
 import 'package:denik_zza/screens2/participant_registration_form.dart';
 
 import '../data/datasets/jursky_park_data.dart';
-import '../robots/app_drawer_robot.dart';
 import '../robots/event_list_robot.dart';
 import '../robots/event_editor_robot.dart';
 import '../robots/event_detail_robot.dart';
@@ -37,10 +34,29 @@ import '../helpers/test_step_logger.dart';
 import 'event_setup_scenario.dart';
 import 'participant_registration_scenario.dart';
 import 'process_intake_scenario.dart';
-import '../../../test/setup_templates/hardcoded_setup.dart';
 import '../../../test/utils/capturing_system_interface.dart';
 
 typedef ScreenshotCallback = Future<void> Function(String filename, String screenName);
+
+const jurskyParkScreenshotPlan = <(String filename, String screenName)>[
+  ('01_event_list_empty', 'EventListScreen'),
+  ('02_event_editor_empty', 'EventEditorScreen'),
+  ('03_event_editor_filled', 'EventEditorScreen'),
+  ('04_event_list_populated', 'EventListScreen'),
+  ('05_event_detail_empty', 'EventDetailScreen'),
+  ('06_participant_editor_empty', 'ParticipantEditorScreen'),
+  ('07_participant_editor_filled', 'ParticipantEditorScreen'),
+  ('08_event_detail_populated', 'EventDetailScreen'),
+  ('09_intake_form_empty', 'NewIntakeFormImprovedScreen'),
+  ('10_intake_form_autocomplete_open', 'NewIntakeFormImprovedScreen'),
+  ('11_intake_form_filled_showcase', 'NewIntakeFormImprovedScreen'),
+  ('12_participant_detail_showcase', 'ParticipantDetailScreen'),
+  ('13_first_print_showcase', 'FirstPrintScreen'),
+  ('14_new_record_empty', 'NewRecordPageScreen'),
+  ('15_new_record_filled', 'NewRecordPageScreen'),
+  ('16_print_center_populated', 'PrintCenterScreen'),
+  ('17_print_center_empty', 'PrintCenterScreen'),
+];
 
 /// Core sequence of steps for the Jurský Park E2E workflow.
 /// Decoupled to allow 100% DRY reuse in both standard verification and screenshot generation.
@@ -53,6 +69,18 @@ Future<void> runJurskyParkWorkflow({
   /// selection path as the protected E2E test for better parity.
   bool useAutocompleteForScreenshot = true,
 }) async {
+  final capturedScreenshotNames = <String>[];
+  final ScreenshotCallback? screenshotCallback = onScreenshot == null
+      ? null
+      : (String filename, String screenName) async {
+          capturedScreenshotNames.add(filename);
+          await onScreenshot(filename, screenName);
+        };
+
+  final expectedScreenshotNames = jurskyParkScreenshotPlan
+      .map((entry) => entry.$1)
+      .toList(growable: false);
+
   final dashboard = EventListRobot(tester);
   final eventEditor = EventEditorRobot(tester);
   final eventDetail = EventDetailRobot(tester);
@@ -98,7 +126,7 @@ Future<void> runJurskyParkWorkflow({
     for (final entry in records) {
       final p = entry.key;
       final record = entry.value;
-      if (entry == records.first && isFirstBatch && onScreenshot != null) {
+      if (entry == records.first && isFirstBatch && screenshotCallback != null) {
         await newRecord.selectParticipant('${p.jmeno} ${p.prijmeni}');
         await newRecord.enterTitle(record.nazev);
         await newRecord.enterDescription(record.popis);
@@ -108,7 +136,7 @@ Future<void> runJurskyParkWorkflow({
         if (record.poznamka != null) {
           await newRecord.enterNote(record.poznamka!);
         }
-        await onScreenshot('15_new_record_filled', 'NewRecordPageScreen');
+        await screenshotCallback('15_new_record_filled', 'NewRecordPageScreen');
         await newRecord.tapSave();
       } else {
         await newRecord.createRecordFromTestData(
@@ -130,8 +158,8 @@ Future<void> runJurskyParkWorkflow({
     await tester.pump();
     await dashboard.waitForKey('EventList_add_button',
         timeout: const Duration(seconds: 5));
-    if (onScreenshot != null) {
-      await onScreenshot('01_event_list_empty', 'EventListScreen');
+    if (screenshotCallback != null) {
+      await screenshotCallback('01_event_list_empty', 'EventListScreen');
     }
   });
 
@@ -147,7 +175,7 @@ Future<void> runJurskyParkWorkflow({
       description: jurskyParkEvent.description,
       dateFrom: DateTime.parse(jurskyParkEvent.dateFrom),
       dateTo: DateTime.parse(jurskyParkEvent.dateTo),
-      onScreenshot: onScreenshot,
+      onScreenshot: screenshotCallback,
     );
 
     // Wait for event to appear
@@ -156,8 +184,8 @@ Future<void> runJurskyParkWorkflow({
     expect(eventFound, isTrue,
         reason: 'Event should appear in dashboard');
 
-    if (onScreenshot != null) {
-      await onScreenshot('04_event_list_populated', 'EventListScreen');
+    if (screenshotCallback != null) {
+      await screenshotCallback('04_event_list_populated', 'EventListScreen');
     }
 
     // ✅ DB VERIFICATION
@@ -168,8 +196,8 @@ Future<void> runJurskyParkWorkflow({
     await dashboard.tapEvent(jurskyParkEvent.title);
     await eventDetail.waitForKey('EventDetail_addButton');
 
-    if (onScreenshot != null) {
-      await onScreenshot('05_event_detail_empty', 'EventDetailScreen');
+    if (screenshotCallback != null) {
+      await screenshotCallback('05_event_detail_empty', 'EventDetailScreen');
     }
 
     await eventDetail.tapAddParticipant();
@@ -194,7 +222,7 @@ Future<void> runJurskyParkWorkflow({
         participant: p,
         manualEntry: manualEntry,
         index: i,
-        onScreenshot: onScreenshot,
+        onScreenshot: screenshotCallback,
       );
 
       await dbHelpers.waitForParticipantPersisted(
@@ -247,15 +275,15 @@ Future<void> runJurskyParkWorkflow({
     await boundedSettle(tester);
     await eventDetail.verifyPageShown();
 
-    if (onScreenshot != null) {
-      await onScreenshot('08_event_detail_populated', 'EventDetailScreen');
+    if (screenshotCallback != null) {
+      await screenshotCallback('08_event_detail_populated', 'EventDetailScreen');
     }
 
     await dashboard.navigateToIntakeForm();
     await intake.waitForKey('IntakeForm_saveAndArrived_button');
 
-    if (onScreenshot != null) {
-      await onScreenshot('11_intake_form_empty', 'NewIntakeFormImprovedScreen');
+    if (screenshotCallback != null) {
+      await screenshotCallback('09_intake_form_empty', 'NewIntakeFormImprovedScreen');
     }
   });
 
@@ -381,7 +409,7 @@ Future<void> runJurskyParkWorkflow({
           await intake.verifyDocumentUploaded();
         }
       },
-      onScreenshot: onScreenshot,
+      onScreenshot: screenshotCallback,
       useAutocompleteForScreenshot: useAutocompleteForScreenshot,
     );
   });
@@ -453,8 +481,8 @@ Future<void> runJurskyParkWorkflow({
     await participantDetail
         .verifyParticipantName('${jara.jmeno} ${jara.prijmeni}');
 
-    if (onScreenshot != null) {
-      await onScreenshot('09_participant_detail_showcase', 'ParticipantDetailScreen');
+    if (screenshotCallback != null) {
+      await screenshotCallback('12_participant_detail_showcase', 'ParticipantDetailScreen');
     }
 
     // Tap Edit
@@ -538,8 +566,8 @@ Future<void> runJurskyParkWorkflow({
 
     await firstPrint.verifyPageShown();
 
-    if (onScreenshot != null) {
-      await onScreenshot('10_first_print_showcase', 'FirstPrintScreen');
+    if (screenshotCallback != null) {
+      await screenshotCallback('13_first_print_showcase', 'FirstPrintScreen');
     }
 
     // Step 0: Explanation
@@ -584,8 +612,8 @@ Future<void> runJurskyParkWorkflow({
     await dashboard.navigateToNewRecordPage();
     await newRecord.waitForKey('NewRecordPage_participantAutocomplete');
 
-    if (onScreenshot != null) {
-      await onScreenshot('14_new_record_empty', 'NewRecordPageScreen');
+    if (screenshotCallback != null) {
+      await screenshotCallback('14_new_record_empty', 'NewRecordPageScreen');
     }
 
     await newRecord.selectParticipant('Jára Cimrman');
@@ -845,8 +873,8 @@ Future<void> runJurskyParkWorkflow({
     await dashboard.navigateToPrintCenter();
     await printCenter.verifyPageShown();
 
-    if (onScreenshot != null) {
-      await onScreenshot('16_print_center_populated', 'PrintCenterScreen');
+    if (screenshotCallback != null) {
+      await screenshotCallback('16_print_center_populated', 'PrintCenterScreen');
     }
 
     await printCenter.tapPersonModeCard();
@@ -1257,14 +1285,21 @@ Future<void> runJurskyParkWorkflow({
     expect(popped, isTrue);
     await printCenter.verifyPageShown();
 
-    if (onScreenshot != null) {
-      await onScreenshot('17_print_center_empty', 'PrintCenterScreen');
+    if (screenshotCallback != null) {
+      await screenshotCallback('17_print_center_empty', 'PrintCenterScreen');
     }
   });
 
   await logger.step(
       'Final Integrity Check (ExpectedWorldState + Records)', () async {
     await world.verifyAll(dbHelpers, checkRecords: true);
+  });
+
+  await logger.step('Verify Screenshot Contract', () async {
+    if (screenshotCallback == null) return;
+    expect(capturedScreenshotNames, equals(expectedScreenshotNames),
+        reason:
+            'Jurský Park screenshots should be captured once each in flow order');
   });
 
   await logger.step('Write PDF manifest for review', () async {

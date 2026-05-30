@@ -109,7 +109,7 @@ Future<void> runProcessIntakeScenario({
       }
 
       // 12. suggestions dropdown open
-      await onScreenshot('12_intake_form_autocomplete_open', 'NewIntakeFormImprovedScreen');
+      await onScreenshot('10_intake_form_autocomplete_open', 'NewIntakeFormImprovedScreen');
 
       await tester.tap(find.text(fullName).last);
       await boundedSettle(tester);
@@ -125,7 +125,7 @@ Future<void> runProcessIntakeScenario({
       case 1: // P2 Božena
         await intake.modifyNote('Poznámka intake: Dorazil včas');
         if (onScreenshot != null) {
-          await onScreenshot('13_intake_form_filled_showcase', 'NewIntakeFormImprovedScreen');
+          await onScreenshot('11_intake_form_filled_showcase', 'NewIntakeFormImprovedScreen');
         }
         await intake.tapSaveAndArrived();
         await onParticipantSaved(p, true);

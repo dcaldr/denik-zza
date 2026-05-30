@@ -10,7 +10,12 @@ import 'screen_tracker.dart';
 /// Passive screenshot capture helper.
 /// Bypasses VM channels and extracts PNG bytes directly from the root RepaintBoundary.
 /// Strictly non-intrusive (performs no tester.pump() calls to avoid state/focus disruption).
-Future<void> captureShowcasePng(String filename, String screenName, WidgetTester tester) async {
+Future<void> captureShowcasePng(
+  String suiteName,
+  String filename,
+  String screenName,
+  WidgetTester tester,
+) async {
   ui.Image? image;
   try {
     final boundary = app.MyApp.rootRepaintBoundaryKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
@@ -27,18 +32,7 @@ Future<void> captureShowcasePng(String filename, String screenName, WidgetTester
     }
 
     final bytes = byteData.buffer.asUint8List();
-    
-    // Categorize screenshots into subfolders
-    String subfolder = 'test_outputs/screenshots/misc';
-    if (filename.startsWith('0') && filename.length <= 3) {
-      subfolder = 'test_outputs/screenshots/milestones';
-    } else if (filename.startsWith('autocomplete_')) {
-      subfolder = 'test_outputs/screenshots/autocomplete';
-    } else if (filename.startsWith('step_')) {
-      subfolder = 'test_outputs/screenshots/steps';
-    }
-    
-    final file = File('$subfolder/$filename.png');
+    final file = File('test_outputs/screenshots/$suiteName/$filename.png');
     await file.create(recursive: true);
     await file.writeAsBytes(bytes);
 

@@ -1,14 +1,11 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:denik_zza/main.dart' as app;
 import 'package:denik_zza/utils/mode_coordinator.dart';
 
 import '../../infrastructure/helpers/test_step_logger.dart';
 import '../../infrastructure/helpers/screenshot_capture_helper.dart';
 import '../../infrastructure/helpers/screen_tracker.dart';
 import '../../infrastructure/helpers/teardown_helpers.dart';
-import '../../infrastructure/helpers/bounded_settle.dart';
 import '../../infrastructure/scenarios/jursky_park_workflow.dart';
 
 void main() {
@@ -31,28 +28,21 @@ void main() {
     });
 
     testWidgets('Generate all E2E milestone showcase screenshots', (tester) async {
-      // 1. Launch App
-      app.main();
-      await boundedSettle(tester);
-
-      try {
-        // 2. Execute Jurský Park E2E workflow with passive callbacks
-        final logger = TestStepLogger();
-        await runJurskyParkWorkflow(
-          tester: tester,
-          logger: logger,
-          onScreenshot: (filename, screenName) async {
-            await captureShowcasePng(filename, screenName, tester);
-          },
-          // Make screenshot run use the same intake selection path as
-          // the protected E2E to avoid exercising the autocomplete branch
-          // that can cause divergent behaviour.
-          useAutocompleteForScreenshot: false,
-        );
-      } finally {
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pump();
-      }
+      // Workflow handles app.main() + tester.pump() internally — do NOT
+      // launch the app here; double runApp() causes non-deterministic race
+      // conditions (duplicate medications, stale autocomplete data).
+      final logger = TestStepLogger();
+      await runJurskyParkWorkflow(
+        tester: tester,
+        logger: logger,
+        onScreenshot: (filename, screenName) async {
+          await captureShowcasePng('jursky_park', filename, screenName, tester);
+        },
+        // Enable autocomplete screenshot path to capture the full dropdown
+        // showcase (screenshot 12). Previously disabled as a workaround for
+        // the double app.main() race condition — now safe with single launch.
+        useAutocompleteForScreenshot: true,
+      );
     });
   });
 }
