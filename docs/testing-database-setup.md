@@ -429,6 +429,33 @@ print('Persistent: ${DatabaseWrapper.isUsingPersistentStorage()}');
 print('Global override: ${DatabaseTestHelper.getGlobalTestDatabaseOverride()}');
 ```
 
+## UI & IO Test Stability: quick rules
+
+Short checklist to avoid brittle UI tests and spurious CI failures:
+
+- Never rely on single, short fixed pumps (e.g., `tester.pump(Duration(milliseconds: 50))`). These hide race conditions and vary across machines. Use deterministic seams or bounded polling helpers instead.
+- When testing code paths that involve disk or platform channels, prefer a small test seam that simulates the subsystem (for example `FileManager().setTestPutZpusobilostHook(...)`) rather than doing real IO in widget tests.
+- Use the shared helpers in `test/test_helpers/pump_helpers.dart`: `pumpUntilFound` and `pumpUntilGone` — they poll until the desired UI state appears or a timeout elapses.
+- Always clear test hooks in `tearDown()` to avoid leaking state between tests.
+
+Example (seam + robust wait):
+
+```dart
+setUp(() {
+  FileManager().setTestMode();
+  FileManager().setTestPutZpusobilostHook((_) async => throw FileOperationException('File too large'));
+});
+
+tearDown(() {
+  FileManager().setTestPutZpusobilostHook(null);
+});
+
+testWidgets('shows size-specific SnackBar when file too large', (tester) async {
+  // trigger upload
+  await pumpUntilFound(tester, find.textContaining('Soubor je příliš velký'));
+});
+```
+
 ## Best Practices
 
 1. **Always Clean Up**: Use tearDown() to reset to production mode

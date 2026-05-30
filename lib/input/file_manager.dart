@@ -7,6 +7,7 @@ import 'package:denik_zza/database/database_wrapper.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
 import 'package:logger/logger.dart';
 import 'package:denik_zza/utils/app_logger.dart';
+import 'package:meta/meta.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:denik_zza/utils/file_exceptions.dart';
 import 'package:denik_zza/utils/file_ops_atomic.dart';
@@ -333,6 +334,20 @@ class FileManager {
     _updateSubFoldersForMode();
   }
 
+  // TEST-ONLY: hook to simulate `putZpusobilost` behaviour in widget/unit tests.
+  // Tests may set this to a function that either returns a filename or throws
+  // a FileOperationException to simulate upload errors. This field is ignored
+  // in production when not set.
+  @visibleForTesting
+  Future<String> Function(File pickedFile)? _testPutZpusobilostHook;
+
+  /// Set a test hook to simulate `putZpusobilost` behaviour. Pass `null` to
+  /// clear the hook. Visible for testing only.
+  @visibleForTesting
+  void setTestPutZpusobilostHook(Future<String> Function(File pickedFile)? hook) {
+    _testPutZpusobilostHook = hook;
+  }
+
   /// Set FileManager mode with optional test output path
   ///
   /// Usage:
@@ -489,6 +504,15 @@ class FileManager {
   /// Returns the filename on success. Throws FileOperationException on any failure.
   Future<String> putZpusobilost(File pickedFile) async {
     AppLogger.l.d('[FileManager] putZpusobilost START picked=${pickedFile.path} mode=${_mode.value}');
+    // (diagnostics removed) use AppLogger for persistent logs
+
+    // If tests provided a seam hook, run it first. This allows tests to
+    // deterministically simulate upload failures (eg. 'File too large')
+    // without touching the real filesystem. The hook is test-only and
+    // defaults to null in production.
+    if (_testPutZpusobilostHook != null) {
+      return await _testPutZpusobilostHook!(pickedFile);
+    }
     if (_mode == FileManagerMode.inMemory) {
       logger.d('Zpusobilost upload skipped (memory mode) - returning absolute path');
       AppLogger.l.d('[FileManager] putZpusobilost SKIP memory mode -> ${pickedFile.path}');
@@ -598,8 +622,11 @@ class FileManager {
   Future<bool> verifyWritableReadable(Directory dir) async {
     final probe = File(path.join(dir.path, '.io_probe'));
     try {
+      print('FILEMANAGER TRACE: probe write start ${probe.path} at ${DateTime.now()}');
       await probe.writeAsString('probe');
+      print('FILEMANAGER TRACE: probe write done ${probe.path} at ${DateTime.now()}');
       final content = await probe.readAsString();
+      print('FILEMANAGER TRACE: probe read done len=${content.length} at ${DateTime.now()}');
       await probe.delete();
       return content == 'probe';
     } catch (e, st) {

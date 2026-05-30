@@ -76,6 +76,7 @@ Future<File> writeBytesAtomic(File target, Uint8List bytes) async {
       } catch (err, st) {
         AppLogger.l.w('Failed to delete temp file ${tmp.path}', error: err, stackTrace: st);
       }
+
       // Non-retryable permission errors should bubble up immediately
       if (e is FileSystemException && _isPermissionError(e)) {
         throw PermissionDeniedException('Permission denied writing atomic bytes to ${target.path}', e);
