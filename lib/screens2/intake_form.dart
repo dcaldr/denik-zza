@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:denik_zza/screens2/widgets/app_drawer.dart';
 import 'package:denik_zza/screens2/widgets/intake_bottom_row.dart';
@@ -8,7 +7,6 @@ import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
 import 'package:denik_zza/screens2/participant_registration_form.dart';
 import 'package:denik_zza/utils/app_logger.dart';
 import '../database/database_wrapper.dart';
-import '../input/file_manager.dart';
 
 /// IntakeForm widget for managing participant check-in process
 /// Handles person selection, form editing, restrictions, and file uploads
@@ -29,7 +27,6 @@ class _OldIntakeFormState extends State<OldIntakeForm> {
   
   // Selected person and related data
   MemoryOsoba? selectedPerson;
-  Directory? zpusobilostFolder;
   
   // Form validation function
   bool Function()? _validateParticipantForm;
@@ -42,7 +39,6 @@ class _OldIntakeFormState extends State<OldIntakeForm> {
   @override
   void initState() {
     super.initState();
-    _loadZpusobilostFolder();
     _loadAvailablePersons();
     _initializeWidgets();
   }
@@ -77,21 +73,6 @@ class _OldIntakeFormState extends State<OldIntakeForm> {
     });
     // Refresh available persons
     _loadAvailablePersons();
-  }
-
-  Future<void> _loadZpusobilostFolder() async {
-    try {
-      final folder = await FileManager().getZpusobilostFolder();
-      if (!mounted) {
-        return;
-      }
-      setState(() => zpusobilostFolder = folder);
-    } catch (e, st) {
-      AppLogger.l.w('OldIntakeForm failed to load zpusobilost folder', error: e, stackTrace: st);
-      if (mounted) {
-        setState(() => zpusobilostFolder = null);
-      }
-    }
   }
 
   /// Load available persons for autocomplete (minimal implementation for compatibility)
@@ -184,7 +165,6 @@ class _OldIntakeFormState extends State<OldIntakeForm> {
                           IntakeMainContent(
                             selectedPerson: selectedPerson,
                             onFileUploaded: _onFileUploaded,
-                            zpusobilostFolder: zpusobilostFolder,
                             participantRegistrationForm: _participantRegistrationForm!,
                             personRow: IntakePersonRow(
                               onPersonSelected: _onPersonSelected,

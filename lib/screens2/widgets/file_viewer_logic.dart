@@ -33,7 +33,7 @@ class _FileViewerLogicState extends State<FileViewerLogic> {
           _filePath = pickedFile.path;
         });
         try {
-          final newFilePath = await FileManager().putZpusobilost(pickedFile);
+          final newFilePath = await FileManager().copyToEventFolder(pickedFile, 'zpusobilosti');
           if (!mounted) {
             return;
           }

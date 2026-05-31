@@ -1,7 +1,5 @@
-import 'dart:io';
 import '../../database/in_memory_structures_tmp/memory_osoba.dart';
 import '../../database/database_wrapper.dart';
-import '../../input/file_manager.dart';
 import '../../utils/app_logger.dart';
 import '../widgets/memory_restriction_widget.dart';
 import '../../shared/safe_change_notifier.dart';
@@ -17,7 +15,6 @@ class IntakeController extends SafeChangeNotifier {
   
   // Current state
   MemoryOsoba? selectedPerson;
-  Directory? zpusobilostFolder;
   List<MemoryOsoba> _availablePersons = [];
   
   // Validation function reference
@@ -25,18 +22,9 @@ class IntakeController extends SafeChangeNotifier {
   
   // Future to track async background loading of participant details
   Future<void>? _loadingFuture;
-    /// Initialize the controller
+  
+  /// Initialize the controller
   Future<void> initialize() async {
-    // Try to get zpusobilost folder, but don't fail if unavailable
-    // (may be null in test environments or when no event is selected)
-    try {
-      zpusobilostFolder = await FileManager().getZpusobilostFolder();
-    } catch (e, st) {
-      // Event directory not configured - zpusobilost folder unavailable
-      // This is expected in some test scenarios; log for diagnostics
-      _logger.d('Zpusobilost folder unavailable: $e', error: e, stackTrace: st);
-      zpusobilostFolder = null;
-    }
     
     // Fetch available persons for autocomplete
     await _fetchAvailablePersons();
@@ -220,7 +208,6 @@ class IntakeController extends SafeChangeNotifier {
   // Convenience getters for UI state
   bool get hasSelectedPerson => selectedPerson != null;
   bool get hasValidationFunction => _validateParticipantForm != null;
-  bool get hasZpusobilostFolder => zpusobilostFolder != null;
   
   /// Check if there are unsaved changes (basic implementation)
   bool get hasUnsavedChanges => 

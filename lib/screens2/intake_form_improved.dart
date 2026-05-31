@@ -247,7 +247,6 @@ class _NewIntakeFormImprovedState extends State<NewIntakeFormImproved> {
                 child: IntakeMainContent(
                   selectedPerson: _controller.selectedPerson,
                   onFileUploaded: _onFileUploaded,
-                  zpusobilostFolder: _controller.zpusobilostFolder,
                   participantRegistrationForm: formWidget,
                   personRow: personRow,
                 ),

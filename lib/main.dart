@@ -1,17 +1,10 @@
-import 'package:denik_zza/design_system/zza_app_config.dart';
 import 'package:denik_zza/screens2/event_list.dart';
 import 'package:flutter/material.dart';
-import '../input/file_manager.dart';
+import 'package:denik_zza/shared/app_initializer.dart';
+import 'package:denik_zza/design_system/zza_app_config.dart';
 
 void main() async {
-  // Shared initialization (Locales, Formatting)
-  await ZzaAppConfig.initialize();
-
-  // Backend initialization (Files, DB)
-  FileManager();
-  FileManager().changeEvent().catchError((error) {
-    // Graceful catch for startup desync / missing folder issues
-  });
+  await AppInitializer.bootstrap();
 
   runApp(const MyApp());
 }

@@ -265,8 +265,10 @@ class DriftDatabaseConnector implements DatabaseInterface {
     // FIRST: Update cache so getCurrentActionID() returns correct value
     await _driftDatabase.updateCache(CacheCompanion(
         id: const Value(1), currentActionID: Value(currentEventID)));
-    // THEN: Sync FileManager.eventDir from the updated cache
-    await FileManager().changeEvent();
+    // THEN: Retrieve the current event action to get its path
+    final event = await getCurrentAction();
+    // FINALLY: Sync FileManager.eventDir from the event directory path
+    await FileManager().changeEvent(event?.domovskyAdresarPath);
   }
 
   @override

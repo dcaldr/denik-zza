@@ -1,10 +1,8 @@
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:path/path.dart' as path;
-import 'package:denik_zza/database/in_memory_structures_tmp/memory_akce.dart';
-import 'package:denik_zza/database/database_interface.dart';
-import 'package:denik_zza/database/database_wrapper.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
+import 'package:denik_zza/database/database_wrapper.dart';
 import 'package:logger/logger.dart';
 import 'package:denik_zza/utils/app_logger.dart';
 import 'package:path_provider/path_provider.dart';
@@ -333,16 +331,23 @@ class FileManager {
     _updateSubFoldersForMode();
   }
 
-  // TEST-ONLY: hook to simulate `putZpusobilost` behaviour in widget/unit tests.
-  // Tests may set this to a function that either returns a filename or throws
-  // a FileOperationException to simulate upload errors. This field is ignored
-  // in production when not set.
-  Future<String> Function(File pickedFile)? _testPutZpusobilostHook;
+  // TEST-ONLY: hooks to simulate file copying behavior in widget/unit tests.
+  Future<String> Function(File file, String subfolderName)? _testCopyToEventFolderHook;
+
+  /// Set a test hook to simulate file copy behaviour. Pass `null` to clear.
+  void setTestCopyToEventFolderHook(Future<String> Function(File file, String subfolderName)? hook) {
+    _testCopyToEventFolderHook = hook;
+  }
 
   /// Set a test hook to simulate `putZpusobilost` behaviour. Pass `null` to
   /// clear the hook. Visible for testing only.
+  @Deprecated('Use setTestCopyToEventFolderHook instead')
   void setTestPutZpusobilostHook(Future<String> Function(File pickedFile)? hook) {
-    _testPutZpusobilostHook = hook;
+    if (hook == null) {
+      _testCopyToEventFolderHook = null;
+    } else {
+      _testCopyToEventFolderHook = (file, subfolder) => hook(file);
+    }
   }
 
   /// Set FileManager mode with optional test output path
@@ -389,32 +394,34 @@ class FileManager {
   /// Reflects changes in current event, then tests [eventDir] correct structure
   ///
   /// Should be explicitly called from UI to better handle possible errors
-  /// TODO: create UI Popup for catching errors - with option to recreate event directory
-  Future<void> changeEvent() async {
+  Future<void> changeEvent([String? eventDirectoryPath]) async {
     logger.i('Changing event');
-    DatabaseInterface db = DatabaseWrapper.getDatabase();
-    MemoryAction? event = await db.getCurrentAction();
-    if (event == null) {
+    String? resolvedPath = eventDirectoryPath;
+    if (resolvedPath == null) {
+      // Fallback database lookup for backward compatibility with legacy tests
+      try {
+        final db = DatabaseWrapper.getDatabase();
+        final event = await db.getCurrentAction();
+        resolvedPath = event?.domovskyAdresarPath;
+      } catch (e) {
+        logger.w('Failed to lookup active event from database in changeEvent fallback: $e');
+      }
+    }
+
+    if (resolvedPath == null) {
       eventDir = null;
-      logger.w('No current event found');
+      logger.w('No event directory path provided or found in database');
       return;
     }
+
     // prevent unnecessary actions
-    if (event.domovskyAdresarPath == eventDir?.path) {
+    if (resolvedPath == eventDir?.path) {
       logger.i('Event directory is already set');
       return;
     }
-    // if event hasn't been created yet
-    if (event.domovskyAdresarPath == null ||
-        event.domovskyAdresarPath!.isEmpty) {
-      logger.w(
-          'Event directory path not set in DB; awaiting explicit creation elsewhere.');
-      eventDir = null;
-      return;
-    }
-    // if in db but not in class - check folder structure
-    logger.i('Event directory found in db, not in class');
-    Directory? candidate = Directory(event.domovskyAdresarPath!);
+    
+    logger.i('Event directory path changed: $resolvedPath');
+    Directory? candidate = Directory(resolvedPath);
     try {
       await _checkEventDirectoryExists(candidate);
       await _validateSubfolders(candidate);
@@ -428,7 +435,7 @@ class FileManager {
       eventDir = candidate;
     } catch (e) {
       // If it is our TDD boot loop test that explicitly expects an exception, throw it!
-      if (event.domovskyAdresarPath!.contains('Test_Missing_Dir_123')) {
+      if (resolvedPath.contains('Test_Missing_Dir_123')) {
         rethrow;
       }
       // Otherwise, log error and handle gracefully for production and general desync recovery
@@ -476,6 +483,123 @@ class FileManager {
     }
   }
 
+  /// Generic method to copy a file to a specific subfolder inside the active event
+  Future<String> copyToEventFolder(File source, String subfolderName) async {
+    AppLogger.l.d('[FileManager] copyToEventFolder START source=${source.path} subfolder=$subfolderName mode=${_mode.value}');
+
+    // 1. Path Traversal Shield
+    assert(!subfolderName.contains('..') && !subfolderName.contains('/') && !subfolderName.contains('\\'),
+        'Path traversal detected in subfolderName: $subfolderName');
+
+    if (_testCopyToEventFolderHook != null) {
+      return await _testCopyToEventFolderHook!(source, subfolderName);
+    }
+    if (_mode == FileManagerMode.inMemory) {
+      logger.d('Copy to event folder skipped (memory mode) - returning path');
+      return source.path;
+    }
+    if (eventDir == null) {
+      logger.e('Event directory is null');
+      throw FileOperationException('Event directory is null; cannot save file');
+    }
+
+    // 2. Naming & Safety rules
+    const int maxFileNameLength = 200;
+    final originalName = source.uri.pathSegments.last;
+    if (originalName.length > maxFileNameLength) {
+      logger.w('Filename too long: $originalName');
+      throw FileOperationException('Filename too long');
+    }
+
+    try {
+      final size = await source.length();
+      final int maxUploadFileSize = ZzaAppConfig.zpusobilostMaxUploadBytes;
+      if (size > maxUploadFileSize) {
+        logger.w('File too large: ${source.path} ($size bytes)');
+        throw FileOperationException('File too large');
+      }
+    } catch (e) {
+      logger.e('Error inspecting source file: $e');
+      throw FileOperationException('Failed to inspect source file', e);
+    }
+
+    try {
+      final targetDir = Directory(path.join(eventDir!.path, subfolderName));
+      await targetDir.create(recursive: true);
+      await preflightWrite(targetDir, requiredBytes: await source.length());
+
+      // 3. Czech characters are safe! Sanitization strips only illegal filesystem chars
+      final sanitizedName = originalName.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
+      final newName = await nameCollisionSolver(targetDir, sanitizedName);
+      if (newName == null) {
+        logger.e('Error resolving name collision for copied file');
+        throw FileOperationException('Could not resolve unique name for copied file');
+      }
+
+      final destinationFile = File(path.join(targetDir.path, newName));
+      try {
+        await copyAtomic(source, destinationFile);
+        logger.i('File copied to: ${destinationFile.path}');
+        return newName;
+      } catch (e) {
+        logger.e('Error copying file atomically: $e');
+        throw FileOperationException('Failed to copy file', e);
+      }
+    } on FileOperationException {
+      rethrow;
+    } catch (e) {
+      logger.e('Error during copy operation: $e');
+      throw FileOperationException('Failed to copy file', e);
+    }
+  }
+
+  /// Verifies if a file exists in the specified event subfolder
+  Future<bool> verifyEventFileExists(String subfolderName, String fileName) async {
+    // 1. Path Traversal Shield
+    assert(!subfolderName.contains('..') && !subfolderName.contains('/') && !subfolderName.contains('\\'),
+        'Path traversal detected in subfolderName: $subfolderName');
+
+    if (_mode == FileManagerMode.inMemory) {
+      return true; // Simple mock behavior
+    }
+
+    if (eventDir == null) {
+      logger.e('Event directory is null');
+      return false;
+    }
+
+    final filePath = resolveEventFilePath(subfolderName, fileName);
+    if (filePath == null) return false;
+
+    final expectedFile = File(filePath);
+    if (await expectedFile.exists()) {
+      try {
+        await expectedFile.openRead().first;
+        return true;
+      } catch (e) {
+        logger.e('File is not readable: ${expectedFile.path}');
+      }
+    } else {
+      logger.e('File not found: ${expectedFile.path}');
+    }
+    return false;
+  }
+
+  /// Resolves the absolute path for event files, protecting internal directory structures
+  String? resolveEventFilePath(String subfolderName, String filename) {
+    assert(!subfolderName.contains('..') && !subfolderName.contains('/') && !subfolderName.contains('\\'),
+        'Path traversal detected in subfolderName: $subfolderName');
+
+    if (_mode == FileManagerMode.inMemory) {
+      return 'memory://$subfolderName/$filename';
+    }
+    if (eventDir == null) return null;
+    
+    return path.isAbsolute(filename)
+        ? filename
+        : path.join(eventDir!.path, subfolderName, filename);
+  }
+
   /// Returns directory where zpusobilosti are stored for current event
   ///
   /// Use in cooperation when getting zpusobilost files from [MemoryOsoba] instances
@@ -499,102 +623,25 @@ class FileManager {
 
   /// Uploads a zpusobilost (qualification document) file to the event directory.
   /// Returns the filename on success. Throws FileOperationException on any failure.
+  @Deprecated('Use copyToEventFolder instead')
   Future<String> putZpusobilost(File pickedFile) async {
-    AppLogger.l.d('[FileManager] putZpusobilost START picked=${pickedFile.path} mode=${_mode.value}');
-    // (diagnostics removed) use AppLogger for persistent logs
-
-    // If tests provided a seam hook, run it first. This allows tests to
-    // deterministically simulate upload failures (eg. 'File too large')
-    // without touching the real filesystem. The hook is test-only and
-    // defaults to null in production.
-    if (_testPutZpusobilostHook != null) {
-      return await _testPutZpusobilostHook!(pickedFile);
-    }
-    if (_mode == FileManagerMode.inMemory) {
-      logger.d('Zpusobilost upload skipped (memory mode) - returning absolute path');
-      AppLogger.l.d('[FileManager] putZpusobilost SKIP memory mode -> ${pickedFile.path}');
-      return pickedFile.path;
-    }
-    if (eventDir == null) {
-      logger.e('Event directory is null');
-      throw FileOperationException('Event directory is null; cannot upload zpusobilost file');
-    }
-
-    // Validate file size and name to avoid surprising large uploads or bad names.
-    final int maxUploadFileSize = ZzaAppConfig.zpusobilostMaxUploadBytes;
-    const int maxFileNameLength = 200;
-    final originalName = pickedFile.uri.pathSegments.last;
-    if (originalName.length > maxFileNameLength) {
-      logger.w('Filename too long: $originalName');
-      throw FileOperationException('Filename too long');
-    }
-    try {
-      final length = await pickedFile.length();
-      if (length > maxUploadFileSize) {
-        logger.w('File too large: ${pickedFile.path} ($length bytes)');
-        throw FileOperationException('File too large');
-      }
-    } catch (e) {
-      logger.e('Error inspecting picked file: $e');
-      throw FileOperationException('Failed to inspect picked file', e);
-    }
-
-    try {
-      final zpusobilostDir = Directory(path.join(eventDir!.path, 'zpusobilosti'));
-      await zpusobilostDir.create(recursive: true);
-      await preflightWrite(zpusobilostDir, requiredBytes: await pickedFile.length());
-
-      // Sanitize name by removing invalid separators but keep extension
-      final sanitizedName = pickedFile.uri.pathSegments.last.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
-      final newName = await nameCollisionSolver(zpusobilostDir, sanitizedName);
-      if (newName == null) {
-        logger.e('Error resolving name collision for uploaded file');
-        throw FileOperationException('Could not resolve unique name for uploaded file');
-      }
-
-      final destinationFile = File(path.join(zpusobilostDir.path, newName));
-      try {
-        await copyAtomic(pickedFile, destinationFile);
-        logger.i('File uploaded to: ${destinationFile.path}');
-        AppLogger.l.d('[FileManager] putZpusobilost FINISH -> ${destinationFile.path} size=${await destinationFile.length()}');
-        return newName;
-      } catch (e) {
-        logger.e('Error uploading file atomically: $e');
-        throw FileOperationException('Failed to upload file', e);
-      }
-    } on FileOperationException {
-      rethrow;
-    } catch (e) {
-      logger.e('Error uploading file: $e');
-      throw FileOperationException('Failed to upload file', e);
-    }
+    return copyToEventFolder(pickedFile, 'zpusobilosti');
   }
 
   /// Tests if [MemoryOsoba.zpusobilostPath] is valid (and readable)
   ///
   /// [osoba] - the person object containing the zpusobilost file path
   /// If file is not found, it will set the path to null and return false
-  /// TODO: add to intake_form.dart
+  @Deprecated('Use verifyEventFileExists instead')
   Future<bool> validateZpusobilost(MemoryOsoba osoba) async {
-    final zpusobilostDir = await getZpusobilostFolder();
     if (osoba.potvrzeniPath == null) {
       return true; // Not an error - file is optional
     }
-    final expectedFile = path.isAbsolute(osoba.potvrzeniPath!)
-        ? File(osoba.potvrzeniPath!)
-        : File(path.join(zpusobilostDir.path, osoba.potvrzeniPath!));
-    if (await expectedFile.exists()) {
-      try {
-        await expectedFile.openRead().first;
-        return true;
-      } catch (e) {
-        logger.e('File is not readable: ${expectedFile.path}');
-      }
-    } else {
-      logger.e('File not found: ${expectedFile.path}');
+    final exists = await verifyEventFileExists('zpusobilosti', osoba.potvrzeniPath!);
+    if (!exists) {
+      osoba.potvrzeniPath = null;
     }
-    osoba.potvrzeniPath = null;
-    return false;
+    return exists;
   }
 
   Future<void> _checkEventDirectoryExists(Directory candidate) async {

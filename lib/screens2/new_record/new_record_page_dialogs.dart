@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:path/path.dart' as path;
 
 import 'package:denik_zza/design_system/tokens/app_colors.dart';
 import 'package:denik_zza/design_system/tokens/app_radii.dart';
@@ -177,9 +176,7 @@ class NewRecordPageDialogs {
 
     final resolvedPath = (File(filePath).existsSync())
         ? filePath
-        : (FileManager().eventDir != null && !path.isAbsolute(filePath))
-            ? path.join(FileManager().eventDir!.path, 'zpusobilosti', filePath)
-            : filePath;
+        : FileManager().resolveEventFilePath('zpusobilosti', filePath) ?? filePath;
 
     Navigator.push(
       context,

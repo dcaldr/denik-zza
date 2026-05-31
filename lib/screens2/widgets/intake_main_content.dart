@@ -1,8 +1,8 @@
-import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import '../../database/in_memory_structures_tmp/memory_osoba.dart';
+import 'package:denik_zza/input/file_manager.dart';
 import '../participant_registration_form.dart';
 import 'file_viewer_logic.dart';
 import 'file_viewer_screen_widget.dart';
@@ -10,7 +10,6 @@ import 'package:denik_zza/design_system/tokens/app_spacing.dart';
 import 'package:denik_zza/design_system/tokens/app_breakpoints.dart';
 import 'package:denik_zza/screens2/widgets/zza_scrollable.dart';
 import 'package:denik_zza/design_system/tokens/app_colors.dart';
-import 'package:path/path.dart' as path;
 
 /// Custom ScrollBehavior that enables mouse drag for PageView on desktop.
 class _MouseDragScrollBehavior extends MaterialScrollBehavior {
@@ -25,7 +24,6 @@ class _MouseDragScrollBehavior extends MaterialScrollBehavior {
 class IntakeMainContent extends StatefulWidget {
   final MemoryOsoba? selectedPerson;
   final Function(String) onFileUploaded;
-  final Directory? zpusobilostFolder;
   final ParticipantRegistrationForm participantRegistrationForm;
   final Widget personRow;
 
@@ -33,7 +31,6 @@ class IntakeMainContent extends StatefulWidget {
     super.key,
     required this.selectedPerson,
     required this.onFileUploaded,
-    required this.zpusobilostFolder,
     required this.participantRegistrationForm,
     required this.personRow,
   });
@@ -52,17 +49,15 @@ class _IntakeMainContentState extends State<IntakeMainContent> {
 
   /// Checks if a file has been uploaded for the selected person
   bool get _hasUploadedFile {
-    return widget.zpusobilostFolder != null &&
-        widget.selectedPerson?.potvrzeniPath != null &&
-        widget.selectedPerson!.potvrzeniPath!.isNotEmpty;
+    final p = widget.selectedPerson?.potvrzeniPath;
+    return p != null && p.isNotEmpty;
   }
 
   /// Gets the full file path for the current person's file
   String? _buildFullFilePath() {
     if (!_hasUploadedFile) return null;
     final p = widget.selectedPerson!.potvrzeniPath!;
-    if (path.isAbsolute(p)) return p;
-    return '${widget.zpusobilostFolder!.path}/$p';
+    return FileManager().resolveEventFilePath('zpusobilosti', p);
   }
 
   @override
