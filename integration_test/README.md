@@ -142,6 +142,17 @@ integration_test/
 
 ## Key Concepts
 
+### Naming Convention
+Use these terms consistently when naming tests and grouped test areas:
+
+- `e2e` for the full end-to-end path from start to finish.
+- `workflow` for a focused user flow or a small set of related steps.
+- `targeted` for a narrow troubleshooting or bug-reproduction test.
+- `scenario` for a reusable multi-step UI flow helper.
+- `suite` for an existing top-level grouping of related tests.
+
+Do not invent extra suite layers beyond the existing grouping that already exists in the repo.
+
 ### Robot
 A page-object wrapper around a single screen. Owns all widget `Key` references and provides human-readable action methods. **Never access WidgetTester directly in test runners — go through a Robot**.
 
