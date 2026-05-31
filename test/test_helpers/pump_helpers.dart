@@ -13,7 +13,7 @@ Future<void> pumpUntilFound(WidgetTester tester, Finder finder,
     await tester.pump(interval);
     if (finder.evaluate().isNotEmpty) return;
   }
-  throw TestFailure('pumpUntilFound: ${finder} not found after $timeout');
+  throw TestFailure('pumpUntilFound: $finder not found after $timeout');
 }
 
 /// Polling helper: pump in small intervals until [finder] is gone or timeout.
@@ -25,5 +25,5 @@ Future<void> pumpUntilGone(WidgetTester tester, Finder finder,
     await tester.pump(interval);
     if (finder.evaluate().isEmpty) return;
   }
-  throw TestFailure('pumpUntilGone: ${finder} still present after $timeout');
+  throw TestFailure('pumpUntilGone: $finder still present after $timeout');
 }

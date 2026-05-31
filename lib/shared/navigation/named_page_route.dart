@@ -6,10 +6,9 @@ import 'package:flutter/material.dart';
 class NamedPageRoute<T> extends MaterialPageRoute<T> {
   NamedPageRoute({
     required String routeName,
-    required WidgetBuilder builder,
+    required super.builder,
     RouteSettings? settings,
   }) : super(
-          builder: builder,
           settings: settings ?? RouteSettings(name: routeName),
         );
 }

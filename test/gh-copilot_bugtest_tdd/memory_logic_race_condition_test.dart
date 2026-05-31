@@ -1,6 +1,6 @@
-/// Tests for race conditions in MemoryOmezeniLogic and MemoryLekLogic
-/// Verifies that rapid participant switching doesn't cause restriction/medication
-/// contamination due to non-awaited async operations in reset().
+// Tests for race conditions in MemoryOmezeniLogic and MemoryLekLogic
+// Verifies that rapid participant switching doesn't cause restriction/medication
+// contamination due to non-awaited async operations in reset().
 import 'package:flutter_test/flutter_test.dart';
 import 'package:denik_zza/database/database_wrapper.dart';
 import 'package:denik_zza/database/drift_database/database.dart';

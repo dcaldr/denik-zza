@@ -42,10 +42,10 @@ class _FileViewerLogicState extends State<FileViewerLogic> {
           AppLogger.l.w('Uploading selected file failed', error: e, stackTrace: st);
           if (!mounted) return;
           // Map known file errors to user-friendly localized messages
-          if (e.message.toLowerCase().contains('file too large')) {
+            if (e.message.toLowerCase().contains('file too large')) {
             final mb = (ZzaAppConfig.zpusobilostMaxUploadBytes / (1024 * 1024)).toStringAsFixed(0);
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Soubor je příliš velký — max ${mb} MB')),
+              SnackBar(content: Text('Soubor je příliš velký — max $mb MB')),
             );
           } else {
             ScaffoldMessenger.of(context).showSnackBar(

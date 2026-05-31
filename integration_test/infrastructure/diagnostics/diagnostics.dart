@@ -22,10 +22,10 @@ Future<void> captureFailureArtifacts(
   Map<String, Object?> extraData = const {},
 }) async {
   final maybeBinding = WidgetsBinding.instance;
-  final IntegrationTestWidgetsFlutterBinding? integrationBinding =
+    final IntegrationTestWidgetsFlutterBinding? integrationBinding =
       maybeBinding is IntegrationTestWidgetsFlutterBinding
-          ? maybeBinding as IntegrationTestWidgetsFlutterBinding
-          : null;
+        ? maybeBinding
+        : null;
   final dir = ModeCoordinator.currentTestDirectory;
   final baseDir = dir?.path ?? Directory.current.path;
   final outDir = Directory('$baseDir/diagnostics');

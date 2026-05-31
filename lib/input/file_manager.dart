@@ -7,7 +7,6 @@ import 'package:denik_zza/database/database_wrapper.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
 import 'package:logger/logger.dart';
 import 'package:denik_zza/utils/app_logger.dart';
-import 'package:meta/meta.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:denik_zza/utils/file_exceptions.dart';
 import 'package:denik_zza/utils/file_ops_atomic.dart';
@@ -338,12 +337,10 @@ class FileManager {
   // Tests may set this to a function that either returns a filename or throws
   // a FileOperationException to simulate upload errors. This field is ignored
   // in production when not set.
-  @visibleForTesting
   Future<String> Function(File pickedFile)? _testPutZpusobilostHook;
 
   /// Set a test hook to simulate `putZpusobilost` behaviour. Pass `null` to
   /// clear the hook. Visible for testing only.
-  @visibleForTesting
   void setTestPutZpusobilostHook(Future<String> Function(File pickedFile)? hook) {
     _testPutZpusobilostHook = hook;
   }

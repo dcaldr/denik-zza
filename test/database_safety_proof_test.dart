@@ -146,7 +146,6 @@ void main() {
     group('Database Safety Regression Tests', () {
       test('first-run cache access returns null instead of crashing', () async {
         DatabaseWrapper.setTestMode();
-        final connector = getDriftConnector();
         final db = getAppDatabase();
 
         expect(await db.getPinnedActionID(), isNull);

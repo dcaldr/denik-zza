@@ -1,10 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:matcher/matcher.dart' as matcher;
 import 'package:denik_zza/screens2/services/participant_registration_service.dart';
 import 'package:denik_zza/screens2/widgets/memory_restriction_widget.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
-import 'package:denik_zza/database/in_memory_structures_tmp/memory_lek.dart';
-import 'package:denik_zza/database/in_memory_structures_tmp/memory_omezeni.dart';
 import 'package:denik_zza/database/database_wrapper.dart';
 import 'package:denik_zza/database/drift_database/database.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
@@ -84,12 +81,12 @@ void main() {
       );
 
       // Verify: returned ID is valid (> 0)
-      expect(result, matcher.isNotNull, reason: 'Service should return a valid ID for new participant');
+      expect(result, isNotNull, reason: 'Service should return a valid ID for new participant');
       expect(result! > 0, isTrue, reason: 'New participant ID should be > 0');
 
       // Verify: participant persisted to database
       final savedParticipant = await database.getParticipantByID(result);
-      expect(savedParticipant, matcher.isNotNull, reason: 'Participant should be persisted');
+      expect(savedParticipant, isNotNull, reason: 'Participant should be persisted');
       expect(savedParticipant!.firstName, equals('Jan'));
       expect(savedParticipant.lastName, equals('Amos'));
       expect(savedParticipant.address, equals('Nový Svět 2, Praha'));
@@ -132,7 +129,7 @@ void main() {
         lekLogic: lekLogic,
       );
 
-      expect(result, matcher.isNotNull);
+      expect(result, isNotNull);
       expect(result! > 0, isTrue);
 
       // Verify: medication persisted via DatabaseInterface
@@ -179,7 +176,7 @@ void main() {
         lekLogic: lekLogic,
       );
 
-      expect(result, matcher.isNotNull);
+      expect(result, isNotNull);
       expect(result! > 0, isTrue);
 
       // Verify: restriction persisted via DatabaseInterface
@@ -276,7 +273,7 @@ void main() {
       );
 
       // Verify: service returns null on update failure
-      expect(result, matcher.isNull, reason: 'Service should return null when update fails');
+      expect(result, isNull, reason: 'Service should return null when update fails');
     });
   });
 
@@ -314,7 +311,7 @@ void main() {
         lekLogic: lekLogic,
       );
 
-      expect(result, matcher.isNotNull);
+      expect(result, isNotNull);
       expect(result! > 0, isTrue);
 
       // Verify: participant saved but no restrictions

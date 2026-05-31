@@ -119,14 +119,14 @@ class MemoryOmezeniLogic implements LogicInterface {
       try {
         final before = await db.getOmezeniByParticipantID(pid!);
         AppLogger.l.d('[MemoryOmezeniLogic.update] before delete count=${before.length} for pid=$pid');
-      } catch (e, st) {
+      } catch (e) {
         AppLogger.l.w('[MemoryOmezeniLogic.update] failed to read before-delete count: $e');
       }
       await db.deleteAllergiesLimitationsByParticipantID(pid!);
       try {
         final afterDelete = await db.getOmezeniByParticipantID(pid!);
         AppLogger.l.d('[MemoryOmezeniLogic.update] after delete count=${afterDelete.length} for pid=$pid');
-      } catch (e, st) {
+      } catch (e) {
         AppLogger.l.w('[MemoryOmezeniLogic.update] failed to read after-delete count: $e');
       }
     }

@@ -15,7 +15,7 @@ Future<void> pumpUntilGone(
   Duration timeout = const Duration(seconds: 10),
 }) async {
   final end = DateTime.now().add(timeout);
-  AppLogger.l.d('pumpUntilGone START finder=${finder.toString()} timeout=${timeout.inMilliseconds}ms');
+  AppLogger.l.d('pumpUntilGone START finder=$finder timeout=${timeout.inMilliseconds}ms');
   bool found = finder.evaluate().isNotEmpty;
 
   int loop = 0;
@@ -25,14 +25,14 @@ Future<void> pumpUntilGone(
     found = finder.evaluate().isNotEmpty;
     loop++;
     if (loop % 20 == 0) {
-      AppLogger.l.v('pumpUntilGone looping (${loop}) hasScheduledFrame=${tester.binding.hasScheduledFrame}');
+      AppLogger.l.t('pumpUntilGone looping ($loop) hasScheduledFrame=${tester.binding.hasScheduledFrame}');
     }
   }
 
 
   if (found) {
-    AppLogger.l.w('pumpUntilGone TIMED OUT finder=${finder.toString()} after ${timeout.inSeconds}s');
-    throw TestFailure('Timed out waiting for ${finder.toString()} to disappear');
+    AppLogger.l.w('pumpUntilGone TIMED OUT finder=$finder after ${timeout.inSeconds}s');
+    throw TestFailure('Timed out waiting for $finder to disappear');
   }
 }
 
@@ -49,7 +49,7 @@ Future<void> pumpUntilFound(
   Duration timeout = const Duration(seconds: 10),
 }) async {
   final end = DateTime.now().add(timeout);
-  AppLogger.l.d('pumpUntilFound START finder=${finder.toString()} timeout=${timeout.inMilliseconds}ms');
+  AppLogger.l.d('pumpUntilFound START finder=$finder timeout=${timeout.inMilliseconds}ms');
   bool found = finder.evaluate().isNotEmpty;
 
   int loop = 0;
@@ -61,14 +61,14 @@ Future<void> pumpUntilFound(
     found = finder.evaluate().isNotEmpty;
     loop++;
     if (loop % 20 == 0) {
-      AppLogger.l.v('pumpUntilFound looping (${loop}) hasScheduledFrame=${tester.binding.hasScheduledFrame}');
+      AppLogger.l.t('pumpUntilFound looping ($loop) hasScheduledFrame=${tester.binding.hasScheduledFrame}');
     }
   }
 
 
   if (!found) {
-    AppLogger.l.w('pumpUntilFound TIMED OUT finder=${finder.toString()} after ${timeout.inSeconds}s');
-    throw TestFailure('Timed out waiting for ${finder.toString()} to appear');
+    AppLogger.l.w('pumpUntilFound TIMED OUT finder=$finder after ${timeout.inSeconds}s');
+    throw TestFailure('Timed out waiting for $finder to appear');
   }
 }
 
@@ -96,7 +96,7 @@ Future<int> pumpAndSettleWithDuration(
     await tester.pump(duration, phase);
     count++;
     if (count % 20 == 0) {
-      AppLogger.l.v('pumpAndSettleWithDuration loop count=$count hasScheduledFrame=${tester.binding.hasScheduledFrame} elapsedMs=${DateTime.now().difference(end).inMilliseconds.abs()}');
+      AppLogger.l.t('pumpAndSettleWithDuration loop count=$count hasScheduledFrame=${tester.binding.hasScheduledFrame} elapsedMs=${DateTime.now().difference(end).inMilliseconds.abs()}');
     }
   }
   AppLogger.l.d('pumpAndSettleWithDuration COMPLETE count=$count');

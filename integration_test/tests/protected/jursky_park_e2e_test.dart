@@ -1,17 +1,9 @@
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:path/path.dart' as path;
-import 'package:file_picker/file_picker.dart';
 import 'package:denik_zza/main.dart' as app;
 import 'package:denik_zza/utils/mode_coordinator.dart';
 import 'package:denik_zza/database/database_wrapper.dart';
-import 'package:denik_zza/utils/app_logger.dart';
-import 'package:denik_zza/services/system/system_interface.dart';
-import 'package:denik_zza/screens2/participant_registration_form.dart';
 
 import '../../infrastructure/data/datasets/jursky_park_data.dart';
 import '../../infrastructure/robots/app_drawer_robot.dart';
@@ -19,27 +11,16 @@ import '../../infrastructure/robots/event_list_robot.dart';
 import '../../infrastructure/robots/event_editor_robot.dart';
 import '../../infrastructure/robots/event_detail_robot.dart';
 import '../../infrastructure/robots/participant_editor_robot.dart';
-import '../../infrastructure/robots/intake_robot.dart';
 import '../../infrastructure/robots/new_record_robot.dart';
-import '../../infrastructure/robots/print_center_robot.dart';
-import '../../infrastructure/robots/first_print_robot.dart';
 import '../../infrastructure/robots/person_mode_flow_robot.dart';
-import '../../infrastructure/robots/print_state_robot.dart';
-import '../../infrastructure/robots/aggregated_print_robot.dart';
 import '../../infrastructure/robots/participant_detail_robot.dart';
 import '../../infrastructure/helpers/db_verification_helpers.dart';
-import '../../infrastructure/data/models/test_record.dart';
-import '../../infrastructure/data/models/test_restriction.dart';
 import '../../infrastructure/data/models/test_participant.dart';
-import '../../infrastructure/data/expected_world_state.dart';
 import '../../infrastructure/helpers/bounded_settle.dart';
 import '../../infrastructure/helpers/test_step_logger.dart';
-import '../../infrastructure/scenarios/event_setup_scenario.dart';
-import '../../infrastructure/scenarios/participant_registration_scenario.dart';
-import '../../infrastructure/scenarios/process_intake_scenario.dart';
 import '../../infrastructure/scenarios/jursky_park_workflow.dart';
 import '../../../test/setup_templates/hardcoded_setup.dart';
-import '../../../test/utils/capturing_system_interface.dart';
+// removed unused test utility import
 
 /// TRUE E2E TEST: Jurský Park Full Workflow
 ///

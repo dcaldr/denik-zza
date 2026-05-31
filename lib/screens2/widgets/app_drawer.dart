@@ -129,7 +129,7 @@ class _AppDrawerState extends State<AppDrawer> {
         gradient: LinearGradient(
           colors: [
             AppColors.orangeBackground,
-            AppColors.orangeBackground.withOpacity(0.5)
+            AppColors.orangeBackground.withValues(alpha: 0.5)
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,

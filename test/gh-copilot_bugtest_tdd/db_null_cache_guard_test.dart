@@ -1,6 +1,5 @@
 import 'package:denik_zza/database/drift_database/database.dart';
 import 'package:denik_zza/database/drift_database_connector.dart';
-import 'package:denik_zza/database/database_interface.dart';
 import 'package:denik_zza/database/database_wrapper.dart';
 import 'package:drift/drift.dart' hide isNull;
 import 'package:flutter_test/flutter_test.dart';
@@ -63,7 +62,7 @@ void main() {
           // RED Assertion: updateParticipant should return 0 when currentActionID is null
           final result = await connector.updateParticipant(
             osoba: MemoryOsoba.named(
-              id: personId!,
+              id: personId,
               jmeno: 'Updated',
               prijmeni: 'Name',
               zpusobilost: true,
@@ -142,7 +141,7 @@ void main() {
           // Now update should succeed
           final result = await connector.updateParticipant(
             osoba: MemoryOsoba.named(
-              id: personId!,
+              id: personId,
               jmeno: 'Updated',
               prijmeni: 'Sanity',
               zpusobilost: true,
