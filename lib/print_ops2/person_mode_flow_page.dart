@@ -169,7 +169,7 @@ class _PersonAndModeFlowPageState extends State<PersonAndModeFlowPage> {
       key: const ValueKey('mode-preview'),
       builder: (context, constraints) {
         final vertical = AppBreakpoints.isMobile(constraints.maxWidth);
-        
+
         final leftWidget = Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -177,8 +177,8 @@ class _PersonAndModeFlowPageState extends State<PersonAndModeFlowPage> {
             const SizedBox(height: 4),
             Card(
               child: ListTile(
-                title: Text(
-                    '${ctrl.selected!.jmeno} ${ctrl.selected!.prijmeni}'),
+                title:
+                    Text('${ctrl.selected!.jmeno} ${ctrl.selected!.prijmeni}'),
                 subtitle: Text('ID: ${ctrl.selected!.id} – databáze'),
                 trailing: TextButton.icon(
                   key: const Key('PersonMode_changePerson'),
@@ -189,8 +189,7 @@ class _PersonAndModeFlowPageState extends State<PersonAndModeFlowPage> {
               ),
             ),
             const SizedBox(height: 16),
-            Text('Režim tisku',
-                style: Theme.of(context).textTheme.titleMedium),
+            Text('Režim tisku', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 8),
             RadioGroup<PrintMode>(
               groupValue: ctrl.mode,
@@ -214,8 +213,7 @@ class _PersonAndModeFlowPageState extends State<PersonAndModeFlowPage> {
                         Text('Dostisk (append)'),
                         SizedBox(width: 6),
                         Tooltip(
-                            message:
-                                'Pouze nové záznamy, ostatní průhledně',
+                            message: 'Pouze nové záznamy, ostatní průhledně',
                             child: Icon(Icons.info_outline, size: 16)),
                       ],
                     ),
@@ -224,8 +222,7 @@ class _PersonAndModeFlowPageState extends State<PersonAndModeFlowPage> {
                         ? Tooltip(
                             message:
                                 'Nelze použít – pořadí nebo stav neumožňuje dostisk',
-                            child: Icon(Icons.block,
-                                color: AppColors.greyIcon))
+                            child: Icon(Icons.block, color: AppColors.greyIcon))
                         : null,
                   ),
                 ],
@@ -253,8 +250,7 @@ class _PersonAndModeFlowPageState extends State<PersonAndModeFlowPage> {
                                 context: context,
                                 barrierDismissible: false,
                                 builder: (context) =>
-                                    AppendInstructionDialog(
-                                        controller: ctrl),
+                                    AppendInstructionDialog(controller: ctrl),
                               );
 
                               if (proceed != true) return;
@@ -263,7 +259,7 @@ class _PersonAndModeFlowPageState extends State<PersonAndModeFlowPage> {
                             await SystemInterface.instance.printPdf(
                               onLayout: (_) => ctrl.generateCurrentPdf(),
                               name:
-                                  'Osoba_${ctrl.selected?.id ?? "export"}',
+                                  'Osoba_${ctrl.selected?.id ?? "export"}_${ctrl.mode == PrintMode.append ? "Dostisk" : "Uplny"}',
                             );
                             if (context.mounted) {
                               await _showConfirmDialog(context, ctrl,
