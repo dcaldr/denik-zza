@@ -67,7 +67,7 @@ void main() {
       await src.writeAsString('payload');
 
       expect(
-        () async => await fm.putZpusobilost(src),
+        () async => await fm.copyToEventFolder(src, 'zpusobilosti'),
         throwsA(isA<FileOperationException>()),
       );
     } finally {

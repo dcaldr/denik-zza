@@ -196,7 +196,7 @@ void main() {
         fm.eventDir = eventsRoot;
 
         expect(
-          () async => await fm.putZpusobilost(File('${eventsRoot.path}/missing.csv')),
+          () async => await fm.copyToEventFolder(File('${eventsRoot.path}/missing.csv'), 'zpusobilosti'),
           throwsA(isA<FileOperationException>()),
         );
       } finally {

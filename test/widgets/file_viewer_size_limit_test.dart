@@ -18,7 +18,7 @@ void main() {
     FileManager().setTestMode();
 
     // Install a test hook that simulates upload failing with "File too large".
-    FileManager().setTestPutZpusobilostHook((_) async {
+    FileManager().setTestCopyToEventFolderHook((_, __) async {
       throw FileOperationException('File too large');
     });
 
@@ -47,6 +47,6 @@ void main() {
 
     // Cleanup
     ZzaAppConfig.testMaxUploadBytesForTests = null;
-    FileManager().setTestPutZpusobilostHook(null);
+    FileManager().setTestCopyToEventFolderHook(null);
   });
 }

@@ -1,3 +1,5 @@
+// ignore_for_file: file_names
+
 import 'package:denik_zza/screens2/event_list.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';

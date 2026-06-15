@@ -17,7 +17,7 @@ void main() {
       final src = File('${temp.path}/dummy.txt');
       await src.writeAsString('hello');
 
-      expect(() async => await fm.putZpusobilost(src), throwsA(isA<FileOperationException>()));
+      expect(() async => await fm.copyToEventFolder(src, 'zpusobilosti'), throwsA(isA<FileOperationException>()));
     } finally {
       await temp.delete(recursive: true);
     }

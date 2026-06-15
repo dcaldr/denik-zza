@@ -4,7 +4,9 @@
 ///
 class MemoryOsoba {
   /// Gender constants for pohlavi field
+  // ignore: constant_identifier_names
   static const int POHLAVI_MUZ = 1;
+  // ignore: constant_identifier_names
   static const int POHLAVI_ZENA = 2;
   
   late int id; // may use -1 means not assigned

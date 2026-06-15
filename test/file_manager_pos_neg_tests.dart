@@ -48,7 +48,7 @@ void main() {
       final src = File('${eventsRoot.path}/src_upload.txt');
       await src.writeAsString('uploaded');
 
-      final newName = await fm.putZpusobilost(src);
+      final newName = await fm.copyToEventFolder(src, 'zpusobilosti');
       final saved = File('${eventsRoot.path}/zpusobilosti/$newName');
       expect(await saved.exists(), isTrue);
       expect(await saved.readAsString(), equals('uploaded'));
@@ -86,7 +86,7 @@ void main() {
       final bytes = List<int>.filled(6 * 1024 * 1024, 0);
       await large.writeAsBytes(bytes);
 
-      expect(() async => await fm.putZpusobilost(large), throwsA(isA<FileOperationException>()));
+      expect(() async => await fm.copyToEventFolder(large, 'zpusobilosti'), throwsA(isA<FileOperationException>()));
     } finally {
       try { await eventsRoot.delete(recursive: true); } catch (_) {}
     }
