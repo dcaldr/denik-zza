@@ -988,15 +988,15 @@ Future<void> runJurskyParkWorkflow({
     final miladaAppendPdf = capture.capturedPdfs[5];
 
     final capekId = await dbHelpers.getParticipantId('Karel', 'Čapek');
-    expect(capekPdf.name, equals('Osoba_$capekId'));
+    expect(capekPdf.name, equals('Osoba_${capekId}_Uplny'));
 
     final miladaId =
         await dbHelpers.getParticipantId('Milada', 'Horáková');
-    expect(miladaFullPdf.name, equals('Osoba_$miladaId'));
-    expect(miladaAppendPdf.name, equals('Osoba_$miladaId'));
+    expect(miladaFullPdf.name, equals('Osoba_${miladaId}_Uplny'));
+    expect(miladaAppendPdf.name, equals('Osoba_${miladaId}_Dostisk'));
 
     final kafkaId = await dbHelpers.getParticipantId('Franz', 'Kafka');
-    expect(kafkaFullPdf.name, equals('Osoba_$kafkaId'));
+    expect(kafkaFullPdf.name, equals('Osoba_${kafkaId}_Uplny'));
 
     expect(kafkaFullPdf.pageCount,
         greaterThanOrEqualTo(miladaFullPdf.pageCount),
