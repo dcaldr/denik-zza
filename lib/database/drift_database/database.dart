@@ -341,50 +341,69 @@ LazyDatabase _openConnection([String? path]) {
     if (path == ':memory:') {
       return NativeDatabase.memory();
     }
-    // If a concrete file path was provided (ends with .db or .sqlite), use it directly
-    if (path != null && (path.toLowerCase().endsWith('.db') || path.toLowerCase().endsWith('.sqlite'))) {
-      final dbFile = File(path);
-      final directory = dbFile.parent;
-      if (!directory.existsSync()) {
-        directory.createSync(recursive: true);
-      }
-      if (Platform.isAndroid) {
-        await applyWorkaroundToOpenSqlite3OnOldAndroidVersions();
-      }
-      _checkAndRecoverCorruptedDatabase(dbFile);
-      return NativeDatabase.createInBackground(dbFile, setup: _setupDatabase);
-    }
-    
-    // Backward-compat: Special case for historic test file paths (contain 'testDB')
-    if (path != null && path.contains('testDB')) {
-      final dbFile = File(path);
-      final directory = dbFile.parent;
-      if (!directory.existsSync()) {
-        directory.createSync(recursive: true);
-      }
-      if (Platform.isAndroid) {
-        await applyWorkaroundToOpenSqlite3OnOldAndroidVersions();
-      }
-      _checkAndRecoverCorruptedDatabase(dbFile);
-      return NativeDatabase.createInBackground(dbFile, setup: _setupDatabase);
-    }
-    
-    // Use FileManager to get the database path
-    final fileManager = FileManager();
-  /// makes path to the database file if null or missing use current directory;
-    final dbPath = path ?? await fileManager.getDbFilePath() ?? '.';
-    final dbFile = File(p.join(dbPath, 'db.sqlite'));
 
+    const maxAttempts = 3;
+    for (int attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        return await _openConnectionInner(path);
+      } catch (e, st) {
+        AppLogger.l.w(
+          '[DB] Open attempt $attempt/$maxAttempts failed',
+          error: e,
+          stackTrace: st,
+        );
+        if (attempt == maxAttempts) rethrow;
+        await Future.delayed(Duration(seconds: attempt));
+      }
+    }
+    throw StateError('Unreachable');
+  });
+}
+
+Future<QueryExecutor> _openConnectionInner(String? path) async {
+  // If a concrete file path was provided (ends with .db or .sqlite), use it directly
+  if (path != null && (path.toLowerCase().endsWith('.db') || path.toLowerCase().endsWith('.sqlite'))) {
+    final dbFile = File(path);
+    final directory = dbFile.parent;
+    if (!directory.existsSync()) {
+      directory.createSync(recursive: true);
+    }
     if (Platform.isAndroid) {
       await applyWorkaroundToOpenSqlite3OnOldAndroidVersions();
     }
-
-    // Make sqlite3 pick a more suitable location for temporary files - the
-    // one from the system may be inaccessible due to sandboxing.
-    final cachebase = (await getTemporaryDirectory()).path;
-    sqlite3_api.sqlite3.tempDirectory = cachebase;
-
     _checkAndRecoverCorruptedDatabase(dbFile);
     return NativeDatabase.createInBackground(dbFile, setup: _setupDatabase);
-  });
+  }
+
+  // Backward-compat: Special case for historic test file paths (contain 'testDB')
+  if (path != null && path.contains('testDB')) {
+    final dbFile = File(path);
+    final directory = dbFile.parent;
+    if (!directory.existsSync()) {
+      directory.createSync(recursive: true);
+    }
+    if (Platform.isAndroid) {
+      await applyWorkaroundToOpenSqlite3OnOldAndroidVersions();
+    }
+    _checkAndRecoverCorruptedDatabase(dbFile);
+    return NativeDatabase.createInBackground(dbFile, setup: _setupDatabase);
+  }
+
+  // Use FileManager to get the database path
+  final fileManager = FileManager();
+  /// makes path to the database file if null or missing use current directory;
+  final dbPath = path ?? await fileManager.getDbFilePath() ?? '.';
+  final dbFile = File(p.join(dbPath, 'db.sqlite'));
+
+  if (Platform.isAndroid) {
+    await applyWorkaroundToOpenSqlite3OnOldAndroidVersions();
+  }
+
+  // Make sqlite3 pick a more suitable location for temporary files - the
+  // one from the system may be inaccessible due to sandboxing.
+  final cachebase = (await getTemporaryDirectory()).path;
+  sqlite3_api.sqlite3.tempDirectory = cachebase;
+
+  _checkAndRecoverCorruptedDatabase(dbFile);
+  return NativeDatabase.createInBackground(dbFile, setup: _setupDatabase);
 }

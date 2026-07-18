@@ -2,11 +2,15 @@ import 'package:denik_zza/screens2/event_list.dart';
 import 'package:flutter/material.dart';
 import 'package:denik_zza/shared/app_initializer.dart';
 import 'package:denik_zza/design_system/zza_app_config.dart';
+import 'package:denik_zza/design_system/widgets/fatal_error_screen.dart';
 
 void main() async {
-  await AppInitializer.bootstrap();
-
-  runApp(const MyApp());
+  final result = await AppInitializer.bootstrap();
+  if (result.isFailure) {
+    runApp(FatalErrorScreen(result));
+  } else {
+    runApp(const MyApp());
+  }
 }
 
 class MyApp extends StatelessWidget {

@@ -5,10 +5,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:denik_zza/dev/ui/dev_theme.dart';
 import 'package:denik_zza/shared/app_initializer.dart';
+import 'package:denik_zza/design_system/widgets/fatal_error_screen.dart';
 
 void main() async {
-  await AppInitializer.bootstrap();
-  runApp(const MyApp());
+  final result = await AppInitializer.bootstrap();
+  if (result.isFailure) {
+    runApp(FatalErrorScreen(result));
+  } else {
+    runApp(const MyApp());
+  }
 }
 
 class MyApp extends StatelessWidget {
