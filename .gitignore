@@ -85,6 +85,7 @@ app.*.map.json
 *generated_plugin_registrant*
 **/GeneratedPluginRegistrant**
 /**/Flutter/GeneratedPluginRegistrant.*
+**/generated_plugins.cmake
 
 # iOS/XCode related
 **/ios/**/*.mode1v3
@@ -136,3 +137,5 @@ docs/reports/
 docs/reports/**
 /desktop.ini
 /test_outputs/
+windows/flutter/generated_plugin_registrant.cc
+
