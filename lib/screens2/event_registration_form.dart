@@ -41,6 +41,9 @@ class _EventRegistrationFormState extends State<EventRegistrationForm> {
       _controllers['dokdy']!.text =
           DateFormat('dd.MM.yyyy').format(widget.action!.dokdy);
     }
+    _controllers['odkdy']!.addListener(() {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
@@ -51,6 +54,16 @@ class _EventRegistrationFormState extends State<EventRegistrationForm> {
 
   bool _isSaving = false;
 
+  DateTime? get _parsedStartDate {
+    final text = _controllers['odkdy']!.text;
+    if (text.isEmpty) return null;
+    try {
+      return DateFormat('dd.MM.yyyy').parseStrict(text);
+    } catch (_) {
+      return null;
+    }
+  }
+
   void _submitForm() async {
     if (_isSaving) return;
     try {
@@ -59,6 +72,18 @@ class _EventRegistrationFormState extends State<EventRegistrationForm> {
           _isSaving = true;
         });
         final dateFormat = DateFormat('dd.MM.yyyy');
+        final odkdy = dateFormat.parseStrict(_controllers['odkdy']!.text);
+        final dokdy = dateFormat.parseStrict(_controllers['dokdy']!.text);
+        if (dokdy.isBefore(odkdy)) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Datum konce nesmí být dříve než datum začátku.'),
+              ),
+            );
+          }
+          return;
+        }
         final directory = await FileManager()
             .createNewEventDataDir(_controllers['nadpis']!.text);
         if (!mounted) {
@@ -76,8 +101,8 @@ class _EventRegistrationFormState extends State<EventRegistrationForm> {
           idAkce: widget.action?.idAkce,
           nadpis: _controllers['nadpis']!.text,
           popis: _controllers['popis']!.text,
-          odkdy: dateFormat.parseStrict(_controllers['odkdy']!.text),
-          dokdy: dateFormat.parseStrict(_controllers['dokdy']!.text),
+          odkdy: odkdy,
+          dokdy: dokdy,
           domovskyAdresarPath: directory.path,
         );
 
@@ -185,7 +210,12 @@ class _EventRegistrationFormState extends State<EventRegistrationForm> {
                           key: const Key('EventRegistrationForm_dokdy_input'),
                           controller: _controllers['dokdy']!,
                           labelText: 'Do kdy',
-                          validatorText: 'Prosím zadejte datum konce')),
+                          validatorText: 'Prosím zadejte datum konce',
+                          initialDate: _parsedStartDate,
+                          firstDate: _parsedStartDate,
+                          selectableDayPredicate: _parsedStartDate != null
+                              ? (day) => !day.isBefore(_parsedStartDate!)
+                              : null)),
                 ],
               ),
               AppSpacing.largeGap,

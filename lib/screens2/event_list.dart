@@ -92,8 +92,8 @@ class _EventListState extends State<EventList> with RouteAware {
 
   AppBar _buildAppBar(BuildContext context) {
     return AppBar(
-      title: const Text(EventListConstants.title,
-          key: Key('EventList_title'),
+      title: Text(EventListConstants.title,
+          key: const Key('EventList_title'),
           style: EventListConstants.titleStyle),
       actions: <Widget>[
         IconButton(
@@ -116,7 +116,8 @@ class _EventListState extends State<EventList> with RouteAware {
           return const Center(child: CircularProgressIndicator());
         } else if (snapshot.hasError) {
           return Center(
-            child: Text('${EventListConstants.errorPrefix}${snapshot.error}'),
+            child: Text('${EventListConstants.errorPrefix}${snapshot.error}',
+                style: EventListConstants.errorTextStyle),
           );
         } else if (snapshot.data!.isEmpty) {
           return EmptyStateCard(
@@ -163,17 +164,21 @@ class _EventListState extends State<EventList> with RouteAware {
         if (participantSnapshot.connectionState == ConnectionState.waiting) {
           return const CircularProgressIndicator();
         } else if (participantSnapshot.hasError) {
-          return Text('Error: ${participantSnapshot.error}');
+          return Text('Error: ${participantSnapshot.error}',
+              style: EventListConstants.errorTextStyle);
         } else {
           return ListTile(
             key: Key('EventList_select_action_${action.idAkce}'),
-            title: Text(action.nadpis),
+            title: Text(action.nadpis,
+                style: EventListConstants.eventTitleStyle),
             subtitle: Text(
-                '${dateFormat.format(action.odkdy)} - ${dateFormat.format(action.dokdy)}'),
+                '${dateFormat.format(action.odkdy)} - ${dateFormat.format(action.dokdy)}',
+                style: EventListConstants.eventSubtitleStyle),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(participantSnapshot.data.toString()),
+                Text(participantSnapshot.data.toString(),
+                    style: EventListConstants.participantCountStyle),
                 const Icon(Icons.people),
                 IconButton(
                   icon: Icon(action.idAkce == _currentEventID

@@ -5,21 +5,27 @@ class CustomDatePicker extends StatelessWidget {
   final TextEditingController controller;
   final String labelText;
   final String? validatorText;
+  final DateTime? initialDate;
+  final DateTime? firstDate;
+  final bool Function(DateTime)? selectableDayPredicate;
 
   const CustomDatePicker({
     super.key,
     required this.controller,
     required this.labelText,
     this.validatorText,
+    this.initialDate,
+    this.firstDate,
+    this.selectableDayPredicate,
   });
 
   Future<void> _selectDate(BuildContext context) async {
     DateTime? pickedDate = await showDatePicker(
       context: context,
-      initialDate: DateTime.now(),
-      firstDate: DateTime(2020),
+      initialDate: initialDate ?? DateTime.now(),
+      firstDate: firstDate ?? DateTime(2020),
       lastDate: DateTime(2050),
-      //  locale: const Locale('cs', 'CZ'),
+      selectableDayPredicate: selectableDayPredicate,
     );
 
     if (pickedDate != null) {
