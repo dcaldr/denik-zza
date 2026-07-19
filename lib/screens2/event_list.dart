@@ -9,6 +9,7 @@ import 'package:intl/intl.dart';
 import '../../database/database_interface.dart';
 import '../../database/database_wrapper.dart';
 import '../../database/in_memory_structures_tmp/memory_akce.dart';
+import 'package:denik_zza/design_system/widgets/empty_state_card.dart';
 
 class EventList extends StatefulWidget {
   const EventList({super.key});
@@ -91,9 +92,20 @@ class _EventListState extends State<EventList> {
       future: _actionsFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const CircularProgressIndicator();
+          return const Center(child: CircularProgressIndicator());
         } else if (snapshot.hasError) {
-          return Text('${EventListConstants.errorPrefix}${snapshot.error}');
+          return Center(
+            child: Text('${EventListConstants.errorPrefix}${snapshot.error}'),
+          );
+        } else if (snapshot.data!.isEmpty) {
+          return EmptyStateCard(
+            key: const Key('EventList_empty'),
+            icon: Icons.event_note,
+            title: 'Žádné akce',
+            subtitle: 'Vytvořte první akci pro správu účastníků a záznamů',
+            actionLabel: 'Vytvořit akci',
+            onPressed: () => _navigateToEventRegistration(context),
+          );
         } else {
           return Padding(
             padding: AppSpacing.screenPadding,

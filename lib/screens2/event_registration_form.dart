@@ -7,7 +7,7 @@ import 'package:denik_zza/utils/app_logger.dart';
 import 'package:logger/logger.dart';
 import '../database/database_wrapper.dart';
 import '../database/in_memory_structures_tmp/memory_akce.dart';
-import 'event_list.dart';
+import 'package:denik_zza/screens2/event_detail.dart';
 import 'package:denik_zza/design_system/tokens/app_spacing.dart';
 import 'package:denik_zza/shared/navigation/named_page_route.dart';
 
@@ -112,7 +112,11 @@ class _EventRegistrationFormState extends State<EventRegistrationForm> {
             }
             if (!mounted) return;
             Navigator.pushReplacement(
-              context, NamedPageRoute(routeName: 'EventListScreen', builder: (context) => EventList()));
+              context, NamedPageRoute(
+                routeName: 'ActionDetailScreen',
+                builder: (context) => ActionDetail(action: lastAction),
+              ),
+            );
           }
         } else {
           final updateResult =
@@ -126,8 +130,7 @@ class _EventRegistrationFormState extends State<EventRegistrationForm> {
               .showSnackBar(SnackBar(content: Text(message)));
 
           if (updateResult > 0) {
-            Navigator.pushReplacement(
-                context, NamedPageRoute(routeName: 'EventListScreen', builder: (context) => EventList()));
+            Navigator.pop(context);
           }
         }
       }

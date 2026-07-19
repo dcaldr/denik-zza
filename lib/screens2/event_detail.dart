@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:denik_zza/utils/app_logger.dart';
 import 'package:logger/logger.dart';
 import 'package:denik_zza/shared/navigation/named_page_route.dart';
+import 'package:denik_zza/design_system/widgets/empty_state_card.dart';
 
 import '../../database/database_wrapper.dart';
 import '../../database/in_memory_structures_tmp/memory_akce.dart';
@@ -217,34 +218,54 @@ class _ActionDetailState extends State<ActionDetail> with RouteAware {
                               fontSize: 18, fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 10),
-                        // Apply search filter
-                        ..._filterParticipants(_allParticipants)
-                            .asMap()
-                            .entries
-                            .map((entry) => ParticipantListItem(
-                                  osoba: entry.value,
-                                  index: entry.key,
-                                )),
-                        // Show message if no results
-                        if (_searchQuery.isNotEmpty &&
-                            _filterParticipants(_allParticipants).isEmpty)
-                          Center(
-                            child: Padding(
-                              padding: AppSpacing.screenPadding,
-                              child: Column(
-                                children: [
-                                  const Icon(Icons.search_off,
-                                      size: 48, color: Colors.grey),
-                                  const SizedBox(height: 10),
-                                  Text(
-                                    'Žádné výsledky pro "$_searchQuery"',
-                                    style: const TextStyle(
-                                        fontSize: 16, color: Colors.grey),
-                                  ),
-                                ],
+                        // Empty state: no participants yet
+                        if (_allParticipants.isEmpty && _searchQuery.isEmpty)
+                          EmptyStateCard(
+                            key: const Key('EventDetail_emptyParticipants'),
+                            icon: Icons.people_outline,
+                            title: 'Žádní účastníci',
+                            subtitle: 'Přidejte účastníky pro tento tábor',
+                            actionLabel: 'Přidat účastníka',
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                NamedPageRoute(
+                                  routeName: 'ParticipantRegistrationPageScreen',
+                                  builder: (context) => const ParticipantRegistrationPage(),
+                                ),
+                              );
+                            },
+                          )
+                        else ...[
+                          // Apply search filter
+                          ..._filterParticipants(_allParticipants)
+                              .asMap()
+                              .entries
+                              .map((entry) => ParticipantListItem(
+                                    osoba: entry.value,
+                                    index: entry.key,
+                                  )),
+                          // Show message if search has no results
+                          if (_searchQuery.isNotEmpty &&
+                              _filterParticipants(_allParticipants).isEmpty)
+                            Center(
+                              child: Padding(
+                                padding: AppSpacing.screenPadding,
+                                child: Column(
+                                  children: [
+                                    const Icon(Icons.search_off,
+                                        size: 48, color: Colors.grey),
+                                    const SizedBox(height: 10),
+                                    Text(
+                                      'Žádné výsledky pro "$_searchQuery"',
+                                      style: const TextStyle(
+                                          fontSize: 16, color: Colors.grey),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
+                        ],
                       ],
                     ),
                   ),

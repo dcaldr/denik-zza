@@ -8,7 +8,6 @@ class EventListConstants {
   
   // Text styles
   static const TextStyle titleStyle = TextStyle(
-    color: Colors.black, 
-    fontWeight: FontWeight.bold
+    fontWeight: FontWeight.bold,
   );
 }
