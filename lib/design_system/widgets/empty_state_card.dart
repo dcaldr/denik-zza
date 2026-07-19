@@ -53,7 +53,7 @@ class EmptyStateCard extends StatelessWidget {
               const SizedBox(height: AppSpacing.l),
               FilledButton.icon(
                 onPressed: onPressed,
-                icon: const Icon(Icons.add),
+                icon: const Icon(Icons.add_circle_outline),
                 label: Text(actionLabel!),
               ),
             ],

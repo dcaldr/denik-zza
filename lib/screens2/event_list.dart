@@ -4,6 +4,7 @@ import 'package:denik_zza/screens2/widgets/event_list_constants.dart';
 import 'package:denik_zza/design_system/tokens/app_spacing.dart';
 import 'package:flutter/material.dart';
 import 'package:denik_zza/screens2/event_detail.dart';
+import 'package:denik_zza/shared/navigation/app_route_observer.dart';
 import 'package:denik_zza/shared/navigation/named_page_route.dart';
 import 'package:intl/intl.dart';
 import '../../database/database_interface.dart';
@@ -18,7 +19,7 @@ class EventList extends StatefulWidget {
   State<EventList> createState() => _EventListState();
 }
 
-class _EventListState extends State<EventList> {
+class _EventListState extends State<EventList> with RouteAware {
   late final DatabaseInterface database;
   int? _currentEventID;
   late Future<List<MemoryAction>> _actionsFuture;
@@ -50,6 +51,26 @@ class _EventListState extends State<EventList> {
     _currentEventID = await database.getCurrentEventID();
     if (!mounted) return;
     setState(() {});
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route is PageRoute) {
+      appRouteObserver.subscribe(this, route);
+    }
+  }
+
+  @override
+  void dispose() {
+    appRouteObserver.unsubscribe(this);
+    super.dispose();
+  }
+
+  @override
+  void didPopNext() {
+    _refreshData();
   }
 
   /// Refresh cached data (e.g. after pinning an event)

@@ -178,14 +178,12 @@ Future<void> runJurskyParkWorkflow({
       onScreenshot: screenshotCallback,
     );
 
-    // Wait for event to appear
-    final eventFound = await dashboard.waitForText(jurskyParkEvent.title,
+    // Wait for event to appear (on ActionDetail after creation)
+    await eventDetail.waitForKey('EventDetail_addButton',
         timeout: const Duration(seconds: 15));
-    expect(eventFound, isTrue,
-        reason: 'Event should appear in dashboard');
 
     if (screenshotCallback != null) {
-      await screenshotCallback('04_event_list_populated', 'EventListScreen');
+      await screenshotCallback('04_event_list_populated', 'EventDetailScreen');
     }
 
     // ✅ DB VERIFICATION
@@ -193,7 +191,8 @@ Future<void> runJurskyParkWorkflow({
   });
 
   await logger.step('Navigate to Add Participant', () async {
-    await dashboard.tapEvent(jurskyParkEvent.title);
+    // Already on ActionDetail from event creation — verify and proceed
+    await eventDetail.verifyPageShown();
     await eventDetail.waitForKey('EventDetail_addButton');
 
     if (screenshotCallback != null) {

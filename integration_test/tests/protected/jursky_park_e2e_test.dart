@@ -17,10 +17,11 @@ import '../../infrastructure/robots/participant_detail_robot.dart';
 import '../../infrastructure/helpers/db_verification_helpers.dart';
 import '../../infrastructure/data/models/test_participant.dart';
 import '../../infrastructure/helpers/bounded_settle.dart';
+import '../../infrastructure/helpers/route_helpers.dart';
 import '../../infrastructure/helpers/test_step_logger.dart';
+import '../../infrastructure/scenarios/event_setup_scenario.dart';
 import '../../infrastructure/scenarios/jursky_park_workflow.dart';
 import '../../../test/setup_templates/hardcoded_setup.dart';
-// removed unused test utility import
 
 /// TRUE E2E TEST: Jurský Park Full Workflow
 ///
@@ -174,39 +175,16 @@ void main() {
         return dashboard;
       }
 
-      Future<void> createEvent(
+      /// Add a participant to the event currently shown on EventDetail.
+      /// Assumes the app is already on the EventDetail screen.
+      /// After submit, pops back to EventDetail.
+      Future<void> addParticipantToCurrentEvent(
         WidgetTester tester,
-        EventListRobot dashboard,
-        EventEditorRobot eventEditor,
-        String title,
-      ) async {
-        await dashboard.tapCreateNewEvent();
-        await eventEditor.enterEventName(title);
-        await eventEditor.enterDescription('První použití – scénář E2E');
-        await eventEditor.enterDates(
-          DateTime.now().add(const Duration(days: 1)),
-          DateTime.now().add(const Duration(days: 3)),
-        );
-        await eventEditor.submit();
-
-        final created = await dashboard.waitForText(
-          title,
-          timeout: const Duration(seconds: 5),
-        );
-        expect(created, isTrue,
-            reason: 'Created event "$title" should appear in list');
-      }
-
-      Future<void> createParticipantFromDataset(
-        WidgetTester tester,
-        EventListRobot dashboard,
         EventDetailRobot eventDetail,
         ParticipantEditorRobot participantEditor,
         DbVerificationHelpers dbHelpers,
         TestParticipant p,
-        String eventTitle,
       ) async {
-        await dashboard.tapEvent(eventTitle);
         await eventDetail.tapAddParticipant();
         await participantEditor.waitForFormReady();
         await participantEditor.fillFromTestData(p);
@@ -216,13 +194,13 @@ void main() {
           jmeno: p.jmeno,
           prijmeni: p.prijmeni,
         );
-        final handled = await tester.binding.handlePopRoute();
-        expect(handled, isTrue,
+        await popRoute(tester,
             reason:
                 'Participant registration page should be closable via router pop');
-        await boundedSettle(tester);
         await eventDetail.verifyPageShown();
       }
+
+
 
       // --- GUARDRAILS (Should Pass - Verify Protections Work) ---
 
@@ -420,25 +398,13 @@ void main() {
               DbVerificationHelpers(DatabaseWrapper.getDatabase());
           const eventName = 'E2E ParticipantListItem Route';
 
-          await createEvent(tester, dashboard, eventEditor, eventName);
-          await createParticipantFromDataset(
-            tester,
-            dashboard,
-            eventDetail,
-            participantEditor,
-            dbHelpers,
-            jurskyParkParticipants.first,
-            eventName,
-          );
-
-          final backToDashboard = await tester.binding.handlePopRoute();
-          expect(backToDashboard, isTrue,
-              reason:
-                  'Should navigate back to dashboard to refresh EventDetail participants');
-          await boundedSettle(tester);
-          await dashboard.tapEvent(eventName);
+          await runEventSetupScenario(
+              dashboard: dashboard, eventEditor: eventEditor, title: eventName);
           await eventDetail.verifyPageShown();
+          await addParticipantToCurrentEvent(tester, eventDetail,
+              participantEditor, dbHelpers, jurskyParkParticipants.first);
 
+          // Participant is already visible on ActionDetail after adding
           await eventDetail.tapParticipant(
             '${jurskyParkParticipants.first.jmeno} ${jurskyParkParticipants.first.prijmeni}',
           );
@@ -463,16 +429,11 @@ void main() {
           const eventName = 'Tisk nového záznamu (E2E)';
           final p = jurskyParkParticipants.first;
 
-          await createEvent(tester, dashboard, eventEditor, eventName);
-          await createParticipantFromDataset(
-            tester,
-            dashboard,
-            eventDetail,
-            participantEditor,
-            dbHelpers,
-            p,
-            eventName,
-          );
+          await runEventSetupScenario(
+              dashboard: dashboard, eventEditor: eventEditor, title: eventName);
+          await eventDetail.verifyPageShown();
+          await addParticipantToCurrentEvent(
+              tester, eventDetail, participantEditor, dbHelpers, p);
 
           await dashboard.navigateToNewRecordPage();
           await newRecord.verifyPageShown();
@@ -491,8 +452,9 @@ void main() {
           final eventDetail = EventDetailRobot(tester);
           const eventName = 'Přidání účastníka v detailu akce (E2E)';
 
-          await createEvent(tester, dashboard, eventEditor, eventName);
-          await dashboard.tapEvent(eventName);
+          await runEventSetupScenario(
+              dashboard: dashboard, eventEditor: eventEditor, title: eventName);
+          await eventDetail.verifyPageShown();
           await eventDetail.tapAddParticipant();
 
           final formReady = await dashboard.waitForKey(
@@ -518,38 +480,22 @@ void main() {
 
         await logger.step('Event Isolation: Create Letní tábor & Participant A',
             () async {
-          await createEvent(tester, dashboard, eventEditor, eventA);
-          await createParticipantFromDataset(
-            tester,
-            dashboard,
-            eventDetail,
-            participantEditor,
-            dbHelpers,
-            pA,
-            eventA,
-          );
-
-          final backToDashboard1 = await tester.binding.handlePopRoute();
-          expect(backToDashboard1, isTrue);
-          await boundedSettle(tester);
+          await runEventSetupScenario(
+              dashboard: dashboard, eventEditor: eventEditor, title: eventA);
+          await eventDetail.verifyPageShown();
+          await addParticipantToCurrentEvent(
+              tester, eventDetail, participantEditor, dbHelpers, pA);
+          await popRoute(tester);
         });
 
         await logger.step('Event Isolation: Create Zimní tábor & Participant B',
             () async {
-          await createEvent(tester, dashboard, eventEditor, eventB);
-          await createParticipantFromDataset(
-            tester,
-            dashboard,
-            eventDetail,
-            participantEditor,
-            dbHelpers,
-            pB,
-            eventB,
-          );
-
-          final backToDashboard2 = await tester.binding.handlePopRoute();
-          expect(backToDashboard2, isTrue);
-          await boundedSettle(tester);
+          await runEventSetupScenario(
+              dashboard: dashboard, eventEditor: eventEditor, title: eventB);
+          await eventDetail.verifyPageShown();
+          await addParticipantToCurrentEvent(
+              tester, eventDetail, participantEditor, dbHelpers, pB);
+          await popRoute(tester);
         });
 
         await logger.step('Event Isolation: Verify participants in Event A',
@@ -582,9 +528,7 @@ void main() {
 
         await logger.step('Event Isolation: Verify participants in Event B',
             () async {
-          final backToDashboard3 = await tester.binding.handlePopRoute();
-          expect(backToDashboard3, isTrue);
-          await boundedSettle(tester);
+          await popRoute(tester);
 
           await dashboard.tapEvent(eventB);
           await eventDetail.verifyPageShown();
