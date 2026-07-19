@@ -32,49 +32,52 @@ class ParticipantListItem extends StatelessWidget {
       padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.s, vertical: AppSpacing.s),
       margin: const EdgeInsets.only(bottom: AppSpacing.s),
-      child: ListTile(
-        onTap: () {
-          Navigator.push(
-            context,
-            NamedPageRoute(
-              routeName: 'ParticipantDetailPageScreen',
-              builder: (context) => ParticipantDetailPage(
-                participant: osoba,
+      child: Material(
+        color: Colors.transparent,
+        child: ListTile(
+          onTap: () {
+            Navigator.push(
+              context,
+              NamedPageRoute(
+                routeName: 'ParticipantDetailPageScreen',
+                builder: (context) => ParticipantDetailPage(
+                  participant: osoba,
+                ),
               ),
-            ),
-          );
-        },
-        contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-        title: Row(
-          children: [
-            Expanded(
-              child: Text('${osoba.jmeno} ${osoba.prijmeni}'),
-            ),
-            Expanded(
-              child: Text(
-                osoba.datumNarozeni != null
-                    ? '${osoba.datumNarozeni!.day.toString().padLeft(2, '0')}.${osoba.datumNarozeni!.month.toString().padLeft(2, '0')}.${osoba.datumNarozeni!.year}'
-                    : '',
+            );
+          },
+          contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+          title: Row(
+            children: [
+              Expanded(
+                child: Text('${osoba.jmeno} ${osoba.prijmeni}'),
               ),
-            ),
-            OutlinedButton(
-              key: index != null
-                  ? Key('ParticipantListItem_${index}_detailButton')
-                  : null,
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  NamedPageRoute(
-                    routeName: 'ParticipantDetailPageScreen',
-                    builder: (context) => ParticipantDetailPage(
-                      participant: osoba,
+              Expanded(
+                child: Text(
+                  osoba.datumNarozeni != null
+                      ? '${osoba.datumNarozeni!.day.toString().padLeft(2, '0')}.${osoba.datumNarozeni!.month.toString().padLeft(2, '0')}.${osoba.datumNarozeni!.year}'
+                      : '',
+                ),
+              ),
+              OutlinedButton(
+                key: index != null
+                    ? Key('ParticipantListItem_${index}_detailButton')
+                    : null,
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    NamedPageRoute(
+                      routeName: 'ParticipantDetailPageScreen',
+                      builder: (context) => ParticipantDetailPage(
+                        participant: osoba,
+                      ),
                     ),
-                  ),
-                );
-              },
-              child: const Text('Detail'),
-            ),
-          ],
+                  );
+                },
+                child: const Text('Detail'),
+              ),
+            ],
+          ),
         ),
       ),
     );

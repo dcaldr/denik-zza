@@ -141,7 +141,9 @@ class ParticipantItem extends StatelessWidget {
       ),
       padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 10.0),
       margin: const EdgeInsets.only(bottom: 10.0),
-      child: ListTile(
+      child: Material(
+        color: Colors.transparent,
+        child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 1.0),
         title: Row(
           children: [
@@ -162,6 +164,7 @@ class ParticipantItem extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }
