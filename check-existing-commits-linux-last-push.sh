@@ -3,7 +3,7 @@
 # Bash script to check unpushed commit messages for Conventional Commits format
 
 # Regular expression pattern for Conventional Commits
-pattern='^(feat|fix|docs|style|refactor|perf|test|chore|init|add|upgrade|ref)(\([a-z-]+\))?: .+$'
+pattern='^(feat|fix|docs|style|refactor|perf|test|chore|init|add|upgrade|ref|change)(\([a-z-]+\))?: .+$'
 # Get the current branch name
 current_branch=$(git rev-parse --abbrev-ref HEAD)
 

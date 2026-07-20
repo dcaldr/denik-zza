@@ -3,7 +3,7 @@
 # Bash script to check existing commit messages for Conventional Commits format
 
 # Regular expression pattern for Conventional Commits
-pattern='^(feat|fix|docs|style|refactor|perf|test|chore|init|add|upgrade|ref)(\([a-z-]+\))?: .+$'
+pattern='^(feat|fix|docs|style|refactor|perf|test|chore|init|add|upgrade|ref|change)(\([a-z-]+\))?: .+$'
 
 # Get all commit messages
 commits=$(git log --pretty=format:"%H %s")
