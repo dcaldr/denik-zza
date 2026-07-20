@@ -72,6 +72,8 @@ dev_dependencies:
   #My dev dependencies
   drift_dev: ^2.19.0 # https://pub.dev/packages/drift_dev - ORM dev tools
   build_runner: ^2.4.7
+  pdf_document: ^2.0.0
+  pdf_graphics: ^2.0.0
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
