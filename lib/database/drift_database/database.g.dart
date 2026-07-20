@@ -3469,9 +3469,19 @@ class $CacheTable extends Cache with TableInfo<$CacheTable, CacheData> {
       defaultConstraints: GeneratedColumn.constraintIsAlways(
           'CHECK ("printer_page1_on_top" IN (0, 1))'),
       defaultValue: const Constant(null));
+  static const VerificationMeta _skipChangelogMeta =
+      const VerificationMeta('skipChangelog');
+  @override
+  late final GeneratedColumn<bool> skipChangelog = GeneratedColumn<bool>(
+      'skip_changelog', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("skip_changelog" IN (0, 1))'),
+      defaultValue: const Constant(false));
   @override
   List<GeneratedColumn> get $columns =>
-      [id, pinnedActionID, currentActionID, printerPage1OnTop];
+      [id, pinnedActionID, currentActionID, printerPage1OnTop, skipChangelog];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -3503,6 +3513,12 @@ class $CacheTable extends Cache with TableInfo<$CacheTable, CacheData> {
           printerPage1OnTop.isAcceptableOrUnknown(
               data['printer_page1_on_top']!, _printerPage1OnTopMeta));
     }
+    if (data.containsKey('skip_changelog')) {
+      context.handle(
+          _skipChangelogMeta,
+          skipChangelog.isAcceptableOrUnknown(
+              data['skip_changelog']!, _skipChangelogMeta));
+    }
     return context;
   }
 
@@ -3520,6 +3536,8 @@ class $CacheTable extends Cache with TableInfo<$CacheTable, CacheData> {
           .read(DriftSqlType.int, data['${effectivePrefix}current_action_i_d']),
       printerPage1OnTop: attachedDatabase.typeMapping.read(
           DriftSqlType.bool, data['${effectivePrefix}printer_page1_on_top']),
+      skipChangelog: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}skip_changelog'])!,
     );
   }
 
@@ -3534,11 +3552,13 @@ class CacheData extends DataClass implements Insertable<CacheData> {
   final int? pinnedActionID;
   final int? currentActionID;
   final bool? printerPage1OnTop;
+  final bool skipChangelog;
   const CacheData(
       {required this.id,
       this.pinnedActionID,
       this.currentActionID,
-      this.printerPage1OnTop});
+      this.printerPage1OnTop,
+      required this.skipChangelog});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -3552,6 +3572,7 @@ class CacheData extends DataClass implements Insertable<CacheData> {
     if (!nullToAbsent || printerPage1OnTop != null) {
       map['printer_page1_on_top'] = Variable<bool>(printerPage1OnTop);
     }
+    map['skip_changelog'] = Variable<bool>(skipChangelog);
     return map;
   }
 
@@ -3567,6 +3588,7 @@ class CacheData extends DataClass implements Insertable<CacheData> {
       printerPage1OnTop: printerPage1OnTop == null && nullToAbsent
           ? const Value.absent()
           : Value(printerPage1OnTop),
+      skipChangelog: Value(skipChangelog),
     );
   }
 
@@ -3578,6 +3600,7 @@ class CacheData extends DataClass implements Insertable<CacheData> {
       pinnedActionID: serializer.fromJson<int?>(json['pinnedActionID']),
       currentActionID: serializer.fromJson<int?>(json['currentActionID']),
       printerPage1OnTop: serializer.fromJson<bool?>(json['printerPage1OnTop']),
+      skipChangelog: serializer.fromJson<bool>(json['skipChangelog']),
     );
   }
   @override
@@ -3588,6 +3611,7 @@ class CacheData extends DataClass implements Insertable<CacheData> {
       'pinnedActionID': serializer.toJson<int?>(pinnedActionID),
       'currentActionID': serializer.toJson<int?>(currentActionID),
       'printerPage1OnTop': serializer.toJson<bool?>(printerPage1OnTop),
+      'skipChangelog': serializer.toJson<bool>(skipChangelog),
     };
   }
 
@@ -3595,7 +3619,8 @@ class CacheData extends DataClass implements Insertable<CacheData> {
           {int? id,
           Value<int?> pinnedActionID = const Value.absent(),
           Value<int?> currentActionID = const Value.absent(),
-          Value<bool?> printerPage1OnTop = const Value.absent()}) =>
+          Value<bool?> printerPage1OnTop = const Value.absent(),
+          bool? skipChangelog}) =>
       CacheData(
         id: id ?? this.id,
         pinnedActionID:
@@ -3606,6 +3631,7 @@ class CacheData extends DataClass implements Insertable<CacheData> {
         printerPage1OnTop: printerPage1OnTop.present
             ? printerPage1OnTop.value
             : this.printerPage1OnTop,
+        skipChangelog: skipChangelog ?? this.skipChangelog,
       );
   CacheData copyWithCompanion(CacheCompanion data) {
     return CacheData(
@@ -3619,6 +3645,9 @@ class CacheData extends DataClass implements Insertable<CacheData> {
       printerPage1OnTop: data.printerPage1OnTop.present
           ? data.printerPage1OnTop.value
           : this.printerPage1OnTop,
+      skipChangelog: data.skipChangelog.present
+          ? data.skipChangelog.value
+          : this.skipChangelog,
     );
   }
 
@@ -3628,14 +3657,15 @@ class CacheData extends DataClass implements Insertable<CacheData> {
           ..write('id: $id, ')
           ..write('pinnedActionID: $pinnedActionID, ')
           ..write('currentActionID: $currentActionID, ')
-          ..write('printerPage1OnTop: $printerPage1OnTop')
+          ..write('printerPage1OnTop: $printerPage1OnTop, ')
+          ..write('skipChangelog: $skipChangelog')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, pinnedActionID, currentActionID, printerPage1OnTop);
+  int get hashCode => Object.hash(
+      id, pinnedActionID, currentActionID, printerPage1OnTop, skipChangelog);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3643,7 +3673,8 @@ class CacheData extends DataClass implements Insertable<CacheData> {
           other.id == this.id &&
           other.pinnedActionID == this.pinnedActionID &&
           other.currentActionID == this.currentActionID &&
-          other.printerPage1OnTop == this.printerPage1OnTop);
+          other.printerPage1OnTop == this.printerPage1OnTop &&
+          other.skipChangelog == this.skipChangelog);
 }
 
 class CacheCompanion extends UpdateCompanion<CacheData> {
@@ -3651,29 +3682,34 @@ class CacheCompanion extends UpdateCompanion<CacheData> {
   final Value<int?> pinnedActionID;
   final Value<int?> currentActionID;
   final Value<bool?> printerPage1OnTop;
+  final Value<bool> skipChangelog;
   const CacheCompanion({
     this.id = const Value.absent(),
     this.pinnedActionID = const Value.absent(),
     this.currentActionID = const Value.absent(),
     this.printerPage1OnTop = const Value.absent(),
+    this.skipChangelog = const Value.absent(),
   });
   CacheCompanion.insert({
     this.id = const Value.absent(),
     this.pinnedActionID = const Value.absent(),
     this.currentActionID = const Value.absent(),
     this.printerPage1OnTop = const Value.absent(),
+    this.skipChangelog = const Value.absent(),
   });
   static Insertable<CacheData> custom({
     Expression<int>? id,
     Expression<int>? pinnedActionID,
     Expression<int>? currentActionID,
     Expression<bool>? printerPage1OnTop,
+    Expression<bool>? skipChangelog,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (pinnedActionID != null) 'pinned_action_i_d': pinnedActionID,
       if (currentActionID != null) 'current_action_i_d': currentActionID,
       if (printerPage1OnTop != null) 'printer_page1_on_top': printerPage1OnTop,
+      if (skipChangelog != null) 'skip_changelog': skipChangelog,
     });
   }
 
@@ -3681,12 +3717,14 @@ class CacheCompanion extends UpdateCompanion<CacheData> {
       {Value<int>? id,
       Value<int?>? pinnedActionID,
       Value<int?>? currentActionID,
-      Value<bool?>? printerPage1OnTop}) {
+      Value<bool?>? printerPage1OnTop,
+      Value<bool>? skipChangelog}) {
     return CacheCompanion(
       id: id ?? this.id,
       pinnedActionID: pinnedActionID ?? this.pinnedActionID,
       currentActionID: currentActionID ?? this.currentActionID,
       printerPage1OnTop: printerPage1OnTop ?? this.printerPage1OnTop,
+      skipChangelog: skipChangelog ?? this.skipChangelog,
     );
   }
 
@@ -3705,6 +3743,9 @@ class CacheCompanion extends UpdateCompanion<CacheData> {
     if (printerPage1OnTop.present) {
       map['printer_page1_on_top'] = Variable<bool>(printerPage1OnTop.value);
     }
+    if (skipChangelog.present) {
+      map['skip_changelog'] = Variable<bool>(skipChangelog.value);
+    }
     return map;
   }
 
@@ -3714,7 +3755,8 @@ class CacheCompanion extends UpdateCompanion<CacheData> {
           ..write('id: $id, ')
           ..write('pinnedActionID: $pinnedActionID, ')
           ..write('currentActionID: $currentActionID, ')
-          ..write('printerPage1OnTop: $printerPage1OnTop')
+          ..write('printerPage1OnTop: $printerPage1OnTop, ')
+          ..write('skipChangelog: $skipChangelog')
           ..write(')'))
         .toString();
   }
@@ -6596,12 +6638,14 @@ typedef $$CacheTableCreateCompanionBuilder = CacheCompanion Function({
   Value<int?> pinnedActionID,
   Value<int?> currentActionID,
   Value<bool?> printerPage1OnTop,
+  Value<bool> skipChangelog,
 });
 typedef $$CacheTableUpdateCompanionBuilder = CacheCompanion Function({
   Value<int> id,
   Value<int?> pinnedActionID,
   Value<int?> currentActionID,
   Value<bool?> printerPage1OnTop,
+  Value<bool> skipChangelog,
 });
 
 class $$CacheTableFilterComposer extends Composer<_$AppDatabase, $CacheTable> {
@@ -6626,6 +6670,9 @@ class $$CacheTableFilterComposer extends Composer<_$AppDatabase, $CacheTable> {
   ColumnFilters<bool> get printerPage1OnTop => $composableBuilder(
       column: $table.printerPage1OnTop,
       builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get skipChangelog => $composableBuilder(
+      column: $table.skipChangelog, builder: (column) => ColumnFilters(column));
 }
 
 class $$CacheTableOrderingComposer
@@ -6651,6 +6698,10 @@ class $$CacheTableOrderingComposer
   ColumnOrderings<bool> get printerPage1OnTop => $composableBuilder(
       column: $table.printerPage1OnTop,
       builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get skipChangelog => $composableBuilder(
+      column: $table.skipChangelog,
+      builder: (column) => ColumnOrderings(column));
 }
 
 class $$CacheTableAnnotationComposer
@@ -6673,6 +6724,9 @@ class $$CacheTableAnnotationComposer
 
   GeneratedColumn<bool> get printerPage1OnTop => $composableBuilder(
       column: $table.printerPage1OnTop, builder: (column) => column);
+
+  GeneratedColumn<bool> get skipChangelog => $composableBuilder(
+      column: $table.skipChangelog, builder: (column) => column);
 }
 
 class $$CacheTableTableManager extends RootTableManager<
@@ -6702,24 +6756,28 @@ class $$CacheTableTableManager extends RootTableManager<
             Value<int?> pinnedActionID = const Value.absent(),
             Value<int?> currentActionID = const Value.absent(),
             Value<bool?> printerPage1OnTop = const Value.absent(),
+            Value<bool> skipChangelog = const Value.absent(),
           }) =>
               CacheCompanion(
             id: id,
             pinnedActionID: pinnedActionID,
             currentActionID: currentActionID,
             printerPage1OnTop: printerPage1OnTop,
+            skipChangelog: skipChangelog,
           ),
           createCompanionCallback: ({
             Value<int> id = const Value.absent(),
             Value<int?> pinnedActionID = const Value.absent(),
             Value<int?> currentActionID = const Value.absent(),
             Value<bool?> printerPage1OnTop = const Value.absent(),
+            Value<bool> skipChangelog = const Value.absent(),
           }) =>
               CacheCompanion.insert(
             id: id,
             pinnedActionID: pinnedActionID,
             currentActionID: currentActionID,
             printerPage1OnTop: printerPage1OnTop,
+            skipChangelog: skipChangelog,
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))

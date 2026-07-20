@@ -227,6 +227,12 @@ class DriftDatabaseConnector implements DatabaseInterface {
   Future<void> recordVersionRun(String version) => _driftDatabase.recordVersionRun(version);
 
   @override
+  Future<bool> getSkipChangelog() => _driftDatabase.getSkipChangelog();
+
+  @override
+  Future<void> setSkipChangelog(bool value) => _driftDatabase.setSkipChangelog(value);
+
+  @override
   Future<List<MemoryZaznam>> getRecordsByParticipantID(int id) async {
     List<Record> records = await _driftDatabase.getRecordsByParticipantID(id);
     // now a function

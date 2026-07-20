@@ -60,6 +60,9 @@ class _EventListState extends State<EventList> with RouteAware {
 
   void _checkAndShowChangelog() async {
     try {
+      final skipChangelog = await database.getSkipChangelog();
+      if (skipChangelog) return;
+
       final packageInfo = await PackageInfo.fromPlatform();
       final currentVersion = packageInfo.version;
       final lastVersion = await database.getLastVersion();

@@ -112,6 +112,12 @@ abstract class DatabaseInterface {
   /// Records that a version was first run now.
   Future<void> recordVersionRun(String version);
 
+  /// Gets whether the changelog dialog should be skipped.
+  Future<bool> getSkipChangelog();
+
+  /// Sets whether to skip the changelog dialog.
+  Future<void> setSkipChangelog(bool value);
+
   /// This method returns all [MemoryAction]
   ///
   ///  if none present empty list will be returned

@@ -239,6 +239,20 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
+  /// Get whether the changelog dialog should be skipped.
+  Future<bool> getSkipChangelog() async {
+    final cacheData = await _readCacheData('getSkipChangelog');
+    return cacheData?.skipChangelog ?? false;
+  }
+
+  /// Set whether to skip the changelog dialog.
+  Future<void> setSkipChangelog(bool value) async {
+    await updateCache(CacheCompanion(
+      id: const Value(1),
+      skipChangelog: Value(value),
+    ));
+  }
+
   /// Get insurance company ID by name
   Future<int?> getInsuranceCompanyIDbyName(String? name) async {
     if(name == null || name.trim().isEmpty) {

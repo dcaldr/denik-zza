@@ -179,5 +179,11 @@ class FailingDbWrapper implements DatabaseInterface {
   Future<void> recordVersionRun(String version) => _real.recordVersionRun(version);
 
   @override
+  Future<bool> getSkipChangelog() => _real.getSkipChangelog();
+
+  @override
+  Future<void> setSkipChangelog(bool value) => _real.setSkipChangelog(value);
+
+  @override
   Future<void> close() => _real.close();
 }
