@@ -31,6 +31,8 @@ import '../data/models/test_participant.dart';
 import '../data/expected_world_state.dart';
 import '../helpers/bounded_settle.dart';
 import '../helpers/test_step_logger.dart';
+import '../diagnostics/test_route_observer.dart';
+import 'package:denik_zza/design_system/zza_app_config.dart';
 import 'event_setup_scenario.dart';
 import 'participant_registration_scenario.dart';
 import 'process_intake_scenario.dart';
@@ -158,6 +160,10 @@ Future<void> runJurskyParkWorkflow({
     await tester.pump();
     await dashboard.waitForKey('EventList_add_button',
         timeout: const Duration(seconds: 5));
+    // Clear accumulated route history from prior test cases so the changelog
+    // assertion at the end counts only dialogs shown during THIS workflow.
+    final observer = ZzaAppConfig.testNavigatorObserver as TestRouteObserver?;
+    observer?.clearHistory();
     if (screenshotCallback != null) {
       await screenshotCallback('01_event_list_empty', 'EventListScreen');
     }
@@ -1292,6 +1298,17 @@ Future<void> runJurskyParkWorkflow({
   await logger.step(
       'Final Integrity Check (ExpectedWorldState + Records)', () async {
     await world.verifyAll(dbHelpers, checkRecords: true);
+  });
+
+  await logger.step(
+      'Verify changelog dialog appeared at most once', () async {
+    final observer = ZzaAppConfig.testNavigatorObserver as TestRouteObserver?;
+    if (observer == null) return;
+    final changelogRoutes = observer.getHistory().where(
+      (name) => name == 'ChangelogDialog',
+    ).toList();
+    expect(changelogRoutes.length, lessThanOrEqualTo(1),
+      reason: 'Changelog dialog should appear 0-1 times during entire E2E workflow');
   });
 
   await logger.step('Verify Screenshot Contract', () async {

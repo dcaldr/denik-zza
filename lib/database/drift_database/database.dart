@@ -20,7 +20,8 @@ part 'database.g.dart';
 
 /// The main [AppDatabase] class representing the Drift database for the Zza app.
 @DriftDatabase(tables: [InsuranceCompanies, ZzaActions, Participants,
-  Paramedics, Records, AllergiesLimitations, Medications, Cache])
+  Paramedics, Records, AllergiesLimitations, Medications, Cache,
+  VersionRuns])
 class AppDatabase extends _$AppDatabase {
   static bool wasCorruptedAndRecovered = false;
 
@@ -209,6 +210,35 @@ class AppDatabase extends _$AppDatabase {
     final cacheData = await _readCacheData('getPrinterPage1OnTop');
     return cacheData?.printerPage1OnTop;
   }
+
+  /// Get the last (most recent) version that ran on this device.
+  Future<String?> getLastVersion() async {
+    final rows = await (select(versionRuns)
+          ..orderBy([(v) => OrderingTerm(expression: v.firstRanAt, mode: OrderingMode.desc)])
+          ..limit(1))
+        .get();
+    return rows.isEmpty ? null : rows.first.version;
+  }
+
+  /// Get all version runs, ordered by time.
+  Future<List<VersionRun>> getAllVersionRuns() async {
+    return (select(versionRuns)
+          ..orderBy([(v) => OrderingTerm(expression: v.firstRanAt, mode: OrderingMode.asc)]))
+        .get();
+  }
+
+  /// Record that a version was first run now. If the version already exists
+  /// (shouldn't happen in normal flow), the insert is silently skipped.
+  Future<void> recordVersionRun(String version) async {
+    await into(versionRuns).insert(
+      VersionRunsCompanion(
+        version: Value(version),
+        firstRanAt: Value(DateTime.now()),
+      ),
+      mode: InsertMode.insertOrIgnore,
+    );
+  }
+
   /// Get insurance company ID by name
   Future<int?> getInsuranceCompanyIDbyName(String? name) async {
     if(name == null || name.trim().isEmpty) {

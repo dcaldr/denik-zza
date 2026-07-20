@@ -23,7 +23,19 @@ class EventListRobot extends BaseRobot {
 
   Finder get addEventButton => findKey('EventList_add_button');
 
+  /// Override tap to dismiss changelog dialog before any tap interaction.
+  /// The dialog is fire-and-forget async from EventList.initState() and can
+  /// appear at an unpredictable time. Auto-dismissing here keeps the dialog
+  /// realistic (shows once, dismissed on first interaction) while preventing
+  /// the modal barrier from absorbing taps on underlying widgets.
+  @override
+  Future<void> tap(Finder finder, {bool? settle}) async {
+    await dismissChangelogIfPresent();
+    await super.tap(finder, settle: settle);
+  }
+
   Future<void> verifyPageShown() async {
+    await dismissChangelogIfPresent();
     await verifyScreenContract(
       reason: 'expected EventList landing screen',
     );

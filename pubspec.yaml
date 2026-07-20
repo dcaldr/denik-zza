@@ -55,6 +55,8 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   file_picker: ^10.2.0
+  package_info_plus: ^9.0.1
+  flutter_markdown_plus: ^1.0.12
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -82,6 +84,7 @@ flutter:
   # the material Icons class.
   uses-material-design: true
   assets:
+    - CHANGELOG.md
     - assets/doc.jpg
     - assets/565.pdf
   generate: true

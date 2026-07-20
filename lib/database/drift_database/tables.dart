@@ -108,3 +108,12 @@ class Cache extends Table {
   IntColumn get currentActionID => integer().nullable().withDefault(const Constant(null))();
   BoolColumn get printerPage1OnTop => boolean().nullable().withDefault(const Constant(null))();
 }
+
+// Tracks unique versions that the app has been launched with and the first time each was seen.
+class VersionRuns extends Table {
+  TextColumn get version => text()();
+  DateTimeColumn get firstRanAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {version};
+}

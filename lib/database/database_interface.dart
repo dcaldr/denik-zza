@@ -106,6 +106,12 @@ abstract class DatabaseInterface {
   /// Sets printer page order calibration result.
   Future<void> setPrinterPage1OnTop(bool? value);
 
+  /// Gets the last (most recent) version that ran on this device.
+  Future<String?> getLastVersion();
+
+  /// Records that a version was first run now.
+  Future<void> recordVersionRun(String version);
+
   /// This method returns all [MemoryAction]
   ///
   ///  if none present empty list will be returned

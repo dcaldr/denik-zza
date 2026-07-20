@@ -173,5 +173,11 @@ class FailingDbWrapper implements DatabaseInterface {
   Future<void> backupDatabase(String targetPath) => _real.backupDatabase(targetPath);
 
   @override
+  Future<String?> getLastVersion() => _real.getLastVersion();
+
+  @override
+  Future<void> recordVersionRun(String version) => _real.recordVersionRun(version);
+
+  @override
   Future<void> close() => _real.close();
 }

@@ -3720,6 +3720,203 @@ class CacheCompanion extends UpdateCompanion<CacheData> {
   }
 }
 
+class $VersionRunsTable extends VersionRuns
+    with TableInfo<$VersionRunsTable, VersionRun> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $VersionRunsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _versionMeta =
+      const VerificationMeta('version');
+  @override
+  late final GeneratedColumn<String> version = GeneratedColumn<String>(
+      'version', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _firstRanAtMeta =
+      const VerificationMeta('firstRanAt');
+  @override
+  late final GeneratedColumn<DateTime> firstRanAt = GeneratedColumn<DateTime>(
+      'first_ran_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [version, firstRanAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'version_runs';
+  @override
+  VerificationContext validateIntegrity(Insertable<VersionRun> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('version')) {
+      context.handle(_versionMeta,
+          version.isAcceptableOrUnknown(data['version']!, _versionMeta));
+    } else if (isInserting) {
+      context.missing(_versionMeta);
+    }
+    if (data.containsKey('first_ran_at')) {
+      context.handle(
+          _firstRanAtMeta,
+          firstRanAt.isAcceptableOrUnknown(
+              data['first_ran_at']!, _firstRanAtMeta));
+    } else if (isInserting) {
+      context.missing(_firstRanAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {version};
+  @override
+  VersionRun map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return VersionRun(
+      version: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}version'])!,
+      firstRanAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}first_ran_at'])!,
+    );
+  }
+
+  @override
+  $VersionRunsTable createAlias(String alias) {
+    return $VersionRunsTable(attachedDatabase, alias);
+  }
+}
+
+class VersionRun extends DataClass implements Insertable<VersionRun> {
+  final String version;
+  final DateTime firstRanAt;
+  const VersionRun({required this.version, required this.firstRanAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['version'] = Variable<String>(version);
+    map['first_ran_at'] = Variable<DateTime>(firstRanAt);
+    return map;
+  }
+
+  VersionRunsCompanion toCompanion(bool nullToAbsent) {
+    return VersionRunsCompanion(
+      version: Value(version),
+      firstRanAt: Value(firstRanAt),
+    );
+  }
+
+  factory VersionRun.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return VersionRun(
+      version: serializer.fromJson<String>(json['version']),
+      firstRanAt: serializer.fromJson<DateTime>(json['firstRanAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'version': serializer.toJson<String>(version),
+      'firstRanAt': serializer.toJson<DateTime>(firstRanAt),
+    };
+  }
+
+  VersionRun copyWith({String? version, DateTime? firstRanAt}) => VersionRun(
+        version: version ?? this.version,
+        firstRanAt: firstRanAt ?? this.firstRanAt,
+      );
+  VersionRun copyWithCompanion(VersionRunsCompanion data) {
+    return VersionRun(
+      version: data.version.present ? data.version.value : this.version,
+      firstRanAt:
+          data.firstRanAt.present ? data.firstRanAt.value : this.firstRanAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('VersionRun(')
+          ..write('version: $version, ')
+          ..write('firstRanAt: $firstRanAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(version, firstRanAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is VersionRun &&
+          other.version == this.version &&
+          other.firstRanAt == this.firstRanAt);
+}
+
+class VersionRunsCompanion extends UpdateCompanion<VersionRun> {
+  final Value<String> version;
+  final Value<DateTime> firstRanAt;
+  final Value<int> rowid;
+  const VersionRunsCompanion({
+    this.version = const Value.absent(),
+    this.firstRanAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  VersionRunsCompanion.insert({
+    required String version,
+    required DateTime firstRanAt,
+    this.rowid = const Value.absent(),
+  })  : version = Value(version),
+        firstRanAt = Value(firstRanAt);
+  static Insertable<VersionRun> custom({
+    Expression<String>? version,
+    Expression<DateTime>? firstRanAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (version != null) 'version': version,
+      if (firstRanAt != null) 'first_ran_at': firstRanAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  VersionRunsCompanion copyWith(
+      {Value<String>? version,
+      Value<DateTime>? firstRanAt,
+      Value<int>? rowid}) {
+    return VersionRunsCompanion(
+      version: version ?? this.version,
+      firstRanAt: firstRanAt ?? this.firstRanAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (version.present) {
+      map['version'] = Variable<String>(version.value);
+    }
+    if (firstRanAt.present) {
+      map['first_ran_at'] = Variable<DateTime>(firstRanAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('VersionRunsCompanion(')
+          ..write('version: $version, ')
+          ..write('firstRanAt: $firstRanAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3733,6 +3930,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $AllergiesLimitationsTable(this);
   late final $MedicationsTable medications = $MedicationsTable(this);
   late final $CacheTable cache = $CacheTable(this);
+  late final $VersionRunsTable versionRuns = $VersionRunsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3745,7 +3943,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         records,
         allergiesLimitations,
         medications,
-        cache
+        cache,
+        versionRuns
       ];
 }
 
@@ -6541,6 +6740,128 @@ typedef $$CacheTableProcessedTableManager = ProcessedTableManager<
     (CacheData, BaseReferences<_$AppDatabase, $CacheTable, CacheData>),
     CacheData,
     PrefetchHooks Function()>;
+typedef $$VersionRunsTableCreateCompanionBuilder = VersionRunsCompanion
+    Function({
+  required String version,
+  required DateTime firstRanAt,
+  Value<int> rowid,
+});
+typedef $$VersionRunsTableUpdateCompanionBuilder = VersionRunsCompanion
+    Function({
+  Value<String> version,
+  Value<DateTime> firstRanAt,
+  Value<int> rowid,
+});
+
+class $$VersionRunsTableFilterComposer
+    extends Composer<_$AppDatabase, $VersionRunsTable> {
+  $$VersionRunsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get version => $composableBuilder(
+      column: $table.version, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get firstRanAt => $composableBuilder(
+      column: $table.firstRanAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$VersionRunsTableOrderingComposer
+    extends Composer<_$AppDatabase, $VersionRunsTable> {
+  $$VersionRunsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get version => $composableBuilder(
+      column: $table.version, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get firstRanAt => $composableBuilder(
+      column: $table.firstRanAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$VersionRunsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $VersionRunsTable> {
+  $$VersionRunsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get version =>
+      $composableBuilder(column: $table.version, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get firstRanAt => $composableBuilder(
+      column: $table.firstRanAt, builder: (column) => column);
+}
+
+class $$VersionRunsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $VersionRunsTable,
+    VersionRun,
+    $$VersionRunsTableFilterComposer,
+    $$VersionRunsTableOrderingComposer,
+    $$VersionRunsTableAnnotationComposer,
+    $$VersionRunsTableCreateCompanionBuilder,
+    $$VersionRunsTableUpdateCompanionBuilder,
+    (VersionRun, BaseReferences<_$AppDatabase, $VersionRunsTable, VersionRun>),
+    VersionRun,
+    PrefetchHooks Function()> {
+  $$VersionRunsTableTableManager(_$AppDatabase db, $VersionRunsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$VersionRunsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$VersionRunsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$VersionRunsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> version = const Value.absent(),
+            Value<DateTime> firstRanAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              VersionRunsCompanion(
+            version: version,
+            firstRanAt: firstRanAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String version,
+            required DateTime firstRanAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              VersionRunsCompanion.insert(
+            version: version,
+            firstRanAt: firstRanAt,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$VersionRunsTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $VersionRunsTable,
+    VersionRun,
+    $$VersionRunsTableFilterComposer,
+    $$VersionRunsTableOrderingComposer,
+    $$VersionRunsTableAnnotationComposer,
+    $$VersionRunsTableCreateCompanionBuilder,
+    $$VersionRunsTableUpdateCompanionBuilder,
+    (VersionRun, BaseReferences<_$AppDatabase, $VersionRunsTable, VersionRun>),
+    VersionRun,
+    PrefetchHooks Function()>;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -6561,4 +6882,6 @@ class $AppDatabaseManager {
       $$MedicationsTableTableManager(_db, _db.medications);
   $$CacheTableTableManager get cache =>
       $$CacheTableTableManager(_db, _db.cache);
+  $$VersionRunsTableTableManager get versionRuns =>
+      $$VersionRunsTableTableManager(_db, _db.versionRuns);
 }

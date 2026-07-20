@@ -21,6 +21,8 @@ import '../../infrastructure/helpers/route_helpers.dart';
 import '../../infrastructure/helpers/test_step_logger.dart';
 import '../../infrastructure/scenarios/event_setup_scenario.dart';
 import '../../infrastructure/scenarios/jursky_park_workflow.dart';
+import '../../infrastructure/diagnostics/test_route_observer.dart';
+import 'package:denik_zza/design_system/zza_app_config.dart';
 import '../../../test/setup_templates/hardcoded_setup.dart';
 
 /// TRUE E2E TEST: Jurský Park Full Workflow
@@ -153,6 +155,71 @@ void main() {
             datumNarozeni: DateTime(1985, 5, 12),
           );
         });
+      });
+    });
+
+    // ========================================
+    // Changelog Dialog (auto-dismiss + persistence)
+    // ========================================
+    group('Changelog Dialog', () {
+      int changelogTestCounter = 0;
+
+      setUp(() async {
+        changelogTestCounter++;
+        final uniqueTestName =
+            'changelog_${changelogTestCounter}_${DateTime.now().millisecondsSinceEpoch}';
+        await ModeCoordinator.setIntegrationTestMode(testName: uniqueTestName);
+      });
+
+      tearDown(() async {
+        await Future.delayed(const Duration(milliseconds: 250))
+            .timeout(const Duration(seconds: 2));
+        TestStepLogger.dispose();
+      });
+
+      testWidgets(
+          'Changelog: dismissed dialog does not reappear', (tester) async {
+        final observer = ZzaAppConfig.testNavigatorObserver as TestRouteObserver;
+        observer.clearHistory();
+
+        await HardcodedTestSetup.setupTestData();
+        app.main();
+        await tester.pump();
+
+        final dashboard = EventListRobot(tester);
+        await dashboard.verifyPageShown();
+
+        expect(
+          find.byKey(const Key('ChangelogDialog_continue')),
+          findsNothing,
+          reason: 'Changelog dialog should be dismissed after verifyPageShown',
+        );
+
+        // Verify dialog appeared exactly once in route history
+        final changelogRoutes = observer.getHistory().where(
+          (name) => name == 'ChangelogDialog',
+        ).toList();
+        expect(changelogRoutes.length, 1,
+          reason: 'Changelog dialog should appear exactly once on fresh app');
+
+        await dashboard.tapEvent('Test Test Test');
+        await boundedSettle(tester);
+        await popRoute(tester);
+        await boundedSettle(tester);
+
+        expect(
+          find.byKey(const Key('ChangelogDialog_continue')),
+          findsNothing,
+          reason:
+              'Changelog dialog should not reappear after being dismissed',
+        );
+
+        // Verify no additional dialog routes after navigation
+        final finalRoutes = observer.getHistory().where(
+          (name) => name == 'ChangelogDialog',
+        ).toList();
+        expect(finalRoutes.length, 1,
+          reason: 'Changelog dialog should not reappear after navigation');
       });
     });
 

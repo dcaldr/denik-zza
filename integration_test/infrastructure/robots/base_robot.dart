@@ -339,6 +339,18 @@ class BaseRobot {
     assertNoErrorState();
   }
 
+  /// Dismisses the changelog dialog if present, with a brief observation
+  /// delay so the dialog is visually observable during early test rounds.
+  Future<void> dismissChangelogIfPresent() async {
+    await pumpAndSettle();
+    final continueButton = find.byKey(const Key('ChangelogDialog_continue'));
+    if (continueButton.evaluate().isNotEmpty) {
+      await humanObservationDelay();
+      await tester.tap(continueButton.first);
+      await pumpAndSettle();
+    }
+  }
+
   /// Enters text into a widget found by [finder] and waits.
   /// If [settle] is not provided, defaults to `!isFastMode`.
   /// Set [settle] to false if typing triggers an infinite animation.
@@ -599,6 +611,7 @@ class BaseRobot {
   /// Prevents opening drawers on inactive background routes which would lead
   /// to hidden UI and stalled animations (robotic tests failing silently).
   Future<void> openDrawer() async {
+    await dismissChangelogIfPresent();
     final scaffoldElements = find.byType(Scaffold).evaluate().toList();
     for (var element in scaffoldElements.reversed) {
       final route = ModalRoute.of(element);
