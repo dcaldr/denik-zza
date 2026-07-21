@@ -1,6 +1,5 @@
 import 'package:drift/drift.dart' show InsertMode;
 import 'package:denik_zza/database/drift_database/database.dart';
-import 'package:denik_zza/database/drift_database/tables.dart';
 
 /// Bypasses [AppDatabase.recordVersionRun] to insert a [VersionRun] row
 /// with an explicit [firstRanAt] timestamp, bypassing the facade's

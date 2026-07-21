@@ -2,7 +2,10 @@
 
 **Feature:** print_ops2 Append Printing  
 **Purpose:** Technical documentation for developers implementing append printing functionality  
-**Last Updated:** July 19, 2026
+**Last Updated:** July 21, 2026
+
+### Changelog
+- **2026-07-21**: Records box bottom border now sits at page bottom (footer callback) instead of hugging last record. Implemented via footer border fallback after `pw.Flexible` approach failed with SpanningWidget assertion.
 
 ---
 
@@ -23,6 +26,7 @@ The append printing system enables printing new medical records onto previously 
 - **Transparency**: Already-printed content is rendered with `hiddenColor = PdfColor(0, 0, 0, 0)`. This is implemented for both single and multi-page documents.
 - **State Tracking**: Records track `isPrinted` status; Person tracks `wasPrinted`.
 - **Record Validation**: Only chronological record order is validated. The system does not allow append if there are no records, even if the header is printed.
+- **Records Box Layout**: The records container uses `pw.Border` with only left/right/top sides. The bottom border is drawn in the `footer` callback, which always renders at the page bottom. This ensures the visual "box" extends to the page bottom regardless of record count. Note: `pw.Flexible` cannot be used because `MultiPage.postProcess()` treats it as a SpanningWidget, causing assertion failures.
 
 ---
 

@@ -106,34 +106,27 @@ class GeneratePdfTemplate {
       pw.MultiPage(
         theme: theme,
         build: (pw.Context context) {
-          final childWidgets = <pw.Widget>[];
-          if (recordRows != null && recordRows.isNotEmpty) {
-            for (final row in recordRows) {
-              childWidgets.add(row.buildRow());
-              childWidgets.add(pw.SizedBox(height: kPdfHeaderRecordsGap));
-            }
-            childWidgets.removeLast();
-          }
           return [
-            pw.Column(
-              children: [
-                header,
-                pw.SizedBox(height: kPdfHeaderRecordsGap),
-                if (recordRows != null && recordRows.isNotEmpty)
-                  pw.Expanded(
-                    child: pw.Container(
-                      decoration: pw.BoxDecoration(
-                        border: pw.Border.all(
-                          width: kPdfBorderWidth,
-                          color: GeneratePdfTemplate.headerPrimaryColor,
-                        ),
-                      ),
-                      padding: const pw.EdgeInsets.all(kPdfRecordsPadding),
-                      child: pw.Column(children: childWidgets),
-                    ),
+            header,
+            pw.SizedBox(height: kPdfHeaderRecordsGap),
+            if (recordRows != null && recordRows.isNotEmpty)
+              pw.Container(
+                decoration: pw.BoxDecoration(
+                  border: pw.Border(
+                    left: pw.BorderSide(width: kPdfBorderWidth, color: GeneratePdfTemplate.headerPrimaryColor),
+                    right: pw.BorderSide(width: kPdfBorderWidth, color: GeneratePdfTemplate.headerPrimaryColor),
+                    top: pw.BorderSide(width: kPdfBorderWidth, color: GeneratePdfTemplate.headerPrimaryColor),
                   ),
-              ],
-            ),
+                ),
+                padding: const pw.EdgeInsets.all(kPdfRecordsPadding),
+                child: pw.Column(
+                  children: recordRows.expand((row) => [
+                    row.buildRow(),
+                    pw.SizedBox(height: kPdfHeaderRecordsGap),
+                  ]).toList()
+                    ..removeLast(),
+                ),
+              ),
           ];
         },
         header: (pw.Context context) {
@@ -141,12 +134,23 @@ class GeneratePdfTemplate {
         },
         footer: (pw.Context context) {
           final pageNum = context.pageNumber;
-          return pw.Container(
-            alignment: pw.Alignment.center,
-            child: pw.Text(
-              'Deník ZZA - $pageNum',
-              style: pw.TextStyle(fontSize: kPdfFooterFontSize),
-            ),
+          return pw.Column(
+            mainAxisSize: pw.MainAxisSize.min,
+            children: [
+              pw.Container(
+                width: double.infinity,
+                height: kPdfBorderWidth,
+                color: GeneratePdfTemplate.headerPrimaryColor,
+              ),
+              pw.SizedBox(height: 2),
+              pw.Container(
+                alignment: pw.Alignment.center,
+                child: pw.Text(
+                  'Deník ZZA - $pageNum',
+                  style: pw.TextStyle(fontSize: kPdfFooterFontSize),
+                ),
+              ),
+            ],
           );
         },
       ),
@@ -307,46 +311,53 @@ class GeneratePdfTemplate {
       pw.MultiPage(
         theme: theme,
         build: (pw.Context context) {
+          final content = <pw.Widget>[];
+
+          // Add header (with visibility control)
           final currentPage = _getPageNumber(context);
           observedPages.add(currentPage);
 
-          final activeHeader =
-              hideHeaderOnPage != currentPage ? headerWidget : transparentHeaderWidget;
-
-          final borderColor = maskPrintedRecords
-              ? transparentColor
-              : GeneratePdfTemplate.headerPrimaryColor;
-
-          final childWidgets = <pw.Widget>[];
-          for (final row in recordRows) {
-            childWidgets.add(row.buildRow());
-            childWidgets.add(pw.SizedBox(height: kPdfHeaderRecordsGap));
-          }
-          if (childWidgets.isNotEmpty) {
-            childWidgets.removeLast();
+          if (hideHeaderOnPage != currentPage) {
+            content.add(headerWidget);
+            content.add(pw.SizedBox(height: kPdfHeaderRecordsGap));
+          } else {
+            // Render transparent header to maintain layout
+            content.add(transparentHeaderWidget);
+            content.add(pw.SizedBox(height: kPdfHeaderRecordsGap));
           }
 
-          return [
-            pw.Column(
-              children: [
-                activeHeader,
-                pw.SizedBox(height: kPdfHeaderRecordsGap),
-                if (recordRows.isNotEmpty)
-                  pw.Expanded(
-                    child: pw.Container(
-                      decoration: pw.BoxDecoration(
-                        border: pw.Border.all(
-                          width: kPdfBorderWidth,
-                          color: borderColor,
-                        ),
-                      ),
-                      padding: const pw.EdgeInsets.all(kPdfRecordsPadding),
-                      child: pw.Column(children: childWidgets),
-                    ),
+          // Add all records in a single bordered container — pw.Column is a
+          // spanning widget that splits across pages automatically.
+          if (recordRows.isNotEmpty) {
+            final borderColor = maskPrintedRecords
+                ? transparentColor
+                : GeneratePdfTemplate.headerPrimaryColor;
+            final childWidgets = <pw.Widget>[];
+            for (final row in recordRows) {
+              childWidgets.add(row.buildRow());
+              childWidgets.add(pw.SizedBox(height: kPdfHeaderRecordsGap));
+            }
+            if (childWidgets.isNotEmpty) {
+              childWidgets.removeLast(); // remove trailing gap
+            }
+            content.add(
+              pw.Container(
+                decoration: pw.BoxDecoration(
+                  border: pw.Border(
+                    left: pw.BorderSide(width: kPdfBorderWidth, color: borderColor),
+                    right: pw.BorderSide(width: kPdfBorderWidth, color: borderColor),
+                    top: pw.BorderSide(width: kPdfBorderWidth, color: borderColor),
                   ),
-              ],
-            ),
-          ];
+                ),
+                padding: const pw.EdgeInsets.all(kPdfRecordsPadding),
+                child: pw.Column(
+                  children: childWidgets,
+                ),
+              ),
+            );
+          }
+
+          return content;
         },
         header: (pw.Context context) {
           final currentPage = _getPageNumber(context);
@@ -356,19 +367,30 @@ class GeneratePdfTemplate {
         footer: (pw.Context context) {
           final currentPage = _getPageNumber(context);
           observedPages.add(currentPage);
-          // Debug print to trace footer execution
-          // logger.d('Building footer for page $currentPage, mask=$maskPrintedRecords');
 
           final textColor =
               maskPrintedRecords ? transparentColor : PdfColor(0, 0, 0);
+          final borderColor =
+              maskPrintedRecords ? transparentColor : GeneratePdfTemplate.headerPrimaryColor;
 
-          return pw.Container(
-            alignment: pw.Alignment.center,
-            child: pw.Text(
-              'Deník ZZA - $currentPage',
-              style:
-                  pw.TextStyle(fontSize: kPdfFooterFontSize, color: textColor),
-            ),
+          return pw.Column(
+            mainAxisSize: pw.MainAxisSize.min,
+            children: [
+              pw.Container(
+                width: double.infinity,
+                height: kPdfBorderWidth,
+                color: borderColor,
+              ),
+              pw.SizedBox(height: 2),
+              pw.Container(
+                alignment: pw.Alignment.center,
+                child: pw.Text(
+                  'Deník ZZA - $currentPage',
+                  style:
+                      pw.TextStyle(fontSize: kPdfFooterFontSize, color: textColor),
+                ),
+              ),
+            ],
           );
         },
       ),
