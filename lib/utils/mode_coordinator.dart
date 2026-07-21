@@ -45,6 +45,9 @@ import 'dart:io';
 /// });
 /// ```
 class ModeCoordinator {
+  /// Default number of recent test runs/files to keep during cleanup.
+  static const int defaultKeepLast = 100;
+
   static final Logger _logger = AppLogger.l;
   static AppMode _currentMode = AppMode.production;
   static String? _currentTestName;
@@ -181,7 +184,7 @@ class ModeCoordinator {
   /// Clean up old test runs, keeping the most recent N.
   ///
   /// Deletes run folders from 'integration/'.
-  static Future<void> cleanupOldRuns({int keepLast = 5}) async {
+  static Future<void> cleanupOldRuns({int keepLast = defaultKeepLast}) async {
     try {
       final docs = await getApplicationDocumentsDirectory();
 

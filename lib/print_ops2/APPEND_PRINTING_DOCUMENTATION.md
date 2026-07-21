@@ -2,7 +2,7 @@
 
 **Feature:** print_ops2 Append Printing  
 **Purpose:** Technical documentation for developers implementing append printing functionality  
-**Last Updated:** September 7, 2025
+**Last Updated:** July 19, 2026
 
 ---
 
@@ -596,15 +596,29 @@ final headerSection = PersonPdfHeaderSection(
 // Convert records to rows
 final recordRows = records?.map((r) => PersonPdfRecordRow(r)).toList();
 
-// Generate page
+// Generate page with single bordered box around all records
 final page = pw.Page(
   theme: await _loadFonts(),
   build: (context) => pw.Column(
     children: [
       PrintPdfHeader(headerSection).buildHeader(),
       pw.SizedBox(height: 5),
-      if (recordRows != null) 
-        PrintPdfRecords(recordRows: recordRows).buildRecordsList(recordRows),
+      if (recordRows != null && recordRows.isNotEmpty)
+        pw.Container(
+          decoration: pw.BoxDecoration(
+            border: pw.Border.all(
+              width: kPdfBorderWidth,
+              color: GeneratePdfTemplate.headerPrimaryColor,
+            ),
+          ),
+          padding: const pw.EdgeInsets.all(kPdfRecordsPadding),
+          child: pw.Column(
+            children: recordRows.expand((row) => [
+              row.buildRow(),
+              pw.SizedBox(height: kPdfHeaderRecordsGap),
+            ]).toList()..removeLast(),
+          ),
+        ),
     ],
   ),
 );
@@ -634,12 +648,12 @@ pdf.addPage(pw.Page(
 - `pdf_header_section.dart` - Header abstractions (person-specific includes restrictions)  
 - `pdf_record_row.dart` - Record row abstractions
 - `print_pdf_header.dart` - Header rendering wrapper
-- `print_pdf_records.dart` - Record list rendering
 
 ### Migration Notes
 - **Fixed**: Infinite recursion in setters (critical bug)
 - **Simplified**: Removed complex header/page validation  
 - **Unified**: Restrictions moved into PersonPdfHeaderSection
+- **Reverted**: Record layout from per-record boxing back to single Container+Column (July 2026)
 - **Prepared**: Architecture ready for multi-page implementation using `pw.MultiPage`
 
 ### Testing Focus
@@ -682,3 +696,72 @@ The Print State Management page (`PrintStateManagementPage`) provides manual con
 ---
 
 *This documentation reflects the implementation as of February 2026. Focus on record validation only, leveraging dart_pdf's built-in capabilities for layout and pagination.*
+
+---
+
+## Changelog
+
+### July 19, 2026 - Record Layout Reverted to Single Box
+
+**What changed:**
+- Record layout reverted from per-record boxing (each record in its own bordered box) back to single Container+Column (all records in one bordered box)
+- `PrintPdfRecords` class deleted (dead code after revert)
+- Added `pdf_document` and `pdf_graphics` as dev_dependencies for PDF structure testing
+- Added regression tests to prevent silent layout overrides
+
+**Before (per-record boxing):**
+```dart
+// Each record had its own bordered box
+for (final row in recordRows) {
+  content.add(
+    pw.Container(
+      decoration: pw.BoxDecoration(
+        border: pw.Border.all(width: kPdfBorderWidth, color: borderColor),
+      ),
+      padding: const pw.EdgeInsets.all(kPdfRecordsPadding),
+      child: row.buildRow(),
+    ),
+  );
+  content.add(pw.SizedBox(height: kPdfHeaderRecordsGap));
+}
+```
+
+**After (single Container+Column):**
+```dart
+// All records in one bordered box
+final childWidgets = <pw.Widget>[];
+for (final row in recordRows) {
+  childWidgets.add(row.buildRow());
+  childWidgets.add(pw.SizedBox(height: kPdfHeaderRecordsGap));
+}
+if (childWidgets.isNotEmpty) {
+  childWidgets.removeLast(); // remove trailing gap
+}
+content.add(
+  pw.Container(
+    decoration: pw.BoxDecoration(
+      border: pw.Border.all(width: kPdfBorderWidth, color: borderColor),
+    ),
+    padding: const pw.EdgeInsets.all(kPdfRecordsPadding),
+    child: pw.Column(children: childWidgets),
+  ),
+);
+```
+
+**Why:**
+- Per-record boxing was introduced in commit `386f1e5` (May 25 2026) and replaced the proven `PrintPdfRecords` single-box approach
+- The single-box approach was used successfully for 2 years (Jul 2024 – May 2026)
+- `pw.Column` is a spanning widget (`flex.dart:527` — `canSpan => direction == Axis.vertical`) that splits across pages automatically
+- `pw.Container` delegates `canSpan` to its child via `StatelessWidget` chain (`widget.dart:268-272`)
+- The three-pass append algorithm was designed to work with the single-box approach
+- Double-border at page splits is expected behavior — each paper sheet is viewed independently
+
+**Files changed:**
+- `lib/print_ops2/generate_pdf_template.dart` — Two code locations updated (getPdfPages and _generateBasePdf)
+- `lib/print_ops2/print_pdf_records.dart` — Deleted (dead code)
+- `test/print_ops2/pdf_section_builders_test.dart` — Removed tests for deleted class
+- `test/print_ops2/pdf_structure_regression_test.dart` — New regression tests added
+- `lib/utils/mode_coordinator.dart` — Centralized keepLast constant
+- `test/utils/capturing_system_interface.dart` — Uses centralized constant
+- `integration_test/flutter_test_config.dart` — Uses centralized constant
+- `pubspec.yaml` — Added pdf_document and pdf_graphics dev_dependencies

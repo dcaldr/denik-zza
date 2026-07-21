@@ -139,7 +139,7 @@ class CapturingSystemInterface implements SystemInterface {
 
   static Future<void> cleanupOldFiles({
     required String baseDir,
-    int keepLast = 5,
+    int keepLast = ModeCoordinator.defaultKeepLast,
   }) async {
     final directory = Directory(baseDir);
     if (!await directory.exists()) return;

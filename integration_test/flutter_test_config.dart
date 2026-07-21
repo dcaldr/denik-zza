@@ -59,7 +59,7 @@ FutureOr<void> testExecutable(FutureOr<void> Function() testMain) async {
   );
 
   // Cleanup old runs (keep last 5 per category)
-  await ModeCoordinator.cleanupOldRuns(keepLast: 5);
+  await ModeCoordinator.cleanupOldRuns();
 
   // Clear hardware keyboard state before each test to avoid stray key events
   setUp(() {
@@ -126,7 +126,7 @@ FutureOr<void> testExecutable(FutureOr<void> Function() testMain) async {
           try {
             await CapturingSystemInterface.cleanupOldFiles(
               baseDir: artifactsDir,
-              keepLast: 5,
+              keepLast: ModeCoordinator.defaultKeepLast,
             ).timeout(const Duration(seconds: 10));
           } on TimeoutException {
             TeardownRegistry.instance.recordPhase('pdf_artifacts_cleanup_timeout', 'failed');

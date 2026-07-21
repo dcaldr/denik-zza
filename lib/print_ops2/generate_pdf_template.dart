@@ -106,12 +106,22 @@ class GeneratePdfTemplate {
       pw.MultiPage(
         theme: theme,
         build: (pw.Context context) {
+          final childWidgets = <pw.Widget>[];
+          if (recordRows != null && recordRows.isNotEmpty) {
+            for (final row in recordRows) {
+              childWidgets.add(row.buildRow());
+              childWidgets.add(pw.SizedBox(height: kPdfHeaderRecordsGap));
+            }
+            childWidgets.removeLast();
+          }
           return [
-            header,
-            pw.SizedBox(height: kPdfHeaderRecordsGap),
-            if (recordRows != null)
-              ...recordRows.expand((row) => [
-                    pw.Container(
+            pw.Column(
+              children: [
+                header,
+                pw.SizedBox(height: kPdfHeaderRecordsGap),
+                if (recordRows != null && recordRows.isNotEmpty)
+                  pw.Expanded(
+                    child: pw.Container(
                       decoration: pw.BoxDecoration(
                         border: pw.Border.all(
                           width: kPdfBorderWidth,
@@ -119,10 +129,11 @@ class GeneratePdfTemplate {
                         ),
                       ),
                       padding: const pw.EdgeInsets.all(kPdfRecordsPadding),
-                      child: row.buildRow(),
+                      child: pw.Column(children: childWidgets),
                     ),
-                    pw.SizedBox(height: kPdfHeaderRecordsGap),
-                  ]),
+                  ),
+              ],
+            ),
           ];
         },
         header: (pw.Context context) {
@@ -296,44 +307,46 @@ class GeneratePdfTemplate {
       pw.MultiPage(
         theme: theme,
         build: (pw.Context context) {
-          final content = <pw.Widget>[];
-
-          // Add header (with visibility control)
           final currentPage = _getPageNumber(context);
           observedPages.add(currentPage);
 
-          if (hideHeaderOnPage != currentPage) {
-            content.add(headerWidget);
-            content.add(pw.SizedBox(height: kPdfHeaderRecordsGap));
-          } else {
-            // Render transparent header to maintain layout
-            content.add(transparentHeaderWidget);
-            content.add(pw.SizedBox(height: kPdfHeaderRecordsGap));
+          final activeHeader =
+              hideHeaderOnPage != currentPage ? headerWidget : transparentHeaderWidget;
+
+          final borderColor = maskPrintedRecords
+              ? transparentColor
+              : GeneratePdfTemplate.headerPrimaryColor;
+
+          final childWidgets = <pw.Widget>[];
+          for (final row in recordRows) {
+            childWidgets.add(row.buildRow());
+            childWidgets.add(pw.SizedBox(height: kPdfHeaderRecordsGap));
+          }
+          if (childWidgets.isNotEmpty) {
+            childWidgets.removeLast();
           }
 
-          // Add records directly to the top-level list
-          if (recordRows.isNotEmpty) {
-            final borderColor = maskPrintedRecords
-                ? transparentColor
-                : GeneratePdfTemplate.headerPrimaryColor;
-            for (final row in recordRows) {
-              content.add(
-                pw.Container(
-                  decoration: pw.BoxDecoration(
-                    border: pw.Border.all(
-                      width: kPdfBorderWidth,
-                      color: borderColor,
+          return [
+            pw.Column(
+              children: [
+                activeHeader,
+                pw.SizedBox(height: kPdfHeaderRecordsGap),
+                if (recordRows.isNotEmpty)
+                  pw.Expanded(
+                    child: pw.Container(
+                      decoration: pw.BoxDecoration(
+                        border: pw.Border.all(
+                          width: kPdfBorderWidth,
+                          color: borderColor,
+                        ),
+                      ),
+                      padding: const pw.EdgeInsets.all(kPdfRecordsPadding),
+                      child: pw.Column(children: childWidgets),
                     ),
                   ),
-                  padding: const pw.EdgeInsets.all(kPdfRecordsPadding),
-                  child: row.buildRow(),
-                ),
-              );
-              content.add(pw.SizedBox(height: kPdfHeaderRecordsGap));
-            }
-          }
-
-          return content;
+              ],
+            ),
+          ];
         },
         header: (pw.Context context) {
           final currentPage = _getPageNumber(context);
