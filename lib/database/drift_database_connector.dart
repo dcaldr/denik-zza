@@ -690,7 +690,7 @@ class DriftDatabaseConnector implements DatabaseInterface {
   }
 
   MemoryZaznam _toMemoryZaznam(Record r) {
-    String description = r.treatment != null
+    String description = r.treatment != null && r.treatment!.isNotEmpty
         ? '${r.description}\n${r.treatment}'
         : r.description;
     return MemoryZaznam.fullNamed(

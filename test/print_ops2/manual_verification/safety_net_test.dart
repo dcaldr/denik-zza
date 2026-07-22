@@ -14,7 +14,7 @@ import 'package:path/path.dart' as p;
 import 'package:pdf/widgets.dart' as pw;
 import 'package:denik_zza/print_ops2/pdf_fonts.dart';
 
-import '../../utils/print_test_helpers.dart';
+import 'package:denik_zza/dev/utils/pdf_test_helper.dart';
 
 void main() {
   late Directory outputDir;
@@ -64,12 +64,12 @@ void main() {
     //   2. If forced, engine prints "Patch" (Only #2 visible? Or does it break?)
     // debugPrint('Testing Scenario 1: Gap [T, F, T]');
     
-    final p1 = buildTestPerson(id: 1, jmeno: 'Jan', prijmeni: 'Gap');
+    final p1 = PdfTestHelper.makePerson(id: 1, jmeno: 'Jan', prijmeni: 'Gap');
     p1.wasPrinted = true;
     
-    final r1 = buildTestRecord(id: 1, participantId: 1, title: 'Rec 1', description: 'Printed')..isPrinted = true;
-    final r2 = buildTestRecord(id: 2, participantId: 1, title: 'Rec 2', description: 'SKIPPED')..isPrinted = false;
-    final r3 = buildTestRecord(id: 3, participantId: 1, title: 'Rec 3', description: 'Printed')..isPrinted = true;
+    final r1 = PdfTestHelper.makeTestRecord(id: 1, participantId: 1, title: 'Rec 1', description: 'Printed')..isPrinted = true;
+    final r2 = PdfTestHelper.makeTestRecord(id: 2, participantId: 1, title: 'Rec 2', description: 'SKIPPED')..isPrinted = false;
+    final r3 = PdfTestHelper.makeTestRecord(id: 3, participantId: 1, title: 'Rec 3', description: 'Printed')..isPrinted = true;
     
     // Ensure chronological order
     r1.casZaznamu = DateTime(2023, 1, 1, 10, 0);
@@ -107,12 +107,12 @@ void main() {
     // Expectation: canAppend() == FALSE
     // debugPrint('Testing Scenario 2: Overlap [T, F(new), T]');
 
-    final p2 = buildTestPerson(id: 2, jmeno: 'Eva', prijmeni: 'Overlap');
+    final p2 = PdfTestHelper.makePerson(id: 2, jmeno: 'Eva', prijmeni: 'Overlap');
     p2.wasPrinted = true;
      
-    final rA = buildTestRecord(id: 10, participantId: 2, title: 'Morning', description: 'Printed')..isPrinted = true;
-    final rB = buildTestRecord(id: 11, participantId: 2, title: 'Noon Insert', description: 'DANGER')..isPrinted = false;
-    final rC = buildTestRecord(id: 12, participantId: 2, title: 'Evening', description: 'Printed')..isPrinted = true;
+    final rA = PdfTestHelper.makeTestRecord(id: 10, participantId: 2, title: 'Morning', description: 'Printed')..isPrinted = true;
+    final rB = PdfTestHelper.makeTestRecord(id: 11, participantId: 2, title: 'Noon Insert', description: 'DANGER')..isPrinted = false;
+    final rC = PdfTestHelper.makeTestRecord(id: 12, participantId: 2, title: 'Evening', description: 'Printed')..isPrinted = true;
     
     rA.casZaznamu = DateTime(2023, 1, 1, 8, 0);
     rB.casZaznamu = DateTime(2023, 1, 1, 12, 0); // Middle

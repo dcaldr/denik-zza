@@ -13,14 +13,14 @@ import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
 
 
 import '../utils/base_test_widget.dart';
-import '../utils/print_test_helpers.dart';
+import 'package:denik_zza/dev/utils/pdf_test_helper.dart';
 import '../utils/fake_services.dart';
 
 void main() {
   group('RecordPrintToggleRow', () {
     testWidgets('shows printed badge, cascade warning, and handles tap',
         (tester) async {
-      final record = buildTestRecord(
+      final record = PdfTestHelper.makeTestRecord(
         id: 1,
         participantId: 10,
         title: 'A',
@@ -51,7 +51,7 @@ void main() {
 
     testWidgets('shows blocked icon and disables toggle when not allowed',
         (tester) async {
-      final record = buildTestRecord(
+      final record = PdfTestHelper.makeTestRecord(
         id: 2,
         participantId: 10,
         title: 'B',
@@ -84,16 +84,16 @@ void main() {
   group('PersonPrintStateCard', () {
     testWidgets('renders name, record count, and expands records',
         (tester) async {
-      final person = buildTestPerson(id: 7, jmeno: 'Karel', prijmeni: 'Test')
+      final person = PdfTestHelper.makePerson(id: 7, jmeno: 'Karel', prijmeni: 'Test')
         ..wasPrinted = true;
       final records = [
-        buildTestRecord(
+        PdfTestHelper.makeTestRecord(
           id: 1,
           participantId: 7,
           title: 'A',
           description: 'a',
         )..isPrinted = true,
-        buildTestRecord(
+        PdfTestHelper.makeTestRecord(
           id: 2,
           participantId: 7,
           title: 'B',
@@ -133,10 +133,10 @@ void main() {
 
     testWidgets('asks for confirmation on destructive person toggle',
         (tester) async {
-      final person = buildTestPerson(id: 9, jmeno: 'Anna', prijmeni: 'Test')
+      final person = PdfTestHelper.makePerson(id: 9, jmeno: 'Anna', prijmeni: 'Test')
         ..wasPrinted = true;
       final records = [
-        buildTestRecord(
+        PdfTestHelper.makeTestRecord(
           id: 5,
           participantId: 9,
           title: 'X',
@@ -177,10 +177,10 @@ void main() {
 
     testWidgets('bulk actions invoke callbacks with confirmation',
         (tester) async {
-      final person = buildTestPerson(id: 3, jmeno: 'Lukas', prijmeni: 'Test')
+      final person = PdfTestHelper.makePerson(id: 3, jmeno: 'Lukas', prijmeni: 'Test')
         ..wasPrinted = true;
       final records = [
-        buildTestRecord(
+        PdfTestHelper.makeTestRecord(
           id: 1,
           participantId: 3,
           title: 'A',
@@ -228,10 +228,10 @@ void main() {
     });
 
     testWidgets('shows sequence issue banner when expanded', (tester) async {
-      final person = buildTestPerson(id: 4, jmeno: 'Eva', prijmeni: 'Test')
+      final person = PdfTestHelper.makePerson(id: 4, jmeno: 'Eva', prijmeni: 'Test')
         ..wasPrinted = true;
       final records = [
-        buildTestRecord(
+        PdfTestHelper.makeTestRecord(
           id: 1,
           participantId: 4,
           title: 'A',
@@ -299,7 +299,7 @@ void main() {
 
     testWidgets('shows error state with retry button', (tester) async {
 
-      final person = buildTestPerson(id: 1, jmeno: 'Test', prijmeni: 'One');
+      final person = PdfTestHelper.makePerson(id: 1, jmeno: 'Test', prijmeni: 'One');
       final service = FakePrintCenterService(
         streamFactory: () => Stream.value([person]),
         recordsByPerson: const {},

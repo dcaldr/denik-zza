@@ -4,7 +4,7 @@ import 'package:denik_zza/print_ops2/print_center_service.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_zaznam.dart';
 
-import '../utils/print_test_helpers.dart';
+import 'package:denik_zza/dev/utils/pdf_test_helper.dart';
 
 class FakePrintCenterService extends PrintCenterService {
   final List<MemoryOsoba> participants;
@@ -68,9 +68,9 @@ void main() {
   group('PrintStateController', () {
     group('loadParticipants', () {
       test('loading participants populates personStates', () async {
-        final personA = buildTestPerson(id: 1, jmeno: 'Test', prijmeni: 'One');
-        final personB = buildTestPerson(id: 2, jmeno: 'Test', prijmeni: 'Two');
-        final record = buildTestRecord(
+        final personA = PdfTestHelper.makePerson(id: 1, jmeno: 'Test', prijmeni: 'One');
+        final personB = PdfTestHelper.makePerson(id: 2, jmeno: 'Test', prijmeni: 'Two');
+        final record = PdfTestHelper.makeTestRecord(
           id: 1,
           participantId: 1,
           title: 'Record',
@@ -103,7 +103,7 @@ void main() {
       });
 
       test('loading error sets error state', () async {
-        final person = buildTestPerson(id: 1, jmeno: 'Test', prijmeni: 'One');
+        final person = PdfTestHelper.makePerson(id: 1, jmeno: 'Test', prijmeni: 'One');
         final service = FakePrintCenterService(
           participants: [person],
           records: const {},
@@ -120,12 +120,12 @@ void main() {
 
     group('togglePersonPrinted', () {
       test('toggle person from printed -> unprinted cascades records', () async {
-        final person = buildTestPerson(id: 1, jmeno: 'Test', prijmeni: 'One')
+        final person = PdfTestHelper.makePerson(id: 1, jmeno: 'Test', prijmeni: 'One')
           ..wasPrinted = true;
         final records = [
-          buildTestRecord(id: 1, participantId: 1, title: 'A', description: 'a')
+          PdfTestHelper.makeTestRecord(id: 1, participantId: 1, title: 'A', description: 'a')
             ..isPrinted = true,
-          buildTestRecord(id: 2, participantId: 1, title: 'B', description: 'b')
+          PdfTestHelper.makeTestRecord(id: 2, participantId: 1, title: 'B', description: 'b')
             ..isPrinted = true,
         ];
 
@@ -144,10 +144,10 @@ void main() {
       });
 
       test('toggle person from unprinted -> printed keeps records', () async {
-        final person = buildTestPerson(id: 1, jmeno: 'Test', prijmeni: 'One')
+        final person = PdfTestHelper.makePerson(id: 1, jmeno: 'Test', prijmeni: 'One')
           ..wasPrinted = false;
         final records = [
-          buildTestRecord(id: 1, participantId: 1, title: 'A', description: 'a')
+          PdfTestHelper.makeTestRecord(id: 1, participantId: 1, title: 'A', description: 'a')
             ..isPrinted = false,
         ];
 
@@ -168,14 +168,14 @@ void main() {
 
     group('toggleRecordPrinted – cascade logic', () {
       test('unmark middle record cascades to later records', () async {
-        final person = buildTestPerson(id: 1, jmeno: 'Test', prijmeni: 'One')
+        final person = PdfTestHelper.makePerson(id: 1, jmeno: 'Test', prijmeni: 'One')
           ..wasPrinted = true;
         final records = [
-          buildTestRecord(id: 1, participantId: 1, title: 'A', description: 'a')
+          PdfTestHelper.makeTestRecord(id: 1, participantId: 1, title: 'A', description: 'a')
             ..isPrinted = true,
-          buildTestRecord(id: 2, participantId: 1, title: 'B', description: 'b')
+          PdfTestHelper.makeTestRecord(id: 2, participantId: 1, title: 'B', description: 'b')
             ..isPrinted = true,
-          buildTestRecord(id: 3, participantId: 1, title: 'C', description: 'c')
+          PdfTestHelper.makeTestRecord(id: 3, participantId: 1, title: 'C', description: 'c')
             ..isPrinted = true,
         ];
 
@@ -196,12 +196,12 @@ void main() {
       });
 
       test('unmark last record does not cascade', () async {
-        final person = buildTestPerson(id: 1, jmeno: 'Test', prijmeni: 'One')
+        final person = PdfTestHelper.makePerson(id: 1, jmeno: 'Test', prijmeni: 'One')
           ..wasPrinted = true;
         final records = [
-          buildTestRecord(id: 1, participantId: 1, title: 'A', description: 'a')
+          PdfTestHelper.makeTestRecord(id: 1, participantId: 1, title: 'A', description: 'a')
             ..isPrinted = true,
-          buildTestRecord(id: 2, participantId: 1, title: 'B', description: 'b')
+          PdfTestHelper.makeTestRecord(id: 2, participantId: 1, title: 'B', description: 'b')
             ..isPrinted = true,
         ];
 
@@ -221,12 +221,12 @@ void main() {
       });
 
       test('mark record as printed blocked by earlier unprinted', () async {
-        final person = buildTestPerson(id: 1, jmeno: 'Test', prijmeni: 'One')
+        final person = PdfTestHelper.makePerson(id: 1, jmeno: 'Test', prijmeni: 'One')
           ..wasPrinted = true;
         final records = [
-          buildTestRecord(id: 1, participantId: 1, title: 'A', description: 'a')
+          PdfTestHelper.makeTestRecord(id: 1, participantId: 1, title: 'A', description: 'a')
             ..isPrinted = false,
-          buildTestRecord(id: 2, participantId: 1, title: 'B', description: 'b')
+          PdfTestHelper.makeTestRecord(id: 2, participantId: 1, title: 'B', description: 'b')
             ..isPrinted = false,
         ];
 
@@ -247,12 +247,12 @@ void main() {
 
     group('previewToggleImpact', () {
       test('last record impact has zero cascade', () async {
-        final person = buildTestPerson(id: 1, jmeno: 'Test', prijmeni: 'One')
+        final person = PdfTestHelper.makePerson(id: 1, jmeno: 'Test', prijmeni: 'One')
           ..wasPrinted = true;
         final records = [
-          buildTestRecord(id: 1, participantId: 1, title: 'A', description: 'a')
+          PdfTestHelper.makeTestRecord(id: 1, participantId: 1, title: 'A', description: 'a')
             ..isPrinted = true,
-          buildTestRecord(id: 2, participantId: 1, title: 'B', description: 'b')
+          PdfTestHelper.makeTestRecord(id: 2, participantId: 1, title: 'B', description: 'b')
             ..isPrinted = true,
         ];
 
@@ -268,14 +268,14 @@ void main() {
       });
 
       test('first of three printed records cascades two', () async {
-        final person = buildTestPerson(id: 1, jmeno: 'Test', prijmeni: 'One')
+        final person = PdfTestHelper.makePerson(id: 1, jmeno: 'Test', prijmeni: 'One')
           ..wasPrinted = true;
         final records = [
-          buildTestRecord(id: 1, participantId: 1, title: 'A', description: 'a')
+          PdfTestHelper.makeTestRecord(id: 1, participantId: 1, title: 'A', description: 'a')
             ..isPrinted = true,
-          buildTestRecord(id: 2, participantId: 1, title: 'B', description: 'b')
+          PdfTestHelper.makeTestRecord(id: 2, participantId: 1, title: 'B', description: 'b')
             ..isPrinted = true,
-          buildTestRecord(id: 3, participantId: 1, title: 'C', description: 'c')
+          PdfTestHelper.makeTestRecord(id: 3, participantId: 1, title: 'C', description: 'c')
             ..isPrinted = true,
         ];
 
@@ -292,12 +292,12 @@ void main() {
       });
 
       test('blocked append requires full reprint', () async {
-        final person = buildTestPerson(id: 1, jmeno: 'Test', prijmeni: 'One')
+        final person = PdfTestHelper.makePerson(id: 1, jmeno: 'Test', prijmeni: 'One')
           ..wasPrinted = true;
         final records = [
-          buildTestRecord(id: 1, participantId: 1, title: 'A', description: 'a')
+          PdfTestHelper.makeTestRecord(id: 1, participantId: 1, title: 'A', description: 'a')
             ..isPrinted = false,
-          buildTestRecord(id: 2, participantId: 1, title: 'B', description: 'b')
+          PdfTestHelper.makeTestRecord(id: 2, participantId: 1, title: 'B', description: 'b')
             ..isPrinted = false,
         ];
 
@@ -316,12 +316,12 @@ void main() {
 
     group('bulk operations', () {
       test('markAllPrintedForPerson marks person and records', () async {
-        final person = buildTestPerson(id: 1, jmeno: 'Test', prijmeni: 'One')
+        final person = PdfTestHelper.makePerson(id: 1, jmeno: 'Test', prijmeni: 'One')
           ..wasPrinted = false;
         final records = [
-          buildTestRecord(id: 1, participantId: 1, title: 'A', description: 'a')
+          PdfTestHelper.makeTestRecord(id: 1, participantId: 1, title: 'A', description: 'a')
             ..isPrinted = false,
-          buildTestRecord(id: 2, participantId: 1, title: 'B', description: 'b')
+          PdfTestHelper.makeTestRecord(id: 2, participantId: 1, title: 'B', description: 'b')
             ..isPrinted = false,
         ];
 
@@ -340,12 +340,12 @@ void main() {
       });
 
       test('resetAllForPerson resets person and records', () async {
-        final person = buildTestPerson(id: 1, jmeno: 'Test', prijmeni: 'One')
+        final person = PdfTestHelper.makePerson(id: 1, jmeno: 'Test', prijmeni: 'One')
           ..wasPrinted = true;
         final records = [
-          buildTestRecord(id: 1, participantId: 1, title: 'A', description: 'a')
+          PdfTestHelper.makeTestRecord(id: 1, participantId: 1, title: 'A', description: 'a')
             ..isPrinted = true,
-          buildTestRecord(id: 2, participantId: 1, title: 'B', description: 'b')
+          PdfTestHelper.makeTestRecord(id: 2, participantId: 1, title: 'B', description: 'b')
             ..isPrinted = true,
         ];
 

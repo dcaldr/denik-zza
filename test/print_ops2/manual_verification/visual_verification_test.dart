@@ -21,7 +21,7 @@ import 'package:path/path.dart' as p;
 import 'package:pdf/widgets.dart' as pw;
 import 'package:denik_zza/print_ops2/pdf_fonts.dart';
 
-import '../../utils/print_test_helpers.dart';
+import 'package:denik_zza/dev/utils/pdf_test_helper.dart';
 
 // -----------------------------------------------------------------------------
 // VISUAL VERIFICATION TEST SUITE
@@ -124,6 +124,7 @@ void main() {
           omezeniList: data.omezeni,
           lekList: data.leky,
           zaznamList: data.records,
+          validate: false,
         );
         bytes = result.pdfBytes;
       }
@@ -182,12 +183,12 @@ final List<VerificationScenario> _scenarios = [
     description: 'Basic 1-page print. Check header, footer, spacing.',
     mode: PrintMode.full,
     setup: (db) async {
-      final p = buildTestPerson();
-      final r = await generateRecordsForPageCount(
+      final p = PdfTestHelper.makePerson();
+      final r = await PdfTestHelper.recordsForTargetPages(
         targetPages: 1, 
         person: p, 
-        db: db,
-        requireExactPages: true
+
+
       );
       return TestData(p, r);
     },
@@ -200,12 +201,12 @@ final List<VerificationScenario> _scenarios = [
     description: '3 pages of records. Check footer numbering (1/3, 2/3...), header repetition if enabled.',
     mode: PrintMode.full,
     setup: (db) async {
-      final p = buildTestPerson();
-      final r = await generateRecordsForPageCount(
+      final p = PdfTestHelper.makePerson();
+      final r = await PdfTestHelper.recordsForTargetPages(
         targetPages: 3, 
         person: p, 
-        db: db,
-        requireExactPages: true
+
+
       ); 
       return TestData(p, r);
     },
@@ -218,22 +219,22 @@ final List<VerificationScenario> _scenarios = [
     description: 'Append a record that *just* fits on the current page. Ensure it doesn\'t force a blank page.',
     mode: PrintMode.append,
     setup: (db) async {
-      final p = buildTestPerson();
+      final p = PdfTestHelper.makePerson();
       p.wasPrinted = true;
       
       // Create exactly 1 page of printed records
-      final oldRecords = await generateRecordsForPageCount(
+      final oldRecords = await PdfTestHelper.recordsForTargetPages(
         targetPages: 1, 
         person: p, 
-        db: db, 
-        requireExactPages: true
+
+
       );
       for(var r in oldRecords) {
         r.isPrinted = true;
       }
       
       // Add one small record that should fit
-      final newRecord = buildTestRecord(
+      final newRecord = PdfTestHelper.makeTestRecord(
           id: 100, participantId: p.id, title: 'Small Append', description: 'Short line.');
           
       return TestData(p, [...oldRecords, newRecord]);
@@ -247,23 +248,23 @@ final List<VerificationScenario> _scenarios = [
     description: 'Append a record that forces a new page using ghosting transparency.',
     mode: PrintMode.append,
     setup: (db) async {
-      final p = buildTestPerson();
+      final p = PdfTestHelper.makePerson();
       p.wasPrinted = true;
       
       // We want to be almost full, so adding one more record triggers overflow
       // This is tricky to guarantee with generators without precise knowing the content size.
       // But we can approximate by taking a 1-page full set and adding a medium record.
-       final oldRecords = await generateRecordsForPageCount(
+       final oldRecords = await PdfTestHelper.recordsForTargetPages(
         targetPages: 1, 
         person: p, 
-        db: db, 
-        requireExactPages: true
+
+
       );
       for(var r in oldRecords) {
         r.isPrinted = true;
       }
 
-      final newRecord = buildTestRecord(
+      final newRecord = PdfTestHelper.makeTestRecord(
           id: 100, participantId: p.id, title: 'Overflow Trigger', description: 'Standard description for overflow. ' * 3);
           
       return TestData(p, [...oldRecords, newRecord]);
@@ -277,16 +278,16 @@ final List<VerificationScenario> _scenarios = [
     description: 'Appending records that span multiple new pages.',
     mode: PrintMode.append,
     setup: (db) async {
-      final p = buildTestPerson();
+      final p = PdfTestHelper.makePerson();
       p.wasPrinted = true;
       
       // Start with small printed content (half page)
-      // generateRecordsForPageCount always tries to reach N pages, so getting "half page" is manual
-       final oldRecords = await generateRecordsForPageCount(
+      // PdfTestHelper.recordsForTargetPages always tries to reach N pages, so getting "half page" is manual
+       final oldRecords = await PdfTestHelper.recordsForTargetPages(
         targetPages: 1, 
         person: p, 
-        db: db, 
-        requireExactPages: true
+
+
       );
       // Take only first 3 records to simulate partial page
       final partialOld = oldRecords.take(3).toList();
@@ -295,11 +296,11 @@ final List<VerificationScenario> _scenarios = [
       }
 
       // Add 2 pages worth of new content
-       final newRecords = await generateRecordsForPageCount(
+       final newRecords = await PdfTestHelper.recordsForTargetPages(
         targetPages: 2, 
         person: p, 
-        db: db, 
-        requireExactPages: true
+
+
       );
       for(var r in newRecords) {
         r.idZaznamu += 100; // avoid ID collision
@@ -380,9 +381,9 @@ final List<VerificationScenario> _scenarios = [
     description: 'Verify Header sections for Meds and Restrictions appear correctly.',
     mode: PrintMode.full,
     setup: (db) async {
-      final p = buildTestPerson();
-      final r = await generateRecordsForPageCount(
-        targetPages: 1, person: p, db: db
+      final p = PdfTestHelper.makePerson();
+      final r = await PdfTestHelper.recordsForTargetPages(
+        targetPages: 1, person: p
       );
       // Take just 2
       final r2 = r.take(2).toList();

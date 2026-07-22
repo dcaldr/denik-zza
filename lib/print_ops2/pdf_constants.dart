@@ -8,7 +8,7 @@ const double kPdfHeaderRecordsGap = 5.0;
 const double kPdfHeaderColumnGap = 10.0;
 const double kPdfRecordDateFontSize = 8.0;
 const double kPdfRecordTimeFontSize = 9.0;
-const double kPdfRecordGapWidth = 20.0;
+const double kPdfRecordGapWidth = 12.0;
 const double kPdfFooterFontSize = 8.0;
 
 const double kPdfCalibrationHeaderFontSize = 18.0;
