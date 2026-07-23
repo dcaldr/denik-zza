@@ -233,10 +233,12 @@ class GeneratePdfTemplate {
     _logger.d('Pages after first new record: $pagesAfterFirst');
 
     // Pass 3: Generate final PDF with all content
+    // Use generous estimate for finalPages so newPages includes all beyond baseline.
+    // Extra pages in newPages are harmless — footer callback only runs for real pages.
     final analysis = AppendAnalysis.fromPageCounts(
       baselinePages: baselinePages,
       pagesAfterFirst: pagesAfterFirst,
-      finalPages: 0, // Will be updated below
+      finalPages: baselinePages + 20, // generous upper bound
     );
 
     AppLogger.l.d('PDF GEN: analyzeAndBuildAppend generating BASE PDF...');
@@ -248,6 +250,7 @@ class GeneratePdfTemplate {
       zaznamList: zaznamList,
       hideHeaderOnPage: analysis.hideHeaderOnPage,
       maskPrintedRecords: true,
+      newPages: analysis.newPages,
     );
 
     // Update final analysis with actual final page count
@@ -279,6 +282,7 @@ class GeneratePdfTemplate {
     required List<MemoryZaznam> zaznamList,
     required int hideHeaderOnPage,
     bool maskPrintedRecords = false,
+    Set<int> newPages = const {},
   }) async {
     final doc = pw.Document();
 
@@ -317,21 +321,24 @@ class GeneratePdfTemplate {
           final currentPage = _getPageNumber(context);
           observedPages.add(currentPage);
 
-          if (hideHeaderOnPage != currentPage) {
-            content.add(headerWidget);
+          if (hideHeaderOnPage == currentPage) {
+            // Hide header on this page (already printed, don't overwrite)
+            content.add(transparentHeaderWidget);
             content.add(pw.SizedBox(height: kPdfHeaderRecordsGap));
           } else {
-            // Render transparent header to maintain layout
-            content.add(transparentHeaderWidget);
+            content.add(headerWidget);
             content.add(pw.SizedBox(height: kPdfHeaderRecordsGap));
           }
 
           // Add all records in a single bordered container — pw.Column is a
           // spanning widget that splits across pages automatically.
           if (recordRows.isNotEmpty) {
-            final borderColor = maskPrintedRecords
-                ? transparentColor
-                : GeneratePdfTemplate.headerPrimaryColor;
+            // Border visible only on new pages (never printed).
+            // Baseline pages: border already on paper → transparent.
+            final showBorder = newPages.contains(currentPage);
+            final borderColor = showBorder
+                ? GeneratePdfTemplate.headerPrimaryColor
+                : transparentColor;
             final childWidgets = <pw.Widget>[];
             for (final row in recordRows) {
               childWidgets.add(row.buildRow());
@@ -368,10 +375,13 @@ class GeneratePdfTemplate {
           final currentPage = _getPageNumber(context);
           observedPages.add(currentPage);
 
+          // Footer visible only on new pages (never printed).
+          // Baseline pages: footer already on paper → transparent.
+          final showFooter = newPages.contains(currentPage);
           final textColor =
-              maskPrintedRecords ? transparentColor : PdfColor(0, 0, 0);
+              showFooter ? PdfColor(0, 0, 0) : transparentColor;
           final borderColor =
-              maskPrintedRecords ? transparentColor : GeneratePdfTemplate.headerPrimaryColor;
+              showFooter ? GeneratePdfTemplate.headerPrimaryColor : transparentColor;
 
           return pw.Column(
             mainAxisSize: pw.MainAxisSize.min,

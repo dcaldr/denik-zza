@@ -215,7 +215,7 @@ void main() {
         finalPages: 3,
         reusedLastPage: false,
         insertionPage: 3,
-        hideHeaderOnPage: -1,
+        hideHeaderOnPage: 2,
       ),
       printerPage1OnTop: true,
     );

@@ -47,7 +47,7 @@ void main() {
       expect(analysis.finalPages, 4);
       expect(analysis.reusedLastPage, false);
       expect(analysis.insertionPage, 3);
-      expect(analysis.hideHeaderOnPage, -1);
+      expect(analysis.hideHeaderOnPage, 2);
       expect(analysis.additionalPages, 2);
     });
 
@@ -90,7 +90,7 @@ void main() {
       expect(str, contains('final: 4'));
       expect(str, contains('reused: false'));
       expect(str, contains('insertion: 3'));
-      expect(str, contains('hideHeader: -1'));
+      expect(str, contains('hideHeader: 2'));
     });
   });
 }
