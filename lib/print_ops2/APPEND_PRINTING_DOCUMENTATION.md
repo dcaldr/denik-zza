@@ -6,12 +6,30 @@
 
 ### Changelog
 - **2026-07-21**: Records box bottom border now sits at page bottom (footer callback) instead of hugging last record. Implemented via footer border fallback after `pw.Flexible` approach failed with SpanningWidget assertion.
-
+- **2026-08-03**: Problem setting for append print
 ---
 
 ## Overview
 
 The append printing system enables printing new medical records onto previously printed paper by making already-printed content transparent. This conserves paper during events where records are continuously added throughout the day. As of 2026, the system supports both single-page and multi-page append printing, with advanced transparency logic and per-page analysis.
+
+## Problem setting 
+> **what gets printed to the paper should not get printed again to aviod smears blurs and similar, append print and full print should produce same results in the end**
+1) pages have "decorations" that should be printed exactly once 
+   1. for first page its header(s), footer and box around records 
+   2. for additional pages its footer and box around records
+2) appends can be 
+   1. in same page 
+   2. creating only new page(s)
+   3. in same and creating new pages 
+3) tests 
+   - append print and full print can differ in some scenarios in color ie. if p1 printed and p2 new records --> append print will have p1 blank, full print will have both 
+      1. this means that tests can verify samness without counting for color
+      2. but then there must be some tests that account for proper color usage 
+   - due to changes we cannot rely on "13 records == 1page" we must verify it before using 
+4) future 
+   - there will be option for per event printing
+     - similar to current but it will have + name column and wont have same header 
 
 ## Core Concept
 
