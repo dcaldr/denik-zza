@@ -93,13 +93,10 @@ void main() {
 
   testWidgets('Scenario: First Print (Baseline=0)', (tester) async {
     mockController.setScenario(
-      analysis: AppendAnalysis(
+      analysis: AppendAnalysis.fromPageCounts(
         baselinePages: 0,
         pagesAfterFirst: 1,
         finalPages: 1,
-        reusedLastPage: false,
-        insertionPage: 1,
-        hideHeaderOnPage: -1,
       ),
     );
 
@@ -115,13 +112,10 @@ void main() {
 
   testWidgets('Scenario: Fits on Last (Normal Order)', (tester) async {
     mockController.setScenario(
-      analysis: AppendAnalysis(
+      analysis: AppendAnalysis.fromPageCounts(
         baselinePages: 3,
         pagesAfterFirst: 3,
         finalPages: 3,
-        reusedLastPage: true,
-        insertionPage: 3,
-        hideHeaderOnPage: 3, // hide header on reused page
       ),
       printerPage1OnTop: true, // Normal order
     );
@@ -134,13 +128,10 @@ void main() {
 
    testWidgets('Scenario: Fits on Last (Reverse Order)', (tester) async {
     mockController.setScenario(
-      analysis: AppendAnalysis(
+      analysis: AppendAnalysis.fromPageCounts(
         baselinePages: 3,
         pagesAfterFirst: 3,
         finalPages: 3,
-        reusedLastPage: true, // Reuse page 3
-        insertionPage: 3,
-        hideHeaderOnPage: 3, 
       ),
       printerPage1OnTop: false, // Reverse order
     );
@@ -153,13 +144,10 @@ void main() {
 
   testWidgets('Scenario: Overflows New Pages (Normal Order)', (tester) async {
     mockController.setScenario(
-      analysis: AppendAnalysis(
+      analysis: AppendAnalysis.fromPageCounts(
         baselinePages: 2,
-        pagesAfterFirst: 2, // First new fit on 2
-        finalPages: 4,      // But more added to 3, 4
-        reusedLastPage: true,
-        insertionPage: 2,
-        hideHeaderOnPage: 2,
+        pagesAfterFirst: 2,
+        finalPages: 4,
       ),
       printerPage1OnTop: true,
     );
@@ -181,13 +169,10 @@ void main() {
 
   testWidgets('Scenario: Overflows New Pages (Reverse Order)', (tester) async {
     mockController.setScenario(
-      analysis: AppendAnalysis(
+      analysis: AppendAnalysis.fromPageCounts(
         baselinePages: 2,
-        pagesAfterFirst: 2, 
-        finalPages: 4,      
-        reusedLastPage: true,
-        insertionPage: 2,
-        hideHeaderOnPage: 2,
+        pagesAfterFirst: 2,
+        finalPages: 4,
       ),
       printerPage1OnTop: false, // Reverse
     );
@@ -209,13 +194,10 @@ void main() {
 
   testWidgets('Scenario: All New Pages (No Reuse)', (tester) async {
     mockController.setScenario(
-      analysis: AppendAnalysis(
+      analysis: AppendAnalysis.fromPageCounts(
         baselinePages: 2,
-        pagesAfterFirst: 3, // Starts on new page 3
+        pagesAfterFirst: 3,
         finalPages: 3,
-        reusedLastPage: false,
-        insertionPage: 3,
-        hideHeaderOnPage: 2,
       ),
       printerPage1OnTop: true,
     );

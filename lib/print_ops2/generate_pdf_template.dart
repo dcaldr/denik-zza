@@ -25,7 +25,6 @@ import '../database/in_memory_structures_tmp/memory_zaznam.dart';
 class GeneratePdfTemplate {
   static final Logger _logger = AppLogger.l;
   static const headerPrimaryColor = PdfColor(0, 0, 0);
-  static const hiddenColor = PdfColor(0, 0, 0, 0);
 
   MemoryOsoba? _osoba;
   List<MemoryZaznam>? _zaznamList;
@@ -110,22 +109,13 @@ class GeneratePdfTemplate {
             header,
             pw.SizedBox(height: kPdfHeaderRecordsGap),
             if (recordRows != null && recordRows.isNotEmpty)
-              pw.Container(
-                decoration: pw.BoxDecoration(
-                  border: pw.Border(
-                    left: pw.BorderSide(width: kPdfBorderWidth, color: GeneratePdfTemplate.headerPrimaryColor),
-                    right: pw.BorderSide(width: kPdfBorderWidth, color: GeneratePdfTemplate.headerPrimaryColor),
-                    top: pw.BorderSide(width: kPdfBorderWidth, color: GeneratePdfTemplate.headerPrimaryColor),
-                  ),
-                ),
-                padding: const pw.EdgeInsets.all(kPdfRecordsPadding),
-                child: pw.Column(
-                  children: recordRows.expand((row) => [
-                    row.buildRow(),
-                    pw.SizedBox(height: kPdfHeaderRecordsGap),
-                  ]).toList()
-                    ..removeLast(),
-                ),
+              _buildRecordBox(
+                recordRows.expand((row) => [
+                  row.buildRow(),
+                  pw.SizedBox(height: kPdfHeaderRecordsGap),
+                ]).toList()
+                  ..removeLast(),
+                GeneratePdfTemplate.headerPrimaryColor,
               ),
           ];
         },
@@ -134,23 +124,10 @@ class GeneratePdfTemplate {
         },
         footer: (pw.Context context) {
           final pageNum = context.pageNumber;
-          return pw.Column(
-            mainAxisSize: pw.MainAxisSize.min,
-            children: [
-              pw.Container(
-                width: double.infinity,
-                height: kPdfBorderWidth,
-                color: GeneratePdfTemplate.headerPrimaryColor,
-              ),
-              pw.SizedBox(height: 2),
-              pw.Container(
-                alignment: pw.Alignment.center,
-                child: pw.Text(
-                  'Deník ZZA - $pageNum',
-                  style: pw.TextStyle(fontSize: kPdfFooterFontSize),
-                ),
-              ),
-            ],
+          return _buildFooter(
+            pageNum,
+            GeneratePdfTemplate.headerPrimaryColor,
+            GeneratePdfTemplate.headerPrimaryColor,
           );
         },
       ),
@@ -183,7 +160,7 @@ class GeneratePdfTemplate {
         omezeniList: omezeniList,
         lekList: lekList,
         zaznamList: [],
-        hideHeaderOnPage: -1,
+        hideHeaderOnPage: null,
       );
 
       final analysis = AppendAnalysis.fromPageCounts(
@@ -210,7 +187,7 @@ class GeneratePdfTemplate {
       omezeniList: omezeniList,
       lekList: lekList,
       zaznamList: printedRecords,
-      hideHeaderOnPage: -1,
+      hideHeaderOnPage: null,
     );
     final baselinePages = baselineResult.pageCount;
     _logger.d('Baseline pages: $baselinePages');
@@ -227,7 +204,7 @@ class GeneratePdfTemplate {
       omezeniList: omezeniList,
       lekList: lekList,
       zaznamList: probeRecords,
-      hideHeaderOnPage: -1,
+      hideHeaderOnPage: null,
     );
     final pagesAfterFirst = probeResult.pageCount;
     _logger.d('Pages after first new record: $pagesAfterFirst');
@@ -238,7 +215,7 @@ class GeneratePdfTemplate {
     final analysis = AppendAnalysis.fromPageCounts(
       baselinePages: baselinePages,
       pagesAfterFirst: pagesAfterFirst,
-      finalPages: baselinePages + 20, // generous upper bound
+      finalPages: baselinePages + kPdfMaxEstimatedExtraPages, // generous upper bound
     );
 
     AppLogger.l.d('PDF GEN: analyzeAndBuildAppend generating BASE PDF...');
@@ -270,23 +247,26 @@ class GeneratePdfTemplate {
     );
   }
 
-  // Transparent color for "ghosting" records
-  static final PdfColor transparentColor = kPdfTransparentColor;
 
-  /// Generates PDF using MultiPage with header/footer control
+
+  /// Generates PDF using MultiPage with header/footer control.
+  ///
+  /// Record box borders use [pw.PageTheme.buildBackground] for per-page
+  /// side borders (left+right), [header] for the top border, and [footer]
+  /// for the bottom border + page number. This ensures borders survive
+  /// page breaks — even when a single record spans multiple pages.
   Future<DocWithCount> _generateBasePdf({
     required pw.ThemeData theme,
     required MemoryOsoba osoba,
     List<MemoryOmezeni>? omezeniList,
     List<MemoryLek>? lekList,
     required List<MemoryZaznam> zaznamList,
-    required int hideHeaderOnPage,
+    int? hideHeaderOnPage,
     bool maskPrintedRecords = false,
     Set<int> newPages = const {},
   }) async {
     final doc = pw.Document();
 
-    // Track pages for counting (fallback strategy)
     // Track pages for counting (fallback strategy)
     final Set<int> observedPages = <int>{};
 
@@ -299,7 +279,7 @@ class GeneratePdfTemplate {
     final transparentHeaderSection = PersonPdfHeaderSection(osoba,
         omezeniList: omezeniList,
         lekList: lekList,
-        textColor: transparentColor);
+        textColor: kPdfTransparentColor);
     final transparentHeaderWidget =
         PrintPdfHeader(transparentHeaderSection).buildHeader();
 
@@ -308,37 +288,52 @@ class GeneratePdfTemplate {
       final shouldHide = maskPrintedRecords && z.isPrinted;
       return PersonPdfRecordRow(z,
           isHidden: shouldHide,
-          textColor: shouldHide ? transparentColor : null);
+          textColor: shouldHide ? kPdfTransparentColor : null);
     }).toList();
 
     doc.addPage(
       pw.MultiPage(
-        theme: theme,
+        pageTheme: pw.PageTheme(
+          theme: theme,
+          buildBackground: (pw.Context context) {
+            final currentPage = _getPageNumber(context);
+            observedPages.add(currentPage);
+
+            // Side borders visible only on new pages (never printed).
+            // Baseline pages: borders already on paper → transparent.
+            final showBorder = newPages.contains(currentPage);
+            if (!showBorder) return pw.SizedBox();
+
+            return pw.Container(
+              decoration: pw.BoxDecoration(
+                border: pw.Border(
+                  left: pw.BorderSide(
+                      width: kPdfBorderWidth,
+                      color: GeneratePdfTemplate.headerPrimaryColor),
+                  right: pw.BorderSide(
+                      width: kPdfBorderWidth,
+                      color: GeneratePdfTemplate.headerPrimaryColor),
+                ),
+              ),
+            );
+          },
+        ),
         build: (pw.Context context) {
           final content = <pw.Widget>[];
-
-          // Add header (with visibility control)
           final currentPage = _getPageNumber(context);
           observedPages.add(currentPage);
 
+          // Header (with visibility control)
           if (hideHeaderOnPage == currentPage) {
-            // Hide header on this page (already printed, don't overwrite)
             content.add(transparentHeaderWidget);
-            content.add(pw.SizedBox(height: kPdfHeaderRecordsGap));
           } else {
             content.add(headerWidget);
-            content.add(pw.SizedBox(height: kPdfHeaderRecordsGap));
           }
+          content.add(pw.SizedBox(height: kPdfHeaderRecordsGap));
 
-          // Add all records in a single bordered container — pw.Column is a
-          // spanning widget that splits across pages automatically.
+          // Record rows — raw widgets, no Container wrapper.
+          // pw.Column is a spanning widget that splits across pages.
           if (recordRows.isNotEmpty) {
-            // Border visible only on new pages (never printed).
-            // Baseline pages: border already on paper → transparent.
-            final showBorder = newPages.contains(currentPage);
-            final borderColor = showBorder
-                ? GeneratePdfTemplate.headerPrimaryColor
-                : transparentColor;
             final childWidgets = <pw.Widget>[];
             for (final row in recordRows) {
               childWidgets.add(row.buildRow());
@@ -347,21 +342,7 @@ class GeneratePdfTemplate {
             if (childWidgets.isNotEmpty) {
               childWidgets.removeLast(); // remove trailing gap
             }
-            content.add(
-              pw.Container(
-                decoration: pw.BoxDecoration(
-                  border: pw.Border(
-                    left: pw.BorderSide(width: kPdfBorderWidth, color: borderColor),
-                    right: pw.BorderSide(width: kPdfBorderWidth, color: borderColor),
-                    top: pw.BorderSide(width: kPdfBorderWidth, color: borderColor),
-                  ),
-                ),
-                padding: const pw.EdgeInsets.all(kPdfRecordsPadding),
-                child: pw.Column(
-                  children: childWidgets,
-                ),
-              ),
-            );
+            content.addAll(childWidgets);
           }
 
           return content;
@@ -369,39 +350,31 @@ class GeneratePdfTemplate {
         header: (pw.Context context) {
           final currentPage = _getPageNumber(context);
           observedPages.add(currentPage);
-          return pw.Container();
+
+          // Top border visible only on new pages (never printed).
+          final showBorder = newPages.contains(currentPage);
+          if (!showBorder) return pw.SizedBox();
+
+          return pw.Container(
+            width: double.infinity,
+            height: kPdfBorderWidth,
+            color: GeneratePdfTemplate.headerPrimaryColor,
+          );
         },
         footer: (pw.Context context) {
           final currentPage = _getPageNumber(context);
           observedPages.add(currentPage);
 
           // Footer visible only on new pages (never printed).
-          // Baseline pages: footer already on paper → transparent.
           final showFooter = newPages.contains(currentPage);
-          final textColor =
-              showFooter ? PdfColor(0, 0, 0) : transparentColor;
-          final borderColor =
-              showFooter ? GeneratePdfTemplate.headerPrimaryColor : transparentColor;
+          final textColor = showFooter
+              ? GeneratePdfTemplate.headerPrimaryColor
+              : kPdfTransparentColor;
+          final borderColor = showFooter
+              ? GeneratePdfTemplate.headerPrimaryColor
+              : kPdfTransparentColor;
 
-          return pw.Column(
-            mainAxisSize: pw.MainAxisSize.min,
-            children: [
-              pw.Container(
-                width: double.infinity,
-                height: kPdfBorderWidth,
-                color: borderColor,
-              ),
-              pw.SizedBox(height: 2),
-              pw.Container(
-                alignment: pw.Alignment.center,
-                child: pw.Text(
-                  'Deník ZZA - $currentPage',
-                  style:
-                      pw.TextStyle(fontSize: kPdfFooterFontSize, color: textColor),
-                ),
-              ),
-            ],
-          );
+          return _buildFooter(currentPage, textColor, borderColor);
         },
       ),
     );
@@ -419,6 +392,50 @@ class GeneratePdfTemplate {
     }
 
     return DocWithCount(doc, pageCount, bytes);
+  }
+
+  /// Builds the record box container with 3-sided border (left, right, top).
+  static pw.Widget _buildRecordBox(
+    List<pw.Widget> childWidgets,
+    PdfColor borderColor,
+  ) {
+    return pw.Container(
+      decoration: pw.BoxDecoration(
+        border: pw.Border(
+          left: pw.BorderSide(width: kPdfBorderWidth, color: borderColor),
+          right: pw.BorderSide(width: kPdfBorderWidth, color: borderColor),
+          top: pw.BorderSide(width: kPdfBorderWidth, color: borderColor),
+        ),
+      ),
+      padding: const pw.EdgeInsets.all(kPdfRecordsPadding),
+      child: pw.Column(children: childWidgets),
+    );
+  }
+
+  /// Builds the footer with horizontal bar and page number text.
+  static pw.Widget _buildFooter(
+    int pageNum,
+    PdfColor textColor,
+    PdfColor borderColor,
+  ) {
+    return pw.Column(
+      mainAxisSize: pw.MainAxisSize.min,
+      children: [
+        pw.Container(
+          width: double.infinity,
+          height: kPdfBorderWidth,
+          color: borderColor,
+        ),
+        pw.SizedBox(height: kPdfFooterBarGap),
+        pw.Container(
+          alignment: pw.Alignment.center,
+          child: pw.Text(
+            'Deník ZZA - $pageNum',
+            style: pw.TextStyle(fontSize: kPdfFooterFontSize, color: textColor),
+          ),
+        ),
+      ],
+    );
   }
 
   /// Safely get page number with fallback

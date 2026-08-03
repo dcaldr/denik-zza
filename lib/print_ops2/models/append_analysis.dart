@@ -1,73 +1,64 @@
 /// Analysis results from the multi-pass append algorithm.
+///
+/// Stores only the raw inputs (baselinePages, finalPages, _pagesAfterFirst).
+/// All other fields are computed getters derived from these three values.
 class AppendAnalysis {
   /// Number of pages in original document
   final int baselinePages;
 
-  /// Number of pages after adding first new record
-  final int pagesAfterFirst;
-
   /// Number of pages in final document
   final int finalPages;
 
-  /// Whether the first new record fits on the last existing page
-  final bool reusedLastPage;
+  /// Pages after adding first new record (private — only used to derive reusedLastPage)
+  final int _pagesAfterFirst;
 
-  /// Page number where new content starts (1-indexed)
-  final int insertionPage;
+  AppendAnalysis._({
+    required this.baselinePages,
+    required this.finalPages,
+    required int pagesAfterFirst,
+  }) : _pagesAfterFirst = pagesAfterFirst;
 
-  /// Page number where header should be hidden (-1 if no hiding needed)
-  final int hideHeaderOnPage;
-
-  /// Pages (1-indexed) that did NOT exist in the baseline document.
-  /// These pages need visible footer and record box borders.
-  final Set<int> newPages;
-
+  /// Direct constructor for test use only.
+  /// Prefer [AppendAnalysis.fromPageCounts] in production code.
   AppendAnalysis({
     required this.baselinePages,
-    required this.pagesAfterFirst,
+    required int pagesAfterFirst,
     required this.finalPages,
-    required this.reusedLastPage,
-    required this.insertionPage,
-    required this.hideHeaderOnPage,
-    Set<int>? newPages,
-  }) : newPages = newPages ?? {};
+  }) : _pagesAfterFirst = pagesAfterFirst;
 
-  /// Creates analysis from page counts using the three-pass algorithm logic
+  /// Creates analysis from page counts using the three-pass algorithm logic.
   factory AppendAnalysis.fromPageCounts({
     required int baselinePages,
     required int pagesAfterFirst,
     required int finalPages,
   }) {
-    final reusedLastPage =
-        baselinePages > 0 && pagesAfterFirst == baselinePages;
-    final insertionPage = reusedLastPage ? baselinePages : baselinePages + 1;
-
-    // Pages beyond the baseline are new (never printed)
-    final newPages = <int>{};
-    for (int i = baselinePages + 1; i <= finalPages; i++) {
-      newPages.add(i);
-    }
-
-    // Hide header on last baseline page (already printed with header).
-    // For first print (baseline=0), no hiding needed (-1).
-    // For append (baseline>0), hide on the last baseline page.
-    final hideHeaderOnPage = baselinePages > 0 ? baselinePages : -1;
-
-    return AppendAnalysis(
+    return AppendAnalysis._(
       baselinePages: baselinePages,
       pagesAfterFirst: pagesAfterFirst,
       finalPages: finalPages,
-      reusedLastPage: reusedLastPage,
-      insertionPage: insertionPage,
-      hideHeaderOnPage: hideHeaderOnPage,
-      newPages: newPages,
     );
   }
 
-  /// Additional pages created by appending
+  /// Whether the first new record fits on the last existing page.
+  bool get reusedLastPage =>
+      baselinePages > 0 && _pagesAfterFirst == baselinePages;
+
+  /// Page number where new content starts (1-indexed).
+  int get insertionPage => reusedLastPage ? baselinePages : baselinePages + 1;
+
+  /// Page number where header should be hidden (null if no hiding needed).
+  /// For first print (baseline=0), null. For append, the last baseline page.
+  int? get hideHeaderOnPage => baselinePages > 0 ? baselinePages : null;
+
+  /// Pages (1-indexed) that did NOT exist in the baseline document.
+  /// These pages need visible footer and record box borders.
+  Set<int> get newPages =>
+      {for (int i = baselinePages + 1; i <= finalPages; i++) i};
+
+  /// Additional pages created by appending.
   int get additionalPages => finalPages - baselinePages;
 
-  /// Human-readable description of the append mode
+  /// Human-readable description of the append mode.
   String getAppendModeDescription() {
     if (baselinePages == 0) {
       return 'První tisk ($finalPages stran)';
@@ -84,7 +75,7 @@ class AppendAnalysis {
   String toString() {
     return 'AppendAnalysis('
         'baseline: $baselinePages, '
-        'afterFirst: $pagesAfterFirst, '
+        'afterFirst: $_pagesAfterFirst, '
         'final: $finalPages, '
         'reused: $reusedLastPage, '
         'insertion: $insertionPage, '

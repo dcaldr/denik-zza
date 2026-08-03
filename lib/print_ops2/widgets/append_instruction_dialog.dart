@@ -222,8 +222,7 @@ class _AppendInstructionDialogState extends State<AppendInstructionDialog> {
         }
 
         // Add additional blank pages needed
-        final newPagesCount = a.finalPages -
-            (a.reusedLastPage ? a.baselinePages : a.baselinePages);
+        final newPagesCount = a.additionalPages;
         if (newPagesCount > 0) {
           pagesToLoad.add('$newPagesCount x prázdný list');
         } else {

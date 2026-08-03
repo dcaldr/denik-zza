@@ -11,11 +11,10 @@ void main() {
       );
 
       expect(analysis.baselinePages, 0);
-      expect(analysis.pagesAfterFirst, 0);
       expect(analysis.finalPages, 2);
       expect(analysis.reusedLastPage, false);
       expect(analysis.insertionPage, 1); // Should be 1 for first print, not 0
-      expect(analysis.hideHeaderOnPage, -1);
+      expect(analysis.hideHeaderOnPage, null);
       expect(analysis.additionalPages, 2);
     });
 
@@ -27,7 +26,6 @@ void main() {
       );
 
       expect(analysis.baselinePages, 3);
-      expect(analysis.pagesAfterFirst, 3);
       expect(analysis.finalPages, 4);
       expect(analysis.reusedLastPage, true);
       expect(analysis.insertionPage, 3);
@@ -43,7 +41,6 @@ void main() {
       );
 
       expect(analysis.baselinePages, 2);
-      expect(analysis.pagesAfterFirst, 3);
       expect(analysis.finalPages, 4);
       expect(analysis.reusedLastPage, false);
       expect(analysis.insertionPage, 3);
@@ -91,6 +88,100 @@ void main() {
       expect(str, contains('reused: false'));
       expect(str, contains('insertion: 3'));
       expect(str, contains('hideHeader: 2'));
+    });
+
+    group('newPages', () {
+      test('first print: all pages new', () {
+        final a = AppendAnalysis.fromPageCounts(
+          baselinePages: 0,
+          pagesAfterFirst: 0,
+          finalPages: 2,
+        );
+        expect(a.newPages, {1, 2});
+      });
+
+      test('reused last page: only beyond baseline', () {
+        final a = AppendAnalysis.fromPageCounts(
+          baselinePages: 3,
+          pagesAfterFirst: 3,
+          finalPages: 4,
+        );
+        expect(a.newPages, {4});
+      });
+
+      test('S3 overflow: page 2 is new', () {
+        final a = AppendAnalysis.fromPageCounts(
+          baselinePages: 1,
+          pagesAfterFirst: 2,
+          finalPages: 2,
+        );
+        expect(a.newPages, {2});
+      });
+
+      test('all new pages: beyond baseline', () {
+        final a = AppendAnalysis.fromPageCounts(
+          baselinePages: 2,
+          pagesAfterFirst: 3,
+          finalPages: 4,
+        );
+        expect(a.newPages, {3, 4});
+      });
+
+      test('newPages empty when final equals baseline', () {
+        final a = AppendAnalysis.fromPageCounts(
+          baselinePages: 3,
+          pagesAfterFirst: 3,
+          finalPages: 3,
+        );
+        expect(a.newPages, isEmpty);
+      });
+
+      test('edge case: single baseline, final extends to 3 pages', () {
+        final a = AppendAnalysis.fromPageCounts(
+          baselinePages: 1,
+          pagesAfterFirst: 1,
+          finalPages: 3,
+        );
+        expect(a.reusedLastPage, true);
+        expect(a.newPages, {2, 3});
+        expect(a.insertionPage, 1);
+      });
+    });
+
+    group('hideHeaderOnPage', () {
+      test('first print: no hiding', () {
+        final a = AppendAnalysis.fromPageCounts(
+          baselinePages: 0,
+          pagesAfterFirst: 0,
+          finalPages: 2,
+        );
+        expect(a.hideHeaderOnPage, null);
+      });
+
+      test('append with baseline: hide on last baseline page', () {
+        final s3 = AppendAnalysis.fromPageCounts(
+          baselinePages: 1,
+          pagesAfterFirst: 2,
+          finalPages: 2,
+        );
+        expect(s3.hideHeaderOnPage, 1);
+
+        final reused = AppendAnalysis.fromPageCounts(
+          baselinePages: 3,
+          pagesAfterFirst: 3,
+          finalPages: 4,
+        );
+        expect(reused.hideHeaderOnPage, 3);
+      });
+
+      test('append to multi-page baseline: hide on last baseline page', () {
+        final a = AppendAnalysis.fromPageCounts(
+          baselinePages: 2,
+          pagesAfterFirst: 3,
+          finalPages: 4,
+        );
+        expect(a.hideHeaderOnPage, 2);
+      });
     });
   });
 }

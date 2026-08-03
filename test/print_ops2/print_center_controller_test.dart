@@ -34,20 +34,22 @@ class MockPrintCenterService extends PrintCenterService {
   }
 
   @override
-  Future<List<MemoryZaznam>> getRecords(int id) async => [
-        MemoryZaznam.fullNamed(
-            idZaznamu: 10,
-            casZaznamu: DateTime.now(),
-            nazev: 'Z1',
-            popis: 'Popis',
-            lecba: null,
-            isPrinted: false,
-            idAuthor: 1,
-            idPacient: 1,
-            poznamka: null,
-            teplota: null,
-            obrazekPath: null)
-      ];
+  Future<List<MemoryZaznam>> getRecords(int id) async => id == 1
+      ? [
+          MemoryZaznam.fullNamed(
+              idZaznamu: 10,
+              casZaznamu: DateTime.now(),
+              nazev: 'Z1',
+              popis: 'Popis',
+              lecba: null,
+              isPrinted: false,
+              idAuthor: 1,
+              idPacient: 1,
+              poznamka: null,
+              teplota: null,
+              obrazekPath: null)
+        ]
+      : [];
 
   @override
   Future<List<MemoryLek>> getLeky(int id) async => [];
@@ -67,6 +69,18 @@ class MockPrintCenterService extends PrintCenterService {
 
   @override
   Future<bool> setRecordPrintedFlag(int recordId, bool isPrinted) async => true;
+}
+
+class FailingService extends MockPrintCenterService {
+  @override
+  Future<bool> setParticipantPrintedFlag(
+          int participantId, bool wasPrinted) async =>
+      false;
+
+  @override
+  Future<List<bool>> setMultipleRecordPrintedFlags(
+          List<int> recordIds, bool isPrinted) async =>
+      List.filled(recordIds.length, false);
 }
 
 void main() {
@@ -97,7 +111,7 @@ void main() {
     expect(controller.records.length, 1);
   });
 
-  test('Generate PDF returns bytes', () async {
+  test('Generate PDF returns bytes in full mode', () async {
     controller.init();
     await Future.delayed(Duration.zero);
     await controller.selectParticipant(controller.participants.first);
@@ -108,10 +122,6 @@ void main() {
   });
 
   test('Confirm Print success calls DB updates (Full Mode)', () async {
-    // We cannot easily verify calls on Manual Mock without a Spy,
-    // but we can check internal state flags if we had them or integration.
-    // Here we mainly check that it doesn't crash and changes UI state variables.
-
     controller.init();
     await Future.delayed(Duration.zero);
     await controller.selectParticipant(controller.participants.first);
@@ -120,5 +130,122 @@ void main() {
 
     expect(controller.simulatedPrinted, true);
     expect(controller.lastResult, PrintSimulationResult.success);
+  });
+
+  test('generateCurrentPdf returns empty bytes when no selection', () async {
+    final bytes = await controller.generateCurrentPdf();
+    expect(bytes.isEmpty, true);
+  });
+
+  test('generateCurrentPdf returns valid bytes in append mode', () async {
+    controller.init();
+    await Future.delayed(Duration.zero);
+    await controller.selectParticipant(controller.participants.first);
+
+    controller.changeMode(PrintMode.append);
+    final bytes = await controller.generateCurrentPdf();
+    expect(bytes, isNotEmpty);
+  });
+
+  test('confirmPrintResult reset clears all flags', () async {
+    controller.init();
+    await Future.delayed(Duration.zero);
+    await controller.selectParticipant(controller.participants.first);
+    await controller.confirmPrintResult(PrintSimulationResult.success);
+
+    expect(controller.simulatedPrinted, true);
+
+    await controller.confirmPrintResult(PrintSimulationResult.reset);
+
+    expect(controller.simulatedPrinted, false);
+    expect(controller.lastResult, PrintSimulationResult.reset);
+  });
+
+  test('changeMode updates mode and notifies', () async {
+    controller.init();
+    await Future.delayed(Duration.zero);
+
+    controller.changeMode(PrintMode.append);
+    // Mode change should not throw; verify via no-crash
+    expect(controller.mode, PrintMode.append);
+  });
+
+  test('resetFlow clears all state', () async {
+    controller.init();
+    await Future.delayed(Duration.zero);
+    await controller.selectParticipant(controller.participants.first);
+
+    expect(controller.selected, isNotNull);
+
+    controller.resetFlow();
+
+    expect(controller.selected, isNull);
+    expect(controller.appendPossible, isNull);
+    expect(controller.appendAnalysis, isNull);
+  });
+
+  test('markSelectionAbandoned clears state but keeps selection', () async {
+    controller.init();
+    await Future.delayed(Duration.zero);
+    await controller.selectParticipant(controller.participants.first);
+
+    controller.markSelectionAbandoned();
+
+    expect(controller.simulatedPrinted, false);
+    expect(controller.lastResult, isNull);
+    // Selection is kept for potential resume
+    expect(controller.selected, isNotNull);
+  });
+
+  test('confirmAggregatedPrint returns empty on full success', () async {
+    controller.init();
+    await Future.delayed(Duration.zero);
+
+    final failed = await controller.confirmAggregatedPrint([1]);
+    expect(failed, isEmpty);
+  });
+
+  test('confirmAggregatedPrint returns failed IDs on partial failure', () async {
+    final failingService = FailingService();
+    final failingController = PrintCenterController(failingService);
+    failingController.init();
+    await Future.delayed(Duration.zero);
+
+    final failed = await failingController.confirmAggregatedPrint([1]);
+    expect(failed, contains(1));
+
+    failingController.dispose();
+  });
+
+  test('fetchAggregatedRecords merges and sorts records', () async {
+    controller.init();
+    await Future.delayed(Duration.zero);
+
+    final records = await controller.fetchAggregatedRecords([1]);
+    expect(records, isNotEmpty);
+  });
+
+  test('checkParticipantsWithRecords returns correct map', () async {
+    controller.init();
+    await Future.delayed(Duration.zero);
+
+    final result = await controller.checkParticipantsWithRecords([1]);
+    expect(result, contains(1));
+    expect(result[1], true);
+  });
+
+  test('checkParticipantsWithRecords returns false for nonexistent', () async {
+    controller.init();
+    await Future.delayed(Duration.zero);
+
+    final result = await controller.checkParticipantsWithRecords([99999]);
+    expect(result[99999], false);
+  });
+
+  test('pdfGenerationError starts null and stays null on safe paths', () {
+    expect(controller.pdfGenerationError, isNull);
+    // generateCurrentPdf with no selection returns empty and doesn't set error
+    controller.generateCurrentPdf();
+    expect(controller.pdfGenerationError, isNull);
   });
 }
