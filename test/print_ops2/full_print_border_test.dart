@@ -104,19 +104,19 @@ void main() {
             'stroke.');
 
     // 3) Side borders: a vertical line at the page's left edge and one at the
-    //    right edge, each a real border (at least 20pt long).
+    //    right edge, each spanning the full height of the record region (at least 400pt long down to footer).
     final verticals = segments.where((s) => s.isVertical).toList();
     final lefts = verticals.where((s) => (s.x0 - minX).abs() < 1.0).toList();
     final rights = verticals.where((s) => (s.x0 - maxX).abs() < 1.0).toList();
-    expect(lefts.any((s) => s.span >= 20), isTrue,
-        reason: '$label (page ${pageIndex + 1}) should have a left border: a '
-            'vertical line at x=${minX.toStringAsFixed(1)} at least 20pt long.\n'
+    expect(lefts.any((s) => s.span >= 400), isTrue,
+        reason: '$label (page ${pageIndex + 1}) should have a full-height left border: a '
+            'vertical line at x=${minX.toStringAsFixed(1)} spanning at least 400pt down to footer bar.\n'
             '$structure'
             'Vertical lines at the left edge (x≈${minX.toStringAsFixed(1)}): '
             '${lefts.isEmpty ? 'NONE' : lefts.join('; ')}.');
-    expect(rights.any((s) => s.span >= 20), isTrue,
-        reason: '$label (page ${pageIndex + 1}) should have a right border: a '
-            'vertical line at x=${maxX.toStringAsFixed(1)} at least 20pt long.\n'
+    expect(rights.any((s) => s.span >= 400), isTrue,
+        reason: '$label (page ${pageIndex + 1}) should have a full-height right border: a '
+            'vertical line at x=${maxX.toStringAsFixed(1)} spanning at least 400pt down to footer bar.\n'
             '$structure'
             'Vertical lines at the right edge (x≈${maxX.toStringAsFixed(1)}): '
             '${rights.isEmpty ? 'NONE' : rights.join('; ')}.');
@@ -202,6 +202,12 @@ void main() {
               'x=${p1.$2.toStringAsFixed(1)}; page 2: x=${p2.$2.toStringAsFixed(1)}. '
               'A mismatch means the right border is missing or shifted on the '
               'continuation page.');
+    });
+
+    test('last page (with 1 record) has full-height side borders down to footer', () async {
+      final (pdfDoc, _) = await buildScenario();
+      final lastPageIndex = pdfDoc.pageCount - 1;
+      await expectCompleteRecordBox(pdfDoc, lastPageIndex, 'Last Page');
     });
   });
 }

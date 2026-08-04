@@ -143,13 +143,56 @@ class GeneratePdfTemplate {
     }).toList();
 
     return pw.MultiPage(
-      theme: theme,
+      pageTheme: pw.PageTheme(
+        theme: theme,
+        buildBackground: (pw.Context context) {
+          if (recordRows.isEmpty) return pw.Container();
+          final pageNum = _getPageNumber(context);
+          if (!boxDecoration.isVisibleOnPage(pageNum)) return pw.Container();
+
+          final pageFormat = context.page.pageFormat;
+          final leftX = 0.0;
+          final rightX = pageFormat.availableWidth;
+          final bottomY = 0.0;
+
+          // Top of record area: on page 1, below header; on page 2+, top of available area
+          final topY = pageNum == 1
+              ? (pageFormat.availableHeight - 64.0 - kPdfHeaderRecordsGap)
+              : pageFormat.availableHeight;
+
+          return pw.CustomPaint(
+            painter: (canvas, size) {
+              canvas
+                ..setStrokeColor(kPdfPrimaryColor)
+                ..setLineWidth(kPdfBorderWidth);
+
+              // 1. Top border
+              canvas
+                ..moveTo(leftX, topY)
+                ..lineTo(rightX, topY)
+                ..strokePath();
+
+              // 2. Left border down to footer bar
+              canvas
+                ..moveTo(leftX, topY)
+                ..lineTo(leftX, bottomY)
+                ..strokePath();
+
+              // 3. Right border down to footer bar
+              canvas
+                ..moveTo(rightX, topY)
+                ..lineTo(rightX, bottomY)
+                ..strokePath();
+            },
+          );
+        },
+      ),
       build: (pw.Context context) {
         return [
           headerWidget,
           pw.SizedBox(height: kPdfHeaderRecordsGap),
           if (recordRows.isNotEmpty)
-            _buildRecordBox(_spacedRows(recordRows), boxDecoration),
+            _buildRecordBox(_spacedRows(recordRows)),
         ];
       },
       header: (pw.Context context) => pw.Container(),
@@ -169,12 +212,13 @@ class GeneratePdfTemplate {
       ..removeLast();
   }
 
-  static pw.Widget _buildRecordBox(
-      List<pw.Widget> childWidgets, pw.BoxDecoration decoration) {
+  static pw.Widget _buildRecordBox(List<pw.Widget> childWidgets) {
     return pw.Container(
-      decoration: decoration,
       padding: const pw.EdgeInsets.all(kPdfRecordsPadding),
-      child: pw.Column(children: childWidgets),
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: childWidgets,
+      ),
     );
   }
 

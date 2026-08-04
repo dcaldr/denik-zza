@@ -16,9 +16,9 @@ import 'pdf_constants.dart';
 /// context — the only reliable per-page hook. Layout never sees decorations,
 /// so geometry is identical whether the border paints or not.
 class PdfPageScopedDecoration extends pw.BoxDecoration {
-  PdfPageScopedDecoration({required this.visiblePages})
+  const PdfPageScopedDecoration({required this.visiblePages})
       : super(
-          border: pw.Border(
+          border: const pw.Border(
             left: pw.BorderSide(width: kPdfBorderWidth, color: kPdfPrimaryColor),
             right: pw.BorderSide(width: kPdfBorderWidth, color: kPdfPrimaryColor),
             top: pw.BorderSide(width: kPdfBorderWidth, color: kPdfPrimaryColor),

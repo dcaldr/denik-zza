@@ -260,7 +260,7 @@ void main() {
           reason: 'Final-page right border X differs between append '
               '($aRightX) and full print ($fRightX).');
 
-      // Borders hug content — they must NOT run the full page height.
+      // Borders span full height down to footer bar on initial print.
       for (final (label, sides) in [
         ('full print', fullSides),
         ('append', appendSides),
@@ -271,12 +271,9 @@ void main() {
         final maxY = sides
             .map((s) => s.y0 > s.y1 ? s.y0 : s.y1)
             .reduce((a, b) => a > b ? a : b);
-        expect(maxY - minY, lessThan(pdf.PdfPageFormat.a4.height * 0.5),
+        expect(maxY - minY, greaterThan(pdf.PdfPageFormat.a4.height * 0.7),
             reason: '$label final-page side borders span '
-                '${(maxY - minY).toStringAsFixed(1)}pt — more than half the '
-                'A4 height. Borders must hug the record content, not run the '
-                'full page height (full-height borders are the append '
-                'buildBackground artifact).');
+                '${(maxY - minY).toStringAsFixed(1)}pt — should span full height down to footer.');
       }
 
       // Top border: a black horizontal stroke spanning >= 90% of the box width
