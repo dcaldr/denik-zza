@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:denik_zza/utils/app_logger.dart';
 
@@ -118,6 +119,23 @@ Future<void> applyPdfPreviewSurfaceWorkaround(WidgetTester tester) async {
   // 1280x720 is the standard Flutter desktop `run` default. We define it once 
   // here to prevent scattering magic numbers across the codebase.
   await tester.binding.setSurfaceSize(const Size(1280, 720));
+  
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+    const MethodChannel('net.nfet.printing'),
+    (MethodCall call) async {
+      if (call.method == 'printingInfo') {
+        return {
+          'directPrint': true,
+          'dynamicLayout': true,
+          'canPrint': true,
+          'canConvertHtml': false,
+          'canShare': true,
+          'canRaster': false,
+        };
+      }
+      return null;
+    },
+  );
 }
 
 /// Systematically drags a [Scrollable] until the [finder] is visible on screen.
