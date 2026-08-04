@@ -4,7 +4,10 @@ import 'package:denik_zza/database/in_memory_structures_tmp/memory_zaznam.dart';
 import 'package:denik_zza/utils/date_format_utils.dart';
 import 'package:denik_zza/print_ops2/pdf_constants.dart';
 
-/// Abstract base for a record row in PDF (person/event)
+/// Abstract base for a record row in PDF.
+///
+/// **Architecture Note**: Retained as an abstract interface because future per-event
+/// printing will add `EventPdfRecordRow` (where participant name and age form a single column).
 abstract class PdfRecordRow {
   pw.Widget buildRow();
 }

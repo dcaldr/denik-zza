@@ -16,19 +16,6 @@ import 'package:denik_zza/utils/app_logger.dart';
 import 'package:denik_zza/shared/safe_change_notifier.dart';
 import 'package:denik_zza/print_ops2/services/pdf_isolate_runner.dart';
 
-/// Backward-compatible test hook alias.
-void installPrintCenterTestHooks({
-  required RegisterPdfJobHook register,
-  required DeregisterPdfJobHook deregister,
-}) {
-  PdfIsolateRunner.installTestHooks(register: register, deregister: deregister);
-}
-
-/// Backward-compatible test hook alias.
-void uninstallPrintCenterTestHooks() {
-  PdfIsolateRunner.uninstallTestHooks();
-}
-
 /// Print mode (UI state).
 enum PrintMode { full, append }
 

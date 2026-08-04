@@ -5,8 +5,6 @@ import 'package:denik_zza/print_ops2/models/append_build_result.dart';
 import 'package:denik_zza/print_ops2/models/doc_with_count.dart';
 import 'package:denik_zza/print_ops2/models/person_print_state.dart';
 import 'package:denik_zza/print_ops2/models/toggle_impact.dart';
-import 'package:denik_zza/print_ops2/print_pdf_header.dart';
-import 'package:denik_zza/print_ops2/pdf_header_section.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_zaznam.dart';
 
@@ -108,16 +106,6 @@ void main() {
       final result = DocWithCount(doc, 0, []);
       expect(result.pageCount, 0);
       expect(result.bytes, isEmpty);
-    });
-  });
-
-  group('PrintPdfHeader', () {
-    test('delegates to PdfHeaderSection.buildHeader()', () {
-      final person = MemoryOsoba.basic('Jan', 'Novak')
-        ..datumNarozeni = DateTime(2010, 1, 1);
-      final header = PrintPdfHeader(PersonPdfHeaderSection(person));
-      final widget = header.buildHeader();
-      expect(widget, isA<pw.Widget>());
     });
   });
 

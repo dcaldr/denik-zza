@@ -1,4 +1,3 @@
-import 'package:denik_zza/print_ops2/print_pdf_header.dart';
 import 'package:denik_zza/print_ops2/pdf_record_row.dart';
 import 'package:denik_zza/print_ops2/pdf_header_section.dart';
 import 'package:denik_zza/print_ops2/pdf_constants.dart';
@@ -133,7 +132,7 @@ class GeneratePdfTemplate {
         omezeniList: omezeniList,
         lekList: lekList,
         textColor: config.transparentHeader ? kPdfTransparentColor : null);
-    final headerWidget = PrintPdfHeader(headerSection).buildHeader();
+    final headerWidget = headerSection.buildHeader();
     final boxDecoration =
         PdfPageScopedDecoration(visiblePages: config.borderedPages);
 

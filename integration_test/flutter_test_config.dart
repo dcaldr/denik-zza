@@ -15,6 +15,7 @@ import 'package:denik_zza/utils/app_logger.dart';
 import 'package:denik_zza/database/database_wrapper.dart';
 import 'package:denik_zza/utils/mode_coordinator.dart';
 import 'package:denik_zza/print_ops2/print_center_controller.dart';
+import 'package:denik_zza/print_ops2/services/pdf_isolate_runner.dart';
 import 'package:denik_zza/design_system/zza_app_config.dart';
 import 'package:path/path.dart' as path;
 
@@ -49,11 +50,11 @@ FutureOr<void> testExecutable(FutureOr<void> Function() testMain) async {
   // Register test route observer so the app uses it when MaterialApp is built.
   ZzaAppConfig.testNavigatorObserver = testRouteObserver;
 
-  // Setup resource manager callback so PrintCenterController can register PDF jobs
+  // Setup resource manager callback so PdfIsolateRunner can register PDF jobs
   // Use minimal function hooks installed into production code so that tests
   // can observe background PDF work without polluting lib/ with test types.
   final resourceMgr = IntegrationTestResourceManager();
-  installPrintCenterTestHooks(
+  PdfIsolateRunner.installTestHooks(
     register: (name, {String? description}) => resourceMgr.registerPdfJob(name, description: description),
     deregister: (jobId) => resourceMgr.deregisterPdfJob(jobId),
   );
