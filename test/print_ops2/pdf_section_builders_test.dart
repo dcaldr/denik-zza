@@ -137,12 +137,14 @@ void main() {
       expect(text, contains('°C'));
     });
 
-    test('with isHidden builds without error', () async {
+    test('with transparent textColor builds without error', () async {
       final record = MemoryZaznam('Test', 'Desc', null, 1, 1, 1)
         ..casZaznamu = DateTime(2024, 1, 1)
         ..isPrinted = false;
 
-      final row = PersonPdfRecordRow(record, isHidden: true).buildRow();
+      final row = PersonPdfRecordRow(record,
+              textColor: const PdfColor(1, 1, 1, 0))
+          .buildRow();
       final doc = pw.Document(theme: await PdfFonts.loadTheme());
       doc.addPage(pw.Page(build: (_) => row));
       final bytes = await doc.save();

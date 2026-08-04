@@ -2,6 +2,7 @@ import 'package:denik_zza/print_ops2/print_pdf_header.dart';
 import 'package:denik_zza/print_ops2/pdf_record_row.dart';
 import 'package:denik_zza/print_ops2/pdf_header_section.dart';
 import 'package:denik_zza/print_ops2/pdf_constants.dart';
+import 'package:denik_zza/print_ops2/pdf_page_scoped_decoration.dart';
 import 'package:denik_zza/print_ops2/models/append_analysis.dart';
 import 'package:denik_zza/print_ops2/models/append_build_result.dart';
 import 'package:denik_zza/print_ops2/models/doc_with_count.dart';
@@ -17,14 +18,38 @@ import '../database/in_memory_structures_tmp/memory_omezeni.dart';
 import '../database/in_memory_structures_tmp/memory_osoba.dart';
 import '../database/in_memory_structures_tmp/memory_zaznam.dart';
 
-/// Generates a pdf template for the given person WARNING: still missing hiding logic
+/// Rendering configuration controlling ink visibility for [GeneratePdfTemplate].
+class _PdfRenderConfig {
+  /// Whether header text is drawn with transparent color.
+  final bool transparentHeader;
+
+  /// Whether already-printed records are drawn with transparent color.
+  final bool maskPrintedRecords;
+
+  /// 1-indexed set of pages that draw record-box borders (`null` = all pages).
+  final Set<int>? borderedPages;
+
+  const _PdfRenderConfig({
+    this.transparentHeader = false,
+    this.maskPrintedRecords = false,
+    this.borderedPages,
+  });
+
+  /// Standard configuration for full-print (all ink visible on all pages).
+  static const fullPrint = _PdfRenderConfig(borderedPages: null);
+
+  /// Configuration for append layout probing (baseline & probe passes).
+  static const probePass = _PdfRenderConfig(borderedPages: {});
+}
+
+/// Generates a pdf template for the given person.
 ///
 /// The template consists of a header, restrictions, and records.
-/// The class doesn't check if the provided inputs match each other,
-/// it is the responsibility of the caller to provide the correct data.
+/// Unified single-factory design guarantees layout parity between full print
+/// and multi-pass append print.
 class GeneratePdfTemplate {
   static final Logger _logger = AppLogger.l;
-  static const headerPrimaryColor = PdfColor(0, 0, 0);
+  static const headerPrimaryColor = kPdfPrimaryColor;
 
   MemoryOsoba? _osoba;
   List<MemoryZaznam>? _zaznamList;
@@ -38,50 +63,39 @@ class GeneratePdfTemplate {
   })  : _osoba = osoba,
         _zaznamList = zaznamList;
 
-  /// tests if appending is possible or needs to be completely recreated
+  /// Tests if appending is possible or needs to be completely recreated.
   ///
-  /// returns true if the given wasPrinted flags are in good configuration
-  /// Header T -> Records T(all but lasts) - ok
-  /// Header T -> Records F - ok
-  bool canAppend() {
-    // Check if osoba exists and was printed
-    if (_osoba == null) return false;
-    final wasPrinted = _osoba?.wasPrinted ?? false;
+  /// Can be called on an instance initialized with [GeneratePdfTemplate.named],
+  /// or with explicit [osoba] and [zaznamList] arguments.
+  bool canAppend({MemoryOsoba? osoba, List<MemoryZaznam>? zaznamList}) {
+    final targetOsoba = osoba ?? _osoba;
+    final targetZaznamList = zaznamList ?? _zaznamList;
 
-    // Special case: If there are no records at all, don't allow append
-    // This is because append mode is designed to add new records to existing ones,
-    // but without any records (even if the header exists), a full print makes more sense
-    if (_zaznamList == null) return false;
+    if (targetOsoba == null) return false;
+    final wasPrinted = targetOsoba.wasPrinted ?? false;
 
-    if (_zaznamList!.isEmpty) return false;
+    if (targetZaznamList == null || targetZaznamList.isEmpty) return false;
 
-    // Ensure strict chronological order for validation
-    _ensureSorted();
+    // Verify chronological order without mutating input
+    if (!_isChronologicallySorted(targetZaznamList)) {
+      _logger.w(
+          "Records are not ordered by time, where expected in GeneratePdfTemplate");
+    }
 
-    final printedFlags = _zaznamList!.map((record) => record.isPrinted).toList();
+    final printedFlags =
+        targetZaznamList.map((record) => record.isPrinted).toList();
     return canAppendPrint(wasPrinted: wasPrinted, isPrintedFlags: printedFlags);
   }
 
-  /// sorts records by time to ensure monotonic validation
-  void _ensureSorted() {
-    if (_zaznamList == null || _zaznamList!.isEmpty) return;
-
-    // if in testing mode check and Logger warn if not ordered
-    assert(() {
-      var cmpList = List<MemoryZaznam>.from(_zaznamList!);
-      _zaznamList!.sort((a, b) => a.casZaznamu!.compareTo(b.casZaznamu!));
-      for (int i = 0; i < cmpList.length; i++) {
-        if (cmpList[i] != _zaznamList![i]) {
-          _logger.w(
-              "Records are not ordered by time, where expected in GeneratePdfTemplate");
-          return true;
-        }
+  static bool _isChronologicallySorted(List<MemoryZaznam> records) {
+    for (int i = 0; i < records.length - 1; i++) {
+      final a = records[i].casZaznamu;
+      final b = records[i + 1].casZaznamu;
+      if (a != null && b != null && a.compareTo(b) > 0) {
+        return false;
       }
-      return true;
-    }());
-
-    /// order by time of the record (oldest first)
-    _zaznamList!.sort((a, b) => a.casZaznamu!.compareTo(b.casZaznamu!));
+    }
+    return true;
   }
 
   Future<List<pw.Page>> getPdfPages({
@@ -92,49 +106,109 @@ class GeneratePdfTemplate {
     List<MemoryZaznam>? zaznamList,
   }) async {
     AppLogger.l.d('PDF GEN: getPdfPages START for ${osoba.id}');
-    // Use new abstractions - header includes restrictions for person
-    final headerSection = PersonPdfHeaderSection(osoba,
-        omezeniList: omezeniList, lekList: lekList);
-    final header = PrintPdfHeader(headerSection).buildHeader();
-
-    // Convert MemoryZaznam to PersonPdfRecordRow
-    final recordRows = zaznamList?.map((z) => PersonPdfRecordRow(z)).toList();
-    AppLogger.l.d('PDF GEN: getPdfPages mapped ${recordRows?.length ?? 0} rows');
-
     return [
-      pw.MultiPage(
+      _buildMultiPage(
         theme: theme,
-        build: (pw.Context context) {
-          return [
-            header,
-            pw.SizedBox(height: kPdfHeaderRecordsGap),
-            if (recordRows != null && recordRows.isNotEmpty)
-              _buildRecordBox(
-                recordRows.expand((row) => [
-                  row.buildRow(),
-                  pw.SizedBox(height: kPdfHeaderRecordsGap),
-                ]).toList()
-                  ..removeLast(),
-                GeneratePdfTemplate.headerPrimaryColor,
-              ),
-          ];
-        },
-        header: (pw.Context context) {
-          return pw.Container();
-        },
-        footer: (pw.Context context) {
-          final pageNum = context.pageNumber;
-          return _buildFooter(
-            pageNum,
-            GeneratePdfTemplate.headerPrimaryColor,
-            GeneratePdfTemplate.headerPrimaryColor,
-          );
-        },
+        osoba: osoba,
+        omezeniList: omezeniList,
+        lekList: lekList,
+        zaznamList: zaznamList ?? [],
+        config: _PdfRenderConfig.fullPrint,
       ),
     ];
   }
 
-  // Font loading delegated to shared PdfFonts utility
+  /// Single MultiPage factory shared by full print and every append pass.
+  ///
+  /// Layout is identical in all configurations; only ink visibility varies based on [config].
+  pw.MultiPage _buildMultiPage({
+    required pw.ThemeData theme,
+    required MemoryOsoba osoba,
+    List<MemoryOmezeni>? omezeniList,
+    List<MemoryLek>? lekList,
+    required List<MemoryZaznam> zaznamList,
+    required _PdfRenderConfig config,
+  }) {
+    final headerSection = PersonPdfHeaderSection(osoba,
+        omezeniList: omezeniList,
+        lekList: lekList,
+        textColor: config.transparentHeader ? kPdfTransparentColor : null);
+    final headerWidget = PrintPdfHeader(headerSection).buildHeader();
+    final boxDecoration =
+        PdfPageScopedDecoration(visiblePages: config.borderedPages);
+
+    final recordRows = zaznamList.map((z) {
+      final hide = config.maskPrintedRecords && z.isPrinted;
+      return PersonPdfRecordRow(z, textColor: hide ? kPdfTransparentColor : null);
+    }).toList();
+
+    return pw.MultiPage(
+      theme: theme,
+      build: (pw.Context context) {
+        return [
+          headerWidget,
+          pw.SizedBox(height: kPdfHeaderRecordsGap),
+          if (recordRows.isNotEmpty)
+            _buildRecordBox(_spacedRows(recordRows), boxDecoration),
+        ];
+      },
+      header: (pw.Context context) => pw.Container(),
+      footer: (pw.Context context) {
+        final pageNum = _getPageNumber(context);
+        final visible = boxDecoration.isVisibleOnPage(pageNum);
+        final color = visible ? headerPrimaryColor : kPdfTransparentColor;
+        return _buildFooter(pageNum, color, color);
+      },
+    );
+  }
+
+  static List<pw.Widget> _spacedRows(List<PersonPdfRecordRow> rows) {
+    return rows
+        .expand((row) => [row.buildRow(), pw.SizedBox(height: kPdfHeaderRecordsGap)])
+        .toList()
+      ..removeLast();
+  }
+
+  static pw.Widget _buildRecordBox(
+      List<pw.Widget> childWidgets, pw.BoxDecoration decoration) {
+    return pw.Container(
+      decoration: decoration,
+      padding: const pw.EdgeInsets.all(kPdfRecordsPadding),
+      child: pw.Column(children: childWidgets),
+    );
+  }
+
+  Future<DocWithCount> _renderDoc(pw.MultiPage page) async {
+    final doc = pw.Document();
+    doc.addPage(page);
+    final bytes = await doc.save();
+    int pageCount;
+    try {
+      pageCount = doc.document.pdfPageList.pages.length;
+    } catch (e) {
+      _logger.w('Page count read failed, assuming 1: $e');
+      pageCount = 1;
+    }
+    return DocWithCount(doc, pageCount, bytes);
+  }
+
+  Future<DocWithCount> _renderPass({
+    required pw.ThemeData theme,
+    required MemoryOsoba osoba,
+    List<MemoryOmezeni>? omezeniList,
+    List<MemoryLek>? lekList,
+    required List<MemoryZaznam> zaznamList,
+    required _PdfRenderConfig config,
+  }) {
+    return _renderDoc(_buildMultiPage(
+      theme: theme,
+      osoba: osoba,
+      omezeniList: omezeniList,
+      lekList: lekList,
+      zaznamList: zaznamList,
+      config: config,
+    ));
+  }
 
   /// Three-pass algorithm for multi-page append analysis and PDF generation
   Future<AppendBuildResult> analyzeAndBuildAppend({
@@ -147,90 +221,73 @@ class GeneratePdfTemplate {
   }) async {
     _osoba = osoba;
     _zaznamList = zaznamList;
-    if (validate && !canAppend()) {
-      throw StateError('Cannot build append PDF when canAppend() is false (e.g., no new unprinted records exist).');
+    if (validate && !canAppend(osoba: osoba, zaznamList: zaznamList)) {
+      throw StateError(
+          'Cannot build append PDF when canAppend() is false (e.g., no new unprinted records exist).');
     }
     AppLogger.l.d('PDF GEN: analyzeAndBuildAppend START for ${osoba.id}');
     if (zaznamList == null || zaznamList.isEmpty) {
-      _logger.w('analyzeAndBuildAppend called with empty records list');
-      // Generate as first print
-      final result = await _generateBasePdf(
+      return _buildEmptyAppendResult(
         theme: theme,
         osoba: osoba,
         omezeniList: omezeniList,
         lekList: lekList,
-        zaznamList: [],
-        hideHeaderOnPage: null,
-      );
-
-      final analysis = AppendAnalysis.fromPageCounts(
-        baselinePages: 0,
-        pagesAfterFirst: 0,
-        finalPages: result.pageCount,
-      );
-
-      return AppendBuildResult(
-        analysis: analysis,
-        pdfBytes: result.bytes,
-        document: result.document,
       );
     }
 
-    // Split records into printed and unprinted
     final printedRecords = zaznamList.where((z) => z.isPrinted).toList();
     final unprintedRecords = zaznamList.where((z) => !z.isPrinted).toList();
 
-    // Pass 1: Generate baseline PDF with only printed content
-    final baselineResult = await _generateBasePdf(
+    // Pass 1: Baseline PDF with only printed content
+    final baselineResult = await _renderPass(
       theme: theme,
       osoba: osoba,
       omezeniList: omezeniList,
       lekList: lekList,
       zaznamList: printedRecords,
-      hideHeaderOnPage: null,
+      config: _PdfRenderConfig.probePass,
     );
     final baselinePages = baselineResult.pageCount;
     _logger.d('Baseline pages: $baselinePages');
 
-    // Pass 2: Add just the first unprinted record to detect page break
+    // Pass 2: Add first unprinted record to detect page break boundary
     final probeRecords = [...printedRecords];
     if (unprintedRecords.isNotEmpty) {
       probeRecords.add(unprintedRecords.first);
     }
 
-    final probeResult = await _generateBasePdf(
+    final probeResult = await _renderPass(
       theme: theme,
       osoba: osoba,
       omezeniList: omezeniList,
       lekList: lekList,
       zaznamList: probeRecords,
-      hideHeaderOnPage: null,
+      config: _PdfRenderConfig.probePass,
     );
     final pagesAfterFirst = probeResult.pageCount;
     _logger.d('Pages after first new record: $pagesAfterFirst');
 
-    // Pass 3: Generate final PDF with all content
-    // Use generous estimate for finalPages so newPages includes all beyond baseline.
-    // Extra pages in newPages are harmless — footer callback only runs for real pages.
-    final analysis = AppendAnalysis.fromPageCounts(
+    // Pass 3: Final PDF generation with ink-masking on baseline pages
+    final estimatedAnalysis = AppendAnalysis.fromPageCounts(
       baselinePages: baselinePages,
       pagesAfterFirst: pagesAfterFirst,
-      finalPages: baselinePages + kPdfMaxEstimatedExtraPages, // generous upper bound
+      finalPages: baselinePages + kPdfMaxEstimatedExtraPages,
     );
 
     AppLogger.l.d('PDF GEN: analyzeAndBuildAppend generating BASE PDF...');
-    final finalResult = await _generateBasePdf(
+    final finalResult = await _renderPass(
       theme: theme,
       osoba: osoba,
       omezeniList: omezeniList,
       lekList: lekList,
       zaznamList: zaznamList,
-      hideHeaderOnPage: analysis.hideHeaderOnPage,
-      maskPrintedRecords: true,
-      newPages: analysis.newPages,
+      config: _PdfRenderConfig(
+        transparentHeader: true,
+        maskPrintedRecords: true,
+        borderedPages: estimatedAnalysis.newPages,
+      ),
     );
 
-    // Update final analysis with actual final page count
     final finalAnalysis = AppendAnalysis.fromPageCounts(
       baselinePages: baselinePages,
       pagesAfterFirst: pagesAfterFirst,
@@ -247,168 +304,32 @@ class GeneratePdfTemplate {
     );
   }
 
-
-
-  /// Generates PDF using MultiPage with header/footer control.
-  ///
-  /// Record box borders use [pw.PageTheme.buildBackground] for per-page
-  /// side borders (left+right), [header] for the top border, and [footer]
-  /// for the bottom border + page number. This ensures borders survive
-  /// page breaks — even when a single record spans multiple pages.
-  Future<DocWithCount> _generateBasePdf({
+  Future<AppendBuildResult> _buildEmptyAppendResult({
     required pw.ThemeData theme,
     required MemoryOsoba osoba,
     List<MemoryOmezeni>? omezeniList,
     List<MemoryLek>? lekList,
-    required List<MemoryZaznam> zaznamList,
-    int? hideHeaderOnPage,
-    bool maskPrintedRecords = false,
-    Set<int> newPages = const {},
   }) async {
-    final doc = pw.Document();
-
-    // Track pages for counting (fallback strategy)
-    final Set<int> observedPages = <int>{};
-
-    // Create visible header
-    final headerSection = PersonPdfHeaderSection(osoba,
-        omezeniList: omezeniList, lekList: lekList);
-    final headerWidget = PrintPdfHeader(headerSection).buildHeader();
-
-    // Create transparent header (for layout preservation)
-    final transparentHeaderSection = PersonPdfHeaderSection(osoba,
-        omezeniList: omezeniList,
-        lekList: lekList,
-        textColor: kPdfTransparentColor);
-    final transparentHeaderWidget =
-        PrintPdfHeader(transparentHeaderSection).buildHeader();
-
-    // Convert records to rows with optional masking
-    final recordRows = zaznamList.map((z) {
-      final shouldHide = maskPrintedRecords && z.isPrinted;
-      return PersonPdfRecordRow(z,
-          isHidden: shouldHide,
-          textColor: shouldHide ? kPdfTransparentColor : null);
-    }).toList();
-
-    doc.addPage(
-      pw.MultiPage(
-        pageTheme: pw.PageTheme(
-          theme: theme,
-          buildBackground: (pw.Context context) {
-            final currentPage = _getPageNumber(context);
-            observedPages.add(currentPage);
-
-            // Side borders visible only on new pages (never printed).
-            // Baseline pages: borders already on paper → transparent.
-            final showBorder = newPages.contains(currentPage);
-            if (!showBorder) return pw.SizedBox();
-
-            return pw.Container(
-              decoration: pw.BoxDecoration(
-                border: pw.Border(
-                  left: pw.BorderSide(
-                      width: kPdfBorderWidth,
-                      color: GeneratePdfTemplate.headerPrimaryColor),
-                  right: pw.BorderSide(
-                      width: kPdfBorderWidth,
-                      color: GeneratePdfTemplate.headerPrimaryColor),
-                ),
-              ),
-            );
-          },
-        ),
-        build: (pw.Context context) {
-          final content = <pw.Widget>[];
-          final currentPage = _getPageNumber(context);
-          observedPages.add(currentPage);
-
-          // Header (with visibility control)
-          if (hideHeaderOnPage == currentPage) {
-            content.add(transparentHeaderWidget);
-          } else {
-            content.add(headerWidget);
-          }
-          content.add(pw.SizedBox(height: kPdfHeaderRecordsGap));
-
-          // Record rows — raw widgets, no Container wrapper.
-          // pw.Column is a spanning widget that splits across pages.
-          if (recordRows.isNotEmpty) {
-            final childWidgets = <pw.Widget>[];
-            for (final row in recordRows) {
-              childWidgets.add(row.buildRow());
-              childWidgets.add(pw.SizedBox(height: kPdfHeaderRecordsGap));
-            }
-            if (childWidgets.isNotEmpty) {
-              childWidgets.removeLast(); // remove trailing gap
-            }
-            content.addAll(childWidgets);
-          }
-
-          return content;
-        },
-        header: (pw.Context context) {
-          final currentPage = _getPageNumber(context);
-          observedPages.add(currentPage);
-
-          // Top border visible only on new pages (never printed).
-          final showBorder = newPages.contains(currentPage);
-          if (!showBorder) return pw.SizedBox();
-
-          return pw.Container(
-            width: double.infinity,
-            height: kPdfBorderWidth,
-            color: GeneratePdfTemplate.headerPrimaryColor,
-          );
-        },
-        footer: (pw.Context context) {
-          final currentPage = _getPageNumber(context);
-          observedPages.add(currentPage);
-
-          // Footer visible only on new pages (never printed).
-          final showFooter = newPages.contains(currentPage);
-          final textColor = showFooter
-              ? GeneratePdfTemplate.headerPrimaryColor
-              : kPdfTransparentColor;
-          final borderColor = showFooter
-              ? GeneratePdfTemplate.headerPrimaryColor
-              : kPdfTransparentColor;
-
-          return _buildFooter(currentPage, textColor, borderColor);
-        },
-      ),
+    _logger.w('analyzeAndBuildAppend called with empty records list');
+    final result = await _renderPass(
+      theme: theme,
+      osoba: osoba,
+      omezeniList: omezeniList,
+      lekList: lekList,
+      zaznamList: const [],
+      config: _PdfRenderConfig.fullPrint,
     );
 
-    final bytes = await doc.save();
+    final analysis = AppendAnalysis.fromPageCounts(
+      baselinePages: 0,
+      pagesAfterFirst: 0,
+      finalPages: result.pageCount,
+    );
 
-    // Determine page count using multiple strategies
-    int pageCount;
-    try {
-      pageCount = doc.document.pdfPageList.pages.length;
-      _logger.d('Page count from pdfPageList: $pageCount');
-    } catch (e) {
-      pageCount = observedPages.isNotEmpty ? observedPages.length : 1;
-      _logger.w('Page count fallback to observed pages: $pageCount');
-    }
-
-    return DocWithCount(doc, pageCount, bytes);
-  }
-
-  /// Builds the record box container with 3-sided border (left, right, top).
-  static pw.Widget _buildRecordBox(
-    List<pw.Widget> childWidgets,
-    PdfColor borderColor,
-  ) {
-    return pw.Container(
-      decoration: pw.BoxDecoration(
-        border: pw.Border(
-          left: pw.BorderSide(width: kPdfBorderWidth, color: borderColor),
-          right: pw.BorderSide(width: kPdfBorderWidth, color: borderColor),
-          top: pw.BorderSide(width: kPdfBorderWidth, color: borderColor),
-        ),
-      ),
-      padding: const pw.EdgeInsets.all(kPdfRecordsPadding),
-      child: pw.Column(children: childWidgets),
+    return AppendBuildResult(
+      analysis: analysis,
+      pdfBytes: result.bytes,
+      document: result.document,
     );
   }
 
@@ -450,4 +371,3 @@ class GeneratePdfTemplate {
     }
   }
 }
-

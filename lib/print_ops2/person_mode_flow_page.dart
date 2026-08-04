@@ -191,44 +191,43 @@ class _PersonAndModeFlowPageState extends State<PersonAndModeFlowPage> {
             const SizedBox(height: 16),
             Text('Režim tisku', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 8),
-            Column(
-              children: [
-                RadioListTile<PrintMode>(
-                  key: const Key('PersonMode_fullPrint'),
-                  value: PrintMode.full,
-                  groupValue: ctrl.mode,
-                  onChanged: (v) {
-                    if (v != null) ctrl.changeMode(v);
-                  },
-                  title: const Text('Úplný tisk'),
-                  subtitle: const Text(
-                      'Vygeneruje celý dokument od začátku (reset).'),
-                ),
-                RadioListTile<PrintMode>(
-                  key: const Key('PersonMode_appendPrint'),
-                  value: PrintMode.append,
-                  groupValue: ctrl.mode,
-                  onChanged: (v) {
-                    if (v != null) ctrl.changeMode(v);
-                  },
-                  title: Row(
-                    children: const [
-                      Text('Dostisk (append)'),
-                      SizedBox(width: 6),
-                      Tooltip(
-                          message: 'Pouze nové záznamy, ostatní průhledně',
-                          child: Icon(Icons.info_outline, size: 16)),
-                    ],
+            RadioGroup<PrintMode>(
+              groupValue: ctrl.mode,
+              onChanged: (v) {
+                if (v != null) ctrl.changeMode(v);
+              },
+              child: Column(
+                children: [
+                  RadioListTile<PrintMode>(
+                    key: const Key('PersonMode_fullPrint'),
+                    value: PrintMode.full,
+                    title: const Text('Úplný tisk'),
+                    subtitle: const Text(
+                        'Vygeneruje celý dokument od začátku (reset).'),
                   ),
-                  subtitle: _appendSubtitle(ctrl),
-                  secondary: (ctrl.appendPossible == false)
-                      ? Tooltip(
-                          message:
-                              'Nelze použít – pořadí nebo stav neumožňuje dostisk',
-                          child: Icon(Icons.block, color: AppColors.greyIcon))
-                      : null,
-                ),
-              ],
+                  RadioListTile<PrintMode>(
+                    key: const Key('PersonMode_appendPrint'),
+                    value: PrintMode.append,
+                    title: Row(
+                      children: const [
+                        Text('Dostisk (append)'),
+                        SizedBox(width: 6),
+                        Tooltip(
+                            message: 'Pouze nové záznamy, ostatní průhledně',
+                            child: Icon(Icons.info_outline, size: 16)),
+                      ],
+                    ),
+                    subtitle: _appendSubtitle(ctrl),
+                    secondary: (ctrl.appendPossible == false)
+                        ? Tooltip(
+                            message:
+                                'Nelze použít – pořadí nebo stav neumožňuje dostisk',
+                            child: Icon(Icons.block,
+                                color: AppColors.greyIcon))
+                        : null,
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 12),
             _AppendHintBox(

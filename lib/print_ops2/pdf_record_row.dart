@@ -12,10 +12,9 @@ abstract class PdfRecordRow {
 /// Concrete implementation for person record row
 class PersonPdfRecordRow extends PdfRecordRow {
   final MemoryZaznam record;
-  final bool isHidden;
   final PdfColor? textColor;
 
-  PersonPdfRecordRow(this.record, {this.isHidden = false, this.textColor});
+  PersonPdfRecordRow(this.record, {this.textColor});
 
   @override
   pw.Widget buildRow() {

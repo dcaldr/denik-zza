@@ -29,4 +29,5 @@ const double kPdfCalibrationSmallGap = 6.0;
 const double kPdfCalibrationFooterGap = 2.0;
 const double kPdfCalibrationFooterPaddingV = 8.0;
 
+const PdfColor kPdfPrimaryColor = PdfColor(0, 0, 0);
 const PdfColor kPdfTransparentColor = PdfColor(1, 1, 1, 0);

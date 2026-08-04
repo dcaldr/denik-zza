@@ -34,7 +34,7 @@ class PersonPdfHeaderSection extends PdfHeaderSection {
         pw.Container(
           decoration: pw.BoxDecoration(
             border: pw.Border.all(
-                width: kPdfBorderWidth, color: textColor ?? PdfColor(0, 0, 0)),
+                width: kPdfBorderWidth, color: textColor ?? kPdfPrimaryColor),
           ),
           child: pw.Padding(
             padding: const pw.EdgeInsets.all(kPdfHeaderPadding),
@@ -109,7 +109,7 @@ class PersonPdfHeaderSection extends PdfHeaderSection {
             decoration: pw.BoxDecoration(
               border: pw.Border.all(
                   width: kPdfBorderWidth,
-                  color: textColor ?? PdfColor(0, 0, 0)),
+                  color: textColor ?? kPdfPrimaryColor),
             ),
             child: pw.Padding(
               padding: const pw.EdgeInsets.all(kPdfHeaderPadding),
