@@ -1,39 +1,50 @@
-# print_ops2 — Multi-page append printing
+# print_ops2 — append & full printing
 
-This module implements the three-pass multi-page append algorithm used by the Deník ZZA printing system.
+Multi-page PDF printing for the Deník ZZA medical records. Append mode reprints already-printed paper: previously printed content is rendered transparent so it is never re-inked.
 
-Overview
-- Three-pass algorithm (implemented in `GeneratePdfTemplate.analyzeAndBuildAppend`):
-  1. Baseline pass — render only printed content to determine existing page count.
-  2. Probe pass — add the first unprinted record to detect whether it fits on the last page.
-  3. Final pass — render all content with header/footer adjustments and produce final PDF bytes.
+## Core idea
 
-Key files
-- `generate_pdf_template.dart` — core algorithm and PDF generation helpers.
-- `print_pdf_records.dart` — renders record sections. Note: `buildRecordsList(..., forMultiPage: true)` avoids `pw.Expanded` so it is safe inside `pw.MultiPage`.
-- `print_center_controller.dart` — exposes `analyzeAppendScenario()` to UI and holds analysis state.
-- `print_center_service.dart` — service-layer wrappers for updating printed flags in the DB.
-- `widgets/append_analysis_widget.dart` — UI component for displaying analysis results with user-friendly Czech descriptions.
+Full print and every append pass share **one layout** (`GeneratePdfTemplate._buildMultiPage`). They differ only in *ink visibility*:
 
-Tests
-- Comprehensive test coverage for the append analysis and multi-page printing is located under `test/`:
-  - `test/multipage_append_test.dart` — unit tests for `AppendAnalysis` behavior and descriptions.
-  - `test/multipage_integration_test.dart` — integration tests that exercise controller analysis and DB persistence.
-  - `test/multipage_persistence_ext_test.dart` — extended persistence and edge-case tests (first-print behavior, canAppend checks, empty multi-update).
-  - `test/multipage_comprehensive_edge_cases_test.dart` — comprehensive edge cases including:
-    - Complex printing workflows (partial print → append scenarios)
-    - Record size and page boundary testing  
-    - Error handling and recovery scenarios
-    - Concurrent operations and state consistency
-    - Real-world camp medical officer workflow simulations
+- full print — everything visible, borders on every page
+- append — already-printed content transparent (`kPdfTransparentColor`), borders only on pages being (re)printed
 
-Total test coverage: 22 tests covering unit, integration, persistence, and edge-case scenarios.
+Visibility is decided **at paint time** by `PdfPageScopedDecoration` (a `pw.BoxDecoration` subclass). It reads `context.pageNumber`, which is only valid inside the paint phase, so layout is identical across passes while each printed page shows only its own ink.
 
-Notes
-- Widgets must not access the database directly. Use `PrintCenterService` from widgets via `PrintCenterController` (see project rules).
-- The module uses `Logger` instead of `print()` for diagnostics.
+## Append flow
 
-How to run the tests (developer machine)
-- From project root, run the standard Flutter/Dart test runner used by the project. Tests use the same helpers as other DB tests (`HardcodedTestSetup`).
+`GeneratePdfTemplate.analyzeAndBuildAppend()` runs three passes over the shared layout:
 
-If you add or refactor the PDF layout, remember to keep `buildRecordsList(..., forMultiPage: true)` free of `pw.Expanded`.
+1. **Baseline** — render only printed content → existing page count
+2. **Probe** — add first unprinted record → does it fit on the last page?
+3. **Final** — render with `transparentHeader` / `maskPrintedRecords` / `borderedPages` set from the analysis
+
+Append is allowed only when the printed prefix is chronologically consistent (`isRecordsOk()`); the header must already be printed (`osoba.wasPrinted`).
+
+## Key files
+
+- `generate_pdf_template.dart` — shared `_buildMultiPage` factory, passes, `_renderDoc`
+- `pdf_page_scoped_decoration.dart` — paint-time border visibility
+- `pdf_constants.dart` — `kPdfPrimaryColor`, `kPdfTransparentColor`
+- `pdf_header_section.dart`, `pdf_record_row.dart` — header + record row builders
+- `print_center_controller.dart` — orchestrates analysis, exposes `analyzeAppendScenario()`
+- `print_center_service.dart` — updates `isPrinted`/`wasPrinted` flags in DB
+- `widgets/append_instruction_dialog.dart` — "insert correct paper" instructions
+- `print_state_management_page.dart` — manual flag override (`person_print_state_card.dart`, `record_print_toggle_row.dart`)
+
+## Tests
+
+`test/print_ops2/` (187 tests). Key files:
+
+- `append_full_alignment_test.dart` — full vs append layout parity (page count, record positions, borders, ink)
+- `multipage_append_test.dart`, `multipage_integration_test.dart`, `multipage_persistence_ext_test.dart`, `multipage_comprehensive_edge_cases_test.dart` — append analysis & multi-page behavior
+- `append_logic_test.dart`, `append_pdf_output_test.dart`, `full_print_border_test.dart`, `pdf_section_builders_test.dart` — validation, output, borders, builders
+- `print_state_controller_test.dart`, `print_state_widgets_test.dart` — manual override
+
+Run: `flutter test test/print_ops2/` (uses `HardcodedTestSetup`).
+
+## Rules
+
+- Widgets never touch the DB directly — via `PrintCenterController` → `PrintCenterService`
+- Use `AppLogger.l`, not `print()`
+- Never change full-print output: append tests assert parity with it
