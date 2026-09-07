@@ -1,0 +1,36 @@
+# Run with: dart run flutter_launcher_icons
+flutter_launcher_icons:
+  # Primary global icon path (used as default across all platforms)
+  image_path: "assets/icon_creation/form_bandage_icon_proper_size_full.png"
+
+  # Android Configuration
+  android: "launcher_icon"
+  min_sdk_android: 21 # Required because build.gradle uses flutter.minSdkVersion
+  # Android Adaptive Icons (API 26+) & Themed Icons (Android 13+ / API 33+)
+  # Background layer (primary blue color)
+  adaptive_icon_background: "#1E88E5"
+  # Foreground layer: displayed on top of background in normal mode
+  adaptive_icon_foreground: "assets/icon_creation/form_bandage_icon_proper_size_full_icon_layer.png"
+  # Monochrome layer: used by Android 13+ when user enables Material You Themed Icons.
+  # Our foreground layer is already a flat white silhouette on transparency, so it serves as both.
+  adaptive_icon_monochrome: "assets/icon_creation/form_bandage_icon_proper_size_full_icon_layer.png"
+  # adaptive_icon_foreground_inset: 16 # Optional: safe-zone padding percentage (default is 16)
+
+  # iOS Configuration
+  ios: true
+  remove_alpha_ios: true # Strips transparency to meet Apple App Store submission requirements
+
+  # Web Configuration
+  web:
+    generate: true
+    background_color: "#1E88E5"
+    theme_color: "#1E88E5"
+
+  # Windows Configuration (inherits root image_path)
+  windows:
+    generate: true
+    icon_size: 48 # min:48, max:256, default: 48
+
+  # macOS Configuration (inherits root image_path)
+  macos:
+    generate: true
