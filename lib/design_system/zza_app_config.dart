@@ -16,7 +16,7 @@ import '../shared/navigation/app_route_observer.dart';
 class ZzaAppConfig {
   ZzaAppConfig._();
 
-  static const String appTitle = 'Event Registration';
+  static const String appTitle = 'Deník ZZA';
 
   /// Default theme (desktop compact)
   static ThemeData get theme => ZzaTheme.desktopTheme;

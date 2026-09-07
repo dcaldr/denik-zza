@@ -22,7 +22,7 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Event Registration',
+      title: 'Deník ZZA',
       theme: DevTheme.theme,
       // home: const EventRegistrationForm(),
       //home: const ParticipantRegistrationForm(),
