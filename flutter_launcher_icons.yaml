@@ -1,7 +1,7 @@
 # Run with: dart run flutter_launcher_icons
 flutter_launcher_icons:
   # Primary global icon path (used as default across all platforms)
-  image_path: "assets/icon_creation/form_bandage_icon_proper_size_full.png"
+  image_path: "assets/icon_creation/form_bandage_icon_full_big.png"
 
   # Android Configuration
   android: "launcher_icon"
