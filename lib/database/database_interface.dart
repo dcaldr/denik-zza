@@ -7,6 +7,12 @@ import 'package:denik_zza/database/in_memory_structures_tmp/memory_zaznam.dart';
 /// interface between database and app
 ///
 /// creates standards for databases to fulfil to be successfully used by the app
+///
+/// TODO(ARCH-1, DEFERRED): keep this as the port for a future DB-provider swap.
+/// Return types stay Memory*; convertor mapping lives in
+/// drift_database_connector.dart (~220 LOC, mostly non-mechanical).
+/// Not worth automating now. See technical-todo.md.
+///
 abstract class DatabaseInterface {
   /// Adds a `MemoryZaznam` instance to the database.
   ///

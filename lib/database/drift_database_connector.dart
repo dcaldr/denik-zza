@@ -14,6 +14,11 @@ import 'package:denik_zza/database/drift_database/database.dart';
 ///
 /// bridge between the app and the sqlite (drift) database
 ///
+/// TODO(ARCH-1, DEFERRED): ~220 LOC of `_toMemory*`/`_to*Companion` mapping
+/// lives here. Only ~60 LOC is mechanical; the rest carries business logic
+/// (insurance FK resolution, ENCODED_LEK_META, treatment concat). Not worth
+/// automating now. Revisit only on DB-provider swap. See technical-todo.md.
+///
 /// **Architecture Note (Testing):**
 /// This class implements a "Resettable Lazy Singleton".
 /// Unlike a standard final singleton, this instance can be destroyed via [reset].

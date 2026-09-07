@@ -24,4 +24,10 @@ It is just to remember what needs to be done before using GH isssues.
     - [ ] revisit database_interface and standardize naming + outputs
       -  [ ] reflect changes in app
   -  [ ] reorder methods (also in drift_database_connector)
+- [D] **ARCH-1 (Option A)**: collapse Memory*/Drift dual representation — KEEP MemoryOsoba
+  - Decided during architecture review 2026-09-07: do NOT delete `Memory*` as the domain type.
+  - Scope: remove the *duplicate copy* of data (mirror Drift rows + the ~220 LOC `_toMemory*`/`_to*Companion` mapping in `drift_database_connector.dart`), not the class itself.
+  - Constraint: `MemoryOsoba` stays the port-facing domain contract; `DatabaseInterface` stays the seam so a future DB-provider swap remains possible.
+  - Note: `MemoryOsoba` is imported by 48 lib/ files — the de-facto domain model.
+  - **Verdict (2026-09-07)**: NOT WORTH PURSUING NOW. Of the 10 convertor methods (~220 LOC), only ~60 LOC is purely mechanical field mapping (`_toZzaActionsCompanion`, `_toMemoryAction`, `_toRestrictionCompanion`, `_toMemoryOmezeni`, `_toRecordsCompanion`). The rest carries real business logic that can't be auto-generated: `_toMemoryOsoba` does async insurance FK→name resolution, `_toMedicationCompanion`/`_toMemoryLek` encode/decode `ENCODED_LEK_META`, `_toMemoryZaznam` concatenates description+treatment. Code-gen for 60 LOC of stable mapping adds more complexity than it removes. Revisit only if swapping DB provider.
 - [ ] make backup branch, than kill dead code/classes/files etc.

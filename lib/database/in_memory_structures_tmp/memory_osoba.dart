@@ -2,6 +2,10 @@
 ///
 /// Holds all nesserary data for one person, might be later restroctured to be multiple classes
 ///
+/// TODO(ARCH-1, DEFERRED): this IS the domain type. The convertor mapping in
+/// drift_database_connector.dart (~220 LOC) is mostly non-mechanical business
+/// logic. Not worth automating now. See technical-todo.md.
+///
 class MemoryOsoba {
   /// Gender constants for pohlavi field
   // ignore: constant_identifier_names
