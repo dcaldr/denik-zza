@@ -41,13 +41,13 @@ class NewRecordActionButtons extends StatelessWidget {
           : Row(
               children: [
                 Expanded(
-                  flex: 3,
-                  child: _buildSaveButton(context),
+                  flex: 2,
+                  child: _buildCancelButton(context),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
-                  flex: 2,
-                  child: _buildCancelButton(context),
+                  flex: 3,
+                  child: _buildSaveButton(context),
                 ),
               ],
             ),

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../database/in_memory_structures_tmp/memory_osoba.dart';
-import '../participant_registration_form.dart';
 import '../shared/intake_types.dart';
 
 /// Action buttons for the Intake Form.
@@ -9,30 +8,26 @@ import '../shared/intake_types.dart';
 /// The green/blue/red colors are intentional design choices that must remain
 /// exactly as they are. Do not replace with design system tokens.
 class IntakeActionButtons extends StatelessWidget {
-  final GlobalKey<FormState> formKey;
   final MemoryOsoba? selectedPerson;
-  final FileUploadedCallback onFileUploaded;
   final SaveCallback handleSave;
-  final ParticipantRegistrationForm participantRegistrationForm;
   final VoidCallback? onCancel;
+  final bool isNarrow;
 
   const IntakeActionButtons({
     super.key,
-    required this.formKey,
     required this.selectedPerson,
-    required this.onFileUploaded,
     required this.handleSave,
-    required this.participantRegistrationForm,
     this.onCancel,
+    required this.isNarrow,
   });
+
   @override
   Widget build(BuildContext context) {
-    final isMobile = MediaQuery.sizeOf(context).width < 600;
-    final buttonPadding = isMobile
+    final buttonPadding = isNarrow
         ? const EdgeInsets.symmetric(horizontal: 10, vertical: 8)
         : const EdgeInsets.symmetric(horizontal: 16, vertical: 12);
-    final spacing = isMobile ? 6.0 : 10.0;
-    final iconSize = isMobile ? 18.0 : 24.0;
+    final spacing = isNarrow ? 6.0 : 10.0;
+    final iconSize = isNarrow ? 18.0 : 24.0;
     final arrivedLabel = selectedPerson?.pohlavi == MemoryOsoba.POHLAVI_ZENA
         ? 'uložit a přišla'
         : 'uložit a přišel';
@@ -52,59 +47,67 @@ class IntakeActionButtons extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
         ),
       );
-      if (isMobile) {
-        return ElevatedButton(
-          key: key,
-          onPressed: onPressed,
-          style: style,
-          child: Icon(icon, color: Colors.white, size: iconSize),
-        );
-      } else {
-        return ElevatedButton.icon(
-          key: key,
-          onPressed: onPressed,
-          icon: Icon(icon, color: Colors.white, size: iconSize),
-          label: Text(labelText),
-          style: style,
-        );
-      }
+      return ElevatedButton.icon(
+        key: key,
+        onPressed: onPressed,
+        icon: Icon(icon, color: Colors.white, size: iconSize),
+        label: Text(labelText),
+        style: style,
+      );
+    }
+
+    final arrivedButton = Tooltip(
+      message: arrivedLabel,
+      child: buildButton(
+        key: const Key('IntakeForm_saveAndArrived_button'),
+        onPressed: () => handleSave(true),
+        icon: Icons.check_circle,
+        labelText: arrivedLabel,
+        color: Colors.green,
+      ),
+    );
+    final saveButton = Tooltip(
+      message: 'uložit',
+      child: buildButton(
+        key: const Key('IntakeBottomRow_save_button'),
+        onPressed: () => handleSave(false),
+        icon: Icons.save,
+        labelText: 'uložit',
+        color: Colors.blue,
+      ),
+    );
+    final cancelButton = Tooltip(
+      message: 'neukládat',
+      child: buildButton(
+        key: const Key('IntakeForm_cancel_button'),
+        onPressed: onCancel,
+        icon: Icons.cancel,
+        labelText: 'neukládat',
+        color: Colors.red,
+      ),
+    );
+
+    if (isNarrow) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(width: double.infinity, child: arrivedButton),
+          SizedBox(height: spacing),
+          SizedBox(width: double.infinity, child: saveButton),
+          SizedBox(height: spacing),
+          SizedBox(width: double.infinity, child: cancelButton),
+        ],
+      );
     }
 
     return Row(
-      mainAxisAlignment: MainAxisAlignment.end,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Tooltip(
-          message: arrivedLabel,
-          child: buildButton(
-            key: const Key('IntakeForm_saveAndArrived_button'),
-            onPressed: () => handleSave(true),
-            icon: Icons.check_circle,
-            labelText: arrivedLabel,
-            color: Colors.green,
-          ),
-        ),
+        cancelButton,
         SizedBox(width: spacing),
-        Tooltip(
-          message: 'uložit',
-          child: buildButton(
-            key: const Key('IntakeBottomRow_save_button'),
-            onPressed: () => handleSave(false),
-            icon: Icons.save,
-            labelText: 'uložit',
-            color: Colors.blue,
-          ),
-        ),
+        saveButton,
         SizedBox(width: spacing),
-        Tooltip(
-          message: 'neukládat',
-          child: buildButton(
-            key: const Key('IntakeForm_cancel_button'),
-            onPressed: onCancel,
-            icon: Icons.cancel,
-            labelText: 'neukládat',
-            color: Colors.red,
-          ),
-        ),
+        arrivedButton,
       ],
     );
   }

@@ -20,8 +20,6 @@ class NewIntakeFormImproved extends StatefulWidget {
 }
 
 class _NewIntakeFormImprovedState extends State<NewIntakeFormImproved> {
-  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-
   // Controller for business logic
   late final IntakeController _controller;
 
@@ -253,11 +251,8 @@ class _NewIntakeFormImprovedState extends State<NewIntakeFormImproved> {
               ),
               // Always show the bottom row since we always have a form
               IntakeBottomRow(
-                formKey: _formKey,
                 selectedPerson: _controller.selectedPerson,
-                onFileUploaded: _onFileUploaded,
                 handleSave: _handleSave,
-                participantRegistrationForm: formWidget,
                 onCancel: _refreshPage,
               ),
             ],

@@ -21,7 +21,6 @@ class OldIntakeForm extends StatefulWidget {
 
 // ignore: deprecated_member_use_from_same_package
 class _OldIntakeFormState extends State<OldIntakeForm> {
-  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final GlobalKey<ParticipantRegistrationFormState> _participantFormKey =
       GlobalKey<ParticipantRegistrationFormState>();
   
@@ -179,11 +178,8 @@ class _OldIntakeFormState extends State<OldIntakeForm> {
               ),
               if (_participantRegistrationForm != null)
                 IntakeBottomRow(
-                  formKey: _formKey,
                   selectedPerson: selectedPerson,
-                  onFileUploaded: _onFileUploaded,
                   handleSave: _handleSave,
-                  participantRegistrationForm: _participantRegistrationForm!,
                 ),
             ],
           ),
