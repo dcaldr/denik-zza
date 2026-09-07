@@ -82,7 +82,7 @@ class _ParticipantDetailPageState extends State<ParticipantDetailPage> {
       });
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Nepodařilo se načíst lékařské záznamy. Zkuste to znovu.'),
+          content: Text('Nepodařilo se načíst zdravotní záznamy. Zkuste to znovu.'),
         ),
       );
     }
@@ -144,7 +144,7 @@ class _ParticipantDetailPageState extends State<ParticipantDetailPage> {
             ]),
             AppSpacing.mediumGap,
             Text(
-              'Lékařské záznamy',
+              'Zdravotní záznamy',
               style: Theme.of(context).textTheme.headlineSmall,
             ),
             _buildMedicalRecords(),
@@ -216,7 +216,7 @@ class _ParticipantDetailPageState extends State<ParticipantDetailPage> {
     if (_records.isEmpty) {
       return const Card(
         child: ListTile(
-          title: Text('Zatím žádné lékařské záznamy.'),
+          title: Text('Zatím žádné zdravotní záznamy.'),
         ),
       );
     }

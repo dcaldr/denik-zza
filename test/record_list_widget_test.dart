@@ -25,6 +25,7 @@ void main() {
             height: 300, // Limited height to trigger scrolling
             child: RecordListWidget(
               participant: participant,
+              showRefreshButton: true,
             ),
           ),
         ),
@@ -38,6 +39,8 @@ void main() {
       await tester.pumpWidget(createTestWidget(participant));
       await tester.pumpAndSettle();
 
+        expect(find.text('Zdravotní záznamy'), findsOneWidget,
+          reason: 'Record list heading must use health-care terminology');
       expect(find.text('Zatím žádné zdravotní záznamy.'), findsOneWidget,
           reason: 'Empty state message must be visible when no records exist');
     });

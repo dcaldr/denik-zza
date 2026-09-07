@@ -116,7 +116,7 @@ class _RecordListWidgetState extends State<RecordListWidget> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Lékařské záznamy',
+                  'Zdravotní záznamy',
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 IconButton(

@@ -47,6 +47,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      expect(find.text('Zdravotní záznamy'), findsOneWidget);
       expect(
         find.text('${participant.jmeno} ${participant.prijmeni}'),
         findsOneWidget,
