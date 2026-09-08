@@ -99,18 +99,10 @@ class _ActionDetailState extends State<ActionDetail> with RouteAware {
 
   /// Filters participants based on search query
   List<MemoryOsoba> _filterParticipants(List<MemoryOsoba> participants) {
-    if (_searchQuery.isEmpty) return participants;
-
-    final query = _searchQuery.toLowerCase();
-    final filtered = participants.where((person) {
-      final fullName = '${person.jmeno} ${person.prijmeni}'.toLowerCase();
-      return person.jmeno.toLowerCase().contains(query) ||
-          person.prijmeni.toLowerCase().contains(query) ||
-          fullName.contains(query) ||
-          (person.cisloPojisteni?.toLowerCase().contains(query) ?? false);
-    }).toList();
-    return filtered;
+    if (_searchQuery.trim().isEmpty) return participants;
+    return participants.where((person) => person.matchesQuery(_searchQuery)).toList();
   }
+
 
   @override
   Widget build(BuildContext context) {

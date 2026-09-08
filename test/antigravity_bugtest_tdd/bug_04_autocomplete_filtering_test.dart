@@ -1,8 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
 
+/// Historical regression test for Bug #4 (autocomplete space & trailing whitespace bug).
+///
+/// NOTE: Search matching logic was subsequently consolidated into [MemoryOsoba.matchesQuery]
+/// and is comprehensively tested in `test/memory_osoba_search_test.dart` and `test/person_autocomplete_test.dart`.
 void main() {
-  group('Bug #4: Autocomplete Filtering Performance / Space Bug', () {
+  group('Bug #4: Autocomplete Filtering Performance / Space Bug (Historical)', () {
+
+
     
     // Test data
     final person = MemoryOsoba.basic('Václav', 'Havel');

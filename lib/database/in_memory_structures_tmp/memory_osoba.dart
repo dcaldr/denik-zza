@@ -99,6 +99,28 @@ class MemoryOsoba {
   }) {
     this.id = id ?? -1;
     this.prisel = prisel ?? false;
+  }
 
+  /// Returns true if this person matches the given [query] string.
+  /// Matches against firstName, lastName, fullName, and birth/insurance number.
+  /// Strips slashes ('/') and extra whitespace for delimiter-insensitive matching.
+  bool matchesQuery(String query) {
+    final cleanQuery = query.trim().toLowerCase();
+    if (cleanQuery.isEmpty) return true;
+
+    final queryParts = cleanQuery
+        .split(' ')
+        .where((p) => p.isNotEmpty)
+        .map((p) => p.replaceAll('/', ''))
+        .toList();
+
+    final lowerFirst = jmeno.toLowerCase();
+    final lowerLast = prijmeni.toLowerCase();
+    final lowerInsurance = cisloPojisteni?.toLowerCase().replaceAll('/', '') ?? '';
+
+    return queryParts.every((part) =>
+        lowerFirst.contains(part) ||
+        lowerLast.contains(part) ||
+        lowerInsurance.contains(part));
   }
 }

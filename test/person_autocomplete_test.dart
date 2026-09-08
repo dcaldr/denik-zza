@@ -282,6 +282,33 @@ void main() {
         expect(find.byType(ListTile), findsWidgets,
           reason: 'Dropdown must use ListTile for proper Material Design display');
       });
+
+      testWidgets('must find person by birth number regardless of slash formatting', (WidgetTester tester) async {
+        final personWithSlash = MemoryOsoba.basic('Milada', 'Horakova')
+          ..id = 42
+          ..cisloPojisteni = '940524/1234';
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: PersonAutocomplete(
+                availablePersons: [personWithSlash],
+                onPersonSelected: (person) {},
+                onRefresh: () {},
+              ),
+            ),
+          ),
+        );
+
+        final searchField = find.byType(TextField);
+        // Type birth number without slash
+        await tester.enterText(searchField, '9405241234');
+        await tester.pump();
+
+        expect(find.text('Milada Horakova'), findsOneWidget,
+            reason: 'Searching without slash must find person registered with slash');
+      });
     });
   });
 }
+
