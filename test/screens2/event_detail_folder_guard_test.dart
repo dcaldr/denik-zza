@@ -3,9 +3,7 @@ import 'dart:io';
 import 'package:denik_zza/database/database_wrapper.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_akce.dart';
 import 'package:denik_zza/design_system/zza_app_config.dart';
-import 'package:denik_zza/input/file_manager.dart';
 import 'package:denik_zza/screens2/event_detail.dart';
-import 'package:denik_zza/screens2/event_registration_form.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -60,20 +58,50 @@ void main() {
       expect(find.byKey(const Key('EventDetail_missingFolderCard')), findsNothing);
     });
 
-    testWidgets('EventRegistrationForm exposes folder path and pick folder button',
+    testWidgets('hides missing folder card when event has no custom folder (fresh event / default storage)',
         (tester) async {
       final db = DatabaseWrapper.getDatabase();
       final event = await db.getCurrentAction();
 
+      event!.domovskyAdresarPath = null;
+      await db.updateEvent(action: event);
+
       await tester.pumpWidget(
         MaterialApp(
-          home: EventRegistrationForm(action: event),
+          home: ActionDetail(action: event),
         ),
       );
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump();
 
-      expect(find.byKey(const Key('EventRegistrationForm_folderPath_text')), findsOneWidget);
-      expect(find.byKey(const Key('EventRegistrationForm_pickFolder_button')), findsOneWidget);
+      expect(find.byKey(const Key('EventDetail_missingFolderCard')), findsNothing);
+    });
+
+    testWidgets('ActionDetail displays dual empty state action cues when no participants exist',
+        (tester) async {
+      final db = DatabaseWrapper.getDatabase();
+      final event = MemoryAction(
+        idAkce: 9999,
+        nadpis: 'Prazdny Tabor',
+        odkdy: DateTime(2026, 7, 1),
+        dokdy: DateTime(2026, 7, 10),
+        domovskyAdresarPath: Directory.current.path,
+      );
+      await db.addEvent(event);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ActionDetail(action: event),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.byKey(const Key('EventDetail_emptyParticipants')), findsOneWidget);
+      expect(find.byKey(const Key('EventDetail_empty_csvImportButton')), findsOneWidget);
+      expect(find.byKey(const Key('EventDetail_empty_addParticipantButton')), findsOneWidget);
+      expect(find.text('Nahrát z CSV'), findsOneWidget);
+      expect(find.text('Přidat ručně'), findsOneWidget);
     });
   });
 }

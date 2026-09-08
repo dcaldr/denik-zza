@@ -159,6 +159,7 @@ class _EventListState extends State<EventList> with RouteAware {
             title: 'Žádné akce',
             subtitle: 'Vytvořte první akci pro správu účastníků a záznamů',
             actionLabel: 'Vytvořit akci',
+            actionKey: const Key('EventList_empty_createActionButton'),
             onPressed: () => _navigateToEventRegistration(context),
           );
         } else {

@@ -8,6 +8,7 @@ import 'package:denik_zza/design_system/tokens/app_spacing.dart';
 import 'package:denik_zza/design_system/tokens/app_typography.dart';
 import 'package:denik_zza/design_system/widgets/empty_state_card.dart';
 import 'package:denik_zza/input/file_manager.dart';
+import 'package:denik_zza/screens2/csv/import_screen.dart';
 import 'package:denik_zza/screens2/event_registration_form.dart';
 import 'package:denik_zza/screens2/participant_registration_form.dart';
 import 'package:denik_zza/screens2/widgets/app_drawer.dart';
@@ -113,24 +114,18 @@ class _ActionDetailState extends State<ActionDetail> with RouteAware {
 
   bool get _isFolderMissing {
     final folderPath = _currentAction.domovskyAdresarPath;
-    if (folderPath == null || folderPath.isEmpty) return true;
+    if (folderPath == null || folderPath.trim().isEmpty) return false;
     return !Directory(folderPath).existsSync();
   }
 
   Future<void> _pickAndSetFolder() async {
-    final picked = await FilePicker.platform.getDirectoryPath(
-      dialogTitle: 'Vyberte složku akce',
-    );
-    if (picked != null) {
-      await _updateActionFolder(picked);
-    }
+    final picked = await FilePicker.platform.getDirectoryPath(dialogTitle: 'Vyberte složku akce');
+    if (picked != null) await _updateActionFolder(picked);
   }
 
   Future<void> _recreateDefaultFolder() async {
     final created = await FileManager().createNewEventDataDir(_currentAction.nadpis);
-    if (created != null) {
-      await _updateActionFolder(created.path);
-    }
+    if (created != null) await _updateActionFolder(created.path);
   }
 
   Future<void> _updateActionFolder(String newPath) async {
@@ -148,18 +143,15 @@ class _ActionDetailState extends State<ActionDetail> with RouteAware {
     return participants.where((p) => p.matchesQuery(_searchQuery)).toList();
   }
 
-  void _navigateToAddParticipant() {
-    Navigator.push(context, NamedPageRoute(
-      routeName: 'ParticipantRegistrationPageScreen',
-      builder: (_) => const ParticipantRegistrationPage(),
-    ));
-  }
+  void _navigateToAddParticipant() => Navigator.push(context,
+      NamedPageRoute(routeName: 'ParticipantRegistrationPageScreen', builder: (_) => const ParticipantRegistrationPage()));
+
+  void _navigateToCsvImport() => Navigator.push(context,
+      NamedPageRoute(routeName: 'CsvImportScreen', builder: (_) => const CsvImportScreen()));
 
   Future<void> _openEditEvent() async {
-    await Navigator.push(context, NamedPageRoute(
-      routeName: 'EventRegistrationFormScreen',
-      builder: (_) => EventRegistrationForm(action: _currentAction),
-    ));
+    await Navigator.push(context,
+        NamedPageRoute(routeName: 'EventRegistrationFormScreen', builder: (_) => EventRegistrationForm(action: _currentAction)));
     _refreshEvent();
   }
 
@@ -219,8 +211,14 @@ class _ActionDetailState extends State<ActionDetail> with RouteAware {
                             icon: Icons.people_outline,
                             title: 'Žádní účastníci',
                             subtitle: 'Přidejte účastníky pro tento tábor',
-                            actionLabel: 'Přidat účastníka',
-                            onPressed: _navigateToAddParticipant,
+                            actionLabel: 'Nahrát z CSV',
+                            actionIcon: Icons.file_upload_outlined,
+                            actionKey: const Key('EventDetail_empty_csvImportButton'),
+                            onPressed: _navigateToCsvImport,
+                            secondaryActionLabel: 'Přidat ručně',
+                            secondaryActionIcon: Icons.person_add_outlined,
+                            secondaryActionKey: const Key('EventDetail_empty_addParticipantButton'),
+                            onSecondaryPressed: _navigateToAddParticipant,
                           )
                         else ...[
                           ..._filterParticipants(_allParticipants).asMap().entries.map(

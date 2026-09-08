@@ -72,6 +72,20 @@ flutter run -t lib/dev/dev_csv_review_table_extra_columns.dart
 - Tests unmapped column handling
 - Uses `multi_person_with_extra_columns.csv`
 
+### Fresh Main (Empty Database)
+```bash
+flutter run -t lib/dev/dev_main_clean.dart
+```
+- Starts with a completely empty in-memory database
+- Opens the normal event list for first-run and event-creation testing
+
+### Started Main (Hardcoded-Style Data)
+```bash
+flutter run -t lib/dev/dev_main_started.dart
+```
+- Starts with the shared hardcoded-style development dataset
+- Includes 1 event, 10 participants, medical records, and health data
+
 ## 🎁 Rich Test Data (Optional)
 
 For full test data (10 participants + records), use:

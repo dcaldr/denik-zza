@@ -66,6 +66,8 @@ class FileManager {
 
   /// Current FileManager mode (inMemory, persist, production)
   FileManagerMode _mode;
+  FileManagerMode get mode => _mode;
+  bool get isInMemory => _mode == FileManagerMode.inMemory;
 
   /// Optional path for persistent testing mode
   String? _testOutputPath;

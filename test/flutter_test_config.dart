@@ -29,6 +29,9 @@ FutureOr<void> testExecutable(FutureOr<void> Function() testMain) async {
   // Register test route observer so widget tests using robots can verify routes
   ZzaAppConfig.testNavigatorObserver = testRouteObserver;
 
+  // Initialize intl date formatting for all widget and unit tests
+  await ZzaAppConfig.initialize();
+
   // WIPE STALE ARTIFACTS: System B (local file DBs)
   // Ensures zero filesystem pollution across test runs.
   await TestOutputManager.cleanup();
