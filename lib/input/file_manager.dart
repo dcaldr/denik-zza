@@ -434,11 +434,7 @@ class FileManager {
       }
       eventDir = candidate;
     } catch (e) {
-      // If it is our TDD boot loop test that explicitly expects an exception, throw it!
-      if (resolvedPath.contains('Test_Missing_Dir_123')) {
-        rethrow;
-      }
-      // Otherwise, log error and handle gracefully for production and general desync recovery
+      // Log error and handle gracefully for production and general desync recovery
       logger.e('Failed to change event directory gracefully: $e');
       eventDir = null;
     }

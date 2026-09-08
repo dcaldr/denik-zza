@@ -1,22 +1,28 @@
-// FIXME: Right now it "just works" but needs to be heavily refactored
+import 'dart:io';
+
 import 'package:denik_zza/database/database_interface.dart';
+import 'package:denik_zza/database/database_wrapper.dart';
+import 'package:denik_zza/database/in_memory_structures_tmp/memory_akce.dart';
+import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
+import 'package:denik_zza/design_system/tokens/app_spacing.dart';
+import 'package:denik_zza/design_system/tokens/app_typography.dart';
+import 'package:denik_zza/design_system/widgets/empty_state_card.dart';
+import 'package:denik_zza/input/file_manager.dart';
+import 'package:denik_zza/screens2/event_registration_form.dart';
 import 'package:denik_zza/screens2/participant_registration_form.dart';
 import 'package:denik_zza/screens2/widgets/app_drawer.dart';
+import 'package:denik_zza/screens2/widgets/event_detail_header.dart';
+import 'package:denik_zza/screens2/widgets/event_participant_search_bar.dart';
+import 'package:denik_zza/screens2/widgets/missing_folder_warning_card.dart';
 import 'package:denik_zza/screens2/widgets/participant_list_item.dart';
 import 'package:denik_zza/shared/navigation/app_route_observer.dart';
-import 'package:denik_zza/design_system/tokens/app_spacing.dart';
-import 'package:denik_zza/design_system/tokens/app_radii.dart';
-import 'package:flutter/material.dart';
-import 'package:denik_zza/utils/app_logger.dart';
-import 'package:logger/logger.dart';
 import 'package:denik_zza/shared/navigation/named_page_route.dart';
-import 'package:denik_zza/design_system/widgets/empty_state_card.dart';
+import 'package:denik_zza/utils/app_logger.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:logger/logger.dart';
 
-import '../../database/database_wrapper.dart';
-import '../../database/in_memory_structures_tmp/memory_akce.dart';
-import '../../database/in_memory_structures_tmp/memory_osoba.dart';
-
-/// Widget of class ActionDetail.
+/// Screen displaying event details, participant list, and folder management.
 class ActionDetail extends StatefulWidget {
   final MemoryAction action;
 
@@ -27,14 +33,14 @@ class ActionDetail extends StatefulWidget {
 }
 
 class _ActionDetailState extends State<ActionDetail> with RouteAware {
-  late final DatabaseInterface database;
+  late final DatabaseInterface _database;
   final Logger _logger = AppLogger.l;
 
   final TextEditingController _searchController = TextEditingController();
-  final FocusNode _searchFocusNode = FocusNode(); // Stable focus node
+  final FocusNode _searchFocusNode = FocusNode();
   String _searchQuery = '';
 
-  // Data state management - load once in initState, filter in memory
+  late MemoryAction _currentAction;
   List<MemoryOsoba> _allParticipants = [];
   bool _isLoading = true;
   String? _error;
@@ -42,7 +48,8 @@ class _ActionDetailState extends State<ActionDetail> with RouteAware {
   @override
   void initState() {
     super.initState();
-    database = DatabaseWrapper.getDatabase();
+    _database = DatabaseWrapper.getDatabase();
+    _currentAction = widget.action;
     _loadParticipants();
   }
 
@@ -59,23 +66,35 @@ class _ActionDetailState extends State<ActionDetail> with RouteAware {
   void dispose() {
     appRouteObserver.unsubscribe(this);
     _searchController.dispose();
-    _searchFocusNode.dispose(); // Dispose focus node
+    _searchFocusNode.dispose();
     super.dispose();
   }
 
   @override
   void didPopNext() {
-    // When returning from routes pushed above EventDetail (e.g. IntakeForm),
-    // refresh participant list so newly created entries are visible.
+    _refreshEvent();
+  }
+
+  Future<void> _refreshEvent() async {
+    try {
+      final actions = await _database.getAllZzaActions();
+      final updated = actions.cast<MemoryAction?>().firstWhere(
+            (a) => a?.idAkce == _currentAction.idAkce,
+            orElse: () => null,
+          );
+      if (updated != null && mounted) {
+        setState(() => _currentAction = updated);
+      }
+    } catch (e) {
+      _logger.w('Failed to reload action details: $e');
+    }
     _loadParticipants();
   }
 
-  /// Load participants once in initState, not in build()
-  /// This prevents TextField from being recreated on setState
   Future<void> _loadParticipants() async {
     try {
       final participants =
-          await database.getParticipantsByEvent(widget.action.idAkce!);
+          await _database.getParticipantsByEvent(_currentAction.idAkce!);
       if (!mounted) return;
       setState(() {
         _allParticipants = participants;
@@ -89,43 +108,75 @@ class _ActionDetailState extends State<ActionDetail> with RouteAware {
         _error = e.toString();
         _isLoading = false;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Nepodařilo se načíst účastníky akce. Zkuste to znovu.'),
-        ),
-      );
     }
   }
 
-  /// Filters participants based on search query
-  List<MemoryOsoba> _filterParticipants(List<MemoryOsoba> participants) {
-    if (_searchQuery.trim().isEmpty) return participants;
-    return participants.where((person) => person.matchesQuery(_searchQuery)).toList();
+  bool get _isFolderMissing {
+    final folderPath = _currentAction.domovskyAdresarPath;
+    if (folderPath == null || folderPath.isEmpty) return true;
+    return !Directory(folderPath).existsSync();
   }
 
+  Future<void> _pickAndSetFolder() async {
+    final picked = await FilePicker.platform.getDirectoryPath(
+      dialogTitle: 'Vyberte složku akce',
+    );
+    if (picked != null) {
+      await _updateActionFolder(picked);
+    }
+  }
+
+  Future<void> _recreateDefaultFolder() async {
+    final created = await FileManager().createNewEventDataDir(_currentAction.nadpis);
+    if (created != null) {
+      await _updateActionFolder(created.path);
+    }
+  }
+
+  Future<void> _updateActionFolder(String newPath) async {
+    _currentAction.domovskyAdresarPath = newPath;
+    await _database.updateEvent(action: _currentAction);
+    final currentId = await _database.getCurrentEventID();
+    if (currentId == _currentAction.idAkce) {
+      await FileManager().changeEvent(newPath);
+    }
+    if (mounted) setState(() {});
+  }
+
+  List<MemoryOsoba> _filterParticipants(List<MemoryOsoba> participants) {
+    if (_searchQuery.trim().isEmpty) return participants;
+    return participants.where((p) => p.matchesQuery(_searchQuery)).toList();
+  }
+
+  void _navigateToAddParticipant() {
+    Navigator.push(context, NamedPageRoute(
+      routeName: 'ParticipantRegistrationPageScreen',
+      builder: (_) => const ParticipantRegistrationPage(),
+    ));
+  }
+
+  Future<void> _openEditEvent() async {
+    await Navigator.push(context, NamedPageRoute(
+      routeName: 'EventRegistrationFormScreen',
+      builder: (_) => EventRegistrationForm(action: _currentAction),
+    ));
+    _refreshEvent();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       drawer: const AppDrawer(),
       appBar: AppBar(
-        title: Text('Detail Akce: ${widget.action.nadpis}'),
-        actions: const [
+        title: Text('Detail Akce: ${_currentAction.nadpis}'),
+        actions: [
           IconButton(
-            //TODO: could  be rewritten to prefill new action
-            icon: Icon(Icons.edit),
-            onPressed: null,
-            // onPressed: () {
-            //   Navigator.push(
-            //     context,
-            //     MaterialPageRoute(builder: (context) => const EditActionPage()),
-            //   );
-            // },
+            key: const Key('EventDetail_editButton'),
+            icon: const Icon(Icons.edit),
+            onPressed: _openEditEvent,
           ),
         ],
       ),
-
-      // Load data in initState, not FutureBuilder - prevents TextField recreation
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
@@ -136,81 +187,32 @@ class _ActionDetailState extends State<ActionDetail> with RouteAware {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const SizedBox(height: 0),
-                        Text(
-                          widget.action.nadpis,
-                          style: const TextStyle(
-                              fontSize: 24, fontWeight: FontWeight.bold),
+                        EventDetailHeader(
+                          action: _currentAction,
+                          participantCount: _allParticipants.length,
                         ),
-                        const Divider(),
-                        Row(
-                          children: [
-                            const Icon(Icons.people, size: 50),
-                            Text('Počet účastníků: ${_allParticipants.length}'),
-                          ],
-                        ),
-                        Row(
-                          children: [
-                            const Icon(Icons.calendar_month, size: 50),
-                            Text(
-                                'Datum: ${widget.action.odkdy.day.toString().padLeft(2, '0')}.${widget.action.odkdy.month.toString().padLeft(2, '0')}.${widget.action.odkdy.year} - ${widget.action.dokdy.day.toString().padLeft(2, '0')}.${widget.action.dokdy.month.toString().padLeft(2, '0')}.${widget.action.dokdy.year}'), //TODO: improve as mentioned in pdf.dart //DT1 //DT2
-                          ],
-                        ),
-                        const Divider(),
-                        AppSpacing.largeGap,
-                        Text(
-                          'Popis Akce\n${widget.action.popis ?? ""}',
-                          style: const TextStyle(fontSize: 16),
-                        ),
-                        const Divider(),
-                        const SizedBox(height: 20),
-                        Row(
-                          children: [
-                            // Search bar for participants
-                            Expanded(
-                              child: TextField(
-                                key: const Key('EventDetail_searchField'),
-                                controller: _searchController,
-                                focusNode:
-                                    _searchFocusNode, // Use stable focus node
-                                decoration: const InputDecoration(
-                                  hintText: 'Hledat účastníka...',
-                                  prefixIcon: Icon(Icons.search),
-                                  border: OutlineInputBorder(
-                                    borderRadius: AppRadii.inputRadius,
-                                  ),
-                                ),
-                                onChanged: (value) {
-                                  setState(() {
-                                    _searchQuery = value;
-                                  });
-                                },
-                              ),
-                            ),
-                            SizedBox(width: AppSpacing.s),
-                            IconButton(
-                              key: const Key('EventDetail_addButton'),
-                              icon: const Icon(Icons.person_add),
-                              onPressed: () {
-                                // Navigate to another screen for adding a participant
-                                // You need to create the AddParticipantPage
-                                // and handle the logic for adding participants.
-                                Navigator.push(
-                                  context,
-                                  NamedPageRoute(routeName: 'ParticipantRegistrationPageScreen', builder: (context) => const ParticipantRegistrationPage()),
-                                );
-                              },
-                            ),
-                          ],
+                        if (_isFolderMissing)
+                          MissingFolderWarningCard(
+                            folderPath: _currentAction.domovskyAdresarPath,
+                            onPickFolder: _pickAndSetFolder,
+                            onRecreateDefault: _recreateDefaultFolder,
+                          ),
+                        AppSpacing.smallGap,
+                        EventParticipantSearchBar(
+                          controller: _searchController,
+                          focusNode: _searchFocusNode,
+                          onChanged: (value) =>
+                              setState(() => _searchQuery = value),
+                          onAddParticipant: _navigateToAddParticipant,
                         ),
                         AppSpacing.smallGap,
-                        const Text(
+                        Text(
                           'Účastníci',
-                          style: TextStyle(
-                              fontSize: 18, fontWeight: FontWeight.bold),
+                          style: AppTypography.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
-                        const SizedBox(height: 10),
-                        // Empty state: no participants yet
+                        const SizedBox(height: AppSpacing.s),
                         if (_allParticipants.isEmpty && _searchQuery.isEmpty)
                           EmptyStateCard(
                             key: const Key('EventDetail_emptyParticipants'),
@@ -218,44 +220,21 @@ class _ActionDetailState extends State<ActionDetail> with RouteAware {
                             title: 'Žádní účastníci',
                             subtitle: 'Přidejte účastníky pro tento tábor',
                             actionLabel: 'Přidat účastníka',
-                            onPressed: () {
-                              Navigator.push(
-                                context,
-                                NamedPageRoute(
-                                  routeName: 'ParticipantRegistrationPageScreen',
-                                  builder: (context) => const ParticipantRegistrationPage(),
-                                ),
-                              );
-                            },
+                            onPressed: _navigateToAddParticipant,
                           )
                         else ...[
-                          // Apply search filter
-                          ..._filterParticipants(_allParticipants)
-                              .asMap()
-                              .entries
-                              .map((entry) => ParticipantListItem(
-                                    osoba: entry.value,
-                                    index: entry.key,
-                                  )),
-                          // Show message if search has no results
-                          if (_searchQuery.isNotEmpty &&
-                              _filterParticipants(_allParticipants).isEmpty)
-                            Center(
-                              child: Padding(
-                                padding: AppSpacing.screenPadding,
-                                child: Column(
-                                  children: [
-                                    const Icon(Icons.search_off,
-                                        size: 48, color: Colors.grey),
-                                    const SizedBox(height: 10),
-                                    Text(
-                                      'Žádné výsledky pro "$_searchQuery"',
-                                      style: const TextStyle(
-                                          fontSize: 16, color: Colors.grey),
-                                    ),
-                                  ],
+                          ..._filterParticipants(_allParticipants).asMap().entries.map(
+                                (entry) => ParticipantListItem(
+                                  osoba: entry.value,
+                                  index: entry.key,
                                 ),
                               ),
+                          if (_searchQuery.isNotEmpty &&
+                              _filterParticipants(_allParticipants).isEmpty)
+                            EmptyStateCard(
+                              icon: Icons.search_off,
+                              title: 'Žádné výsledky pro "$_searchQuery"',
+                              subtitle: 'Zkuste změnit hledaný výraz',
                             ),
                         ],
                       ],

@@ -3,6 +3,8 @@ import 'package:denik_zza/screens2/widgets/app_drawer.dart';
 import 'package:denik_zza/screens2/widgets/custom_date_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:denik_zza/design_system/tokens/app_colors.dart';
 import 'package:denik_zza/utils/app_logger.dart';
 import 'package:logger/logger.dart';
 import '../database/database_wrapper.dart';
@@ -29,17 +31,19 @@ class _EventRegistrationFormState extends State<EventRegistrationForm> {
     'odkdy': TextEditingController(),
     'dokdy': TextEditingController(),
   };
+  String? _folderPath;
 
   @override
   void initState() {
     super.initState();
     if (widget.action != null) {
       _controllers['nadpis']!.text = widget.action!.nadpis;
-      _controllers['popis']!.text = widget.action!.popis!;
+      _controllers['popis']!.text = widget.action!.popis ?? '';
       _controllers['odkdy']!.text =
           DateFormat('dd.MM.yyyy').format(widget.action!.odkdy);
       _controllers['dokdy']!.text =
           DateFormat('dd.MM.yyyy').format(widget.action!.dokdy);
+      _folderPath = widget.action!.domovskyAdresarPath;
     }
     _controllers['odkdy']!.addListener(() {
       if (mounted) setState(() {});
@@ -84,26 +88,29 @@ class _EventRegistrationFormState extends State<EventRegistrationForm> {
           }
           return;
         }
-        final directory = await FileManager()
-            .createNewEventDataDir(_controllers['nadpis']!.text);
-        if (!mounted) {
-          return;
+        String? finalPath = _folderPath;
+        if (finalPath == null || finalPath.isEmpty) {
+          final directory = await FileManager()
+              .createNewEventDataDir(_controllers['nadpis']!.text);
+          if (!mounted) return;
+          if (directory == null) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Nepodařilo se vytvořit složku akce. Zkuste to znovu.'),
+              ),
+            );
+            return;
+          }
+          finalPath = directory.path;
         }
-        if (directory == null) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Nepodařilo se vytvořit složku akce. Zkuste to znovu.'),
-            ),
-          );
-          return;
-        }
+
         final newAction = MemoryAction(
           idAkce: widget.action?.idAkce,
           nadpis: _controllers['nadpis']!.text,
           popis: _controllers['popis']!.text,
           odkdy: odkdy,
           dokdy: dokdy,
-          domovskyAdresarPath: directory.path,
+          domovskyAdresarPath: finalPath,
         );
 
         if (widget.action == null) {
@@ -116,9 +123,6 @@ class _EventRegistrationFormState extends State<EventRegistrationForm> {
               .showSnackBar(SnackBar(content: Text(message)));
 
           if (success) {
-            //mark as selected event
-            //DatabaseWrapper.getDatabase().updateCurrentEvent(newAction.idAkce!);
-            //workaround
             final actions =
                 await DatabaseWrapper.getDatabase().getAllZzaActions();
             if (!mounted) return;
@@ -155,7 +159,12 @@ class _EventRegistrationFormState extends State<EventRegistrationForm> {
               .showSnackBar(SnackBar(content: Text(message)));
 
           if (updateResult > 0) {
-            Navigator.pop(context);
+            final currentActionId =
+                await DatabaseWrapper.getDatabase().getCurrentEventID();
+            if (currentActionId == newAction.idAkce) {
+              await FileManager().changeEvent(finalPath);
+            }
+            if (mounted) Navigator.pop(context);
           }
         }
       }
@@ -217,6 +226,32 @@ class _EventRegistrationFormState extends State<EventRegistrationForm> {
                               ? (day) => !day.isBefore(_parsedStartDate!)
                               : null)),
                 ],
+              ),
+              AppSpacing.mediumGap,
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.folder_outlined),
+                title: const Text('Složka akce'),
+                subtitle: Text(
+                  _folderPath ?? 'Bude vytvořena automaticky',
+                  key: const Key('EventRegistrationForm_folderPath_text'),
+                  style: TextStyle(
+                    color: _folderPath != null ? null : AppColors.greyTextLight,
+                  ),
+                ),
+                trailing: OutlinedButton.icon(
+                  key: const Key('EventRegistrationForm_pickFolder_button'),
+                  icon: const Icon(Icons.folder_open, size: 18),
+                  label: const Text('Změnit'),
+                  onPressed: () async {
+                    final picked = await FilePicker.platform.getDirectoryPath(
+                      dialogTitle: 'Vyberte složku akce',
+                    );
+                    if (picked != null && mounted) {
+                      setState(() => _folderPath = picked);
+                    }
+                  },
+                ),
               ),
               AppSpacing.largeGap,
               FilledButton(

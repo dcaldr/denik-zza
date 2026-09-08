@@ -45,8 +45,17 @@ class AppInitializer {
       FileManager();
 
       // 3. Retrieve active event from DB and synchronize FileManager eventDir
-      final activeEvent = await DatabaseWrapper.getDatabase().getCurrentAction();
-      await FileManager().changeEvent(activeEvent?.domovskyAdresarPath);
+      try {
+        final activeEvent = await DatabaseWrapper.getDatabase().getCurrentAction();
+        await FileManager().changeEvent(activeEvent?.domovskyAdresarPath);
+      } catch (e, st) {
+        AppLogger.l.w(
+          '[AppInitializer] Active event directory unavailable on startup: $e',
+          error: e,
+          stackTrace: st,
+        );
+        FileManager().eventDir = null;
+      }
 
       AppLogger.l.i('[AppInitializer] Startup sequence completed successfully.');
       return const BootstrapResult.success();
