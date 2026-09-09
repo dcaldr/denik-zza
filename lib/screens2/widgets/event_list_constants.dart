@@ -9,10 +9,7 @@ class EventListConstants {
   static const String errorPrefix = 'Error: ';
 
   // AppBar title — matches appBarTheme.titleTextStyle, explicit for clarity
-  static TextStyle get titleStyle => AppTypography.textTheme.titleLarge!.copyWith(
-        color: Colors.white,
-        fontSize: 18,
-      );
+  static TextStyle get titleStyle => AppTypography.textTheme.titleLarge!;
 
   // ListTile text styles
   static TextStyle get eventTitleStyle =>

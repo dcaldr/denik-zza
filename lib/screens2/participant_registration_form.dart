@@ -584,15 +584,17 @@ class ParticipantRegistrationFormState
     double gap,
   ) {
     if (columns == 1) {
-      // Mobile: Stack vertically with spacing
+      // Mobile: Stack vertically with uniform single gap
+      final children = <Widget>[];
+      for (var i = 0; i < fields.length; i++) {
+        children.add(fields[i]);
+        if (i < fields.length - 1) {
+          children.add(SizedBox(height: gap));
+        }
+      }
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: fields
-            .map((field) => Padding(
-                  padding: EdgeInsets.symmetric(vertical: gap),
-                  child: field,
-                ))
-            .toList(),
+        children: children,
       );
     }
 
