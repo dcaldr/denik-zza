@@ -211,14 +211,14 @@ class _ActionDetailState extends State<ActionDetail> with RouteAware {
                             icon: Icons.people_outline,
                             title: 'Žádní účastníci',
                             subtitle: 'Přidejte účastníky pro tento tábor',
-                            actionLabel: 'Nahrát z CSV',
-                            actionIcon: Icons.file_upload_outlined,
-                            actionKey: const Key('EventDetail_empty_csvImportButton'),
-                            onPressed: _navigateToCsvImport,
-                            secondaryActionLabel: 'Přidat ručně',
-                            secondaryActionIcon: Icons.person_add_outlined,
-                            secondaryActionKey: const Key('EventDetail_empty_addParticipantButton'),
-                            onSecondaryPressed: _navigateToAddParticipant,
+                            actionLabel: 'Přidat ručně',
+                            actionIcon: Icons.person_add_outlined,
+                            actionKey: const Key('EventDetail_empty_addParticipantButton'),
+                            onPressed: _navigateToAddParticipant,
+                            secondaryActionLabel: 'Nahrát z CSV',
+                            secondaryActionIcon: Icons.file_upload_outlined,
+                            secondaryActionKey: const Key('EventDetail_empty_csvImportButton'),
+                            onSecondaryPressed: _navigateToCsvImport,
                           )
                         else ...[
                           ..._filterParticipants(_allParticipants).asMap().entries.map(
