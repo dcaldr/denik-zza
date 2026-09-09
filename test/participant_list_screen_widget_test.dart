@@ -1,6 +1,9 @@
+import 'package:denik_zza/database/database_wrapper.dart';
+import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
 import 'package:denik_zza/screens2/participant_list_screen.dart';
 import 'package:denik_zza/screens2/participant_registration_form.dart';
 import 'package:denik_zza/screens2/widgets/participant_list_item.dart';
+import 'package:denik_zza/shared/navigation/app_route_observer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'setup_templates/hardcoded_setup.dart';
@@ -151,6 +154,41 @@ void main() {
       // Should navigate (we can't easily test ParticipantDetailPage without more setup,
       // but we can verify the button is tappable and doesn't crash)
       // In a real app, you'd verify the navigation occurred
+    });
+
+    testWidgets('refreshes participant list on didPopNext via appRouteObserver',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(MaterialApp(
+        navigatorObservers: [appRouteObserver],
+        home: const ParticipantListScreen(),
+      ));
+      await tester.pumpAndSettle();
+
+      final db = DatabaseWrapper.getDatabase();
+      // Initially "Zita ZbrusuNovy" does not exist
+      expect(find.textContaining('Zita'), findsNothing);
+
+      // Push a dummy page over ParticipantListScreen
+      final BuildContext context = tester.element(find.byType(ParticipantListScreen));
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const Scaffold(body: Text('Dummy Route'))),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Dummy Route'), findsOneWidget);
+
+      // Simulate a participant added in the background
+      await db.addOsobaAndReturnId(MemoryOsoba.basic('Zita', 'ZbrusuNovy'));
+
+      // Pop dummy route back to ParticipantListScreen
+      Navigator.pop(context);
+      await tester.pumpAndSettle();
+
+      // Verify didPopNext fired and refreshed list with new participant
+      expect(find.byType(ParticipantListScreen), findsOneWidget);
+      await tester.drag(find.byKey(const Key('ParticipantList_listView')), const Offset(0, -500));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Zita'), findsOneWidget);
     });
   });
 

@@ -54,5 +54,31 @@ void main() {
       expect(find.byKey(const Key('ParticipantRegistrationForm_prijmeni_input')),
           findsOneWidget);
     });
+
+    testWidgets('disables submit button while save is in progress to prevent duplicate submission', (tester) async {
+      final participant = await loadTestParticipant();
+
+      await tester.pumpWidget(
+        BaseTestWidget(
+          child: ParticipantEditPage(participant: participant),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final submitFinder = find.byKey(const Key('ParticipantEditPage_submit_button'));
+      expect(submitFinder, findsOneWidget);
+
+      // Verify button is initially enabled
+      final initialButton = tester.widget<FilledButton>(submitFinder);
+      expect(initialButton.onPressed, isNotNull);
+
+      // Tap submit twice in rapid succession before async execution finishes
+      await tester.tap(submitFinder);
+      await tester.tap(submitFinder);
+      await tester.pumpAndSettle();
+
+      // Successful save pops the page with true (no double pop / exception)
+      expect(find.byKey(const Key('ParticipantEditPage_submit_button')), findsNothing);
+    });
   });
 }

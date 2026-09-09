@@ -30,6 +30,7 @@ class _ParticipantEditPageState extends State<ParticipantEditPage> {
   final MemoryLekLogic _lekLogic = MemoryLekLogic();
   final ParticipantRegistrationService _participantService =
       ParticipantRegistrationService();
+  bool _isSaving = false;
 
   @override
   void initState() {
@@ -51,6 +52,8 @@ class _ParticipantEditPageState extends State<ParticipantEditPage> {
   }
 
   Future<void> _handleSave() async {
+    if (_isSaving) return;
+    setState(() => _isSaving = true);
     if (_validateFunction?.call() ?? false) {
       try {
         final participantToSave =
@@ -90,9 +93,14 @@ class _ParticipantEditPageState extends State<ParticipantEditPage> {
             ),
           );
         }
+      } finally {
+        if (mounted) {
+          setState(() => _isSaving = false);
+        }
       }
     } else {
       if (mounted) {
+        setState(() => _isSaving = false);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Prosím, opravte chyby ve formuláři')),
         );
@@ -129,7 +137,7 @@ class _ParticipantEditPageState extends State<ParticipantEditPage> {
                     const SizedBox(width: AppSpacing.m),
                     FilledButton(
                       key: const Key('ParticipantEditPage_submit_button'),
-                      onPressed: _handleSave,
+                      onPressed: _isSaving ? null : _handleSave,
                       child: const Text('Uložit změny'),
                     ),
                   ],

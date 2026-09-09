@@ -10,6 +10,7 @@ import 'package:denik_zza/screens2/participant_registration_form.dart';
 import 'package:denik_zza/screens2/event_detail.dart';
 import 'package:denik_zza/design_system/tokens/app_spacing.dart';
 import 'package:denik_zza/utils/app_logger.dart';
+import 'package:denik_zza/shared/navigation/app_route_observer.dart';
 import 'package:denik_zza/shared/navigation/named_page_route.dart';
 
 /// Screen displaying list of participants for the current event with search functionality
@@ -26,7 +27,8 @@ class ParticipantListScreen extends StatefulWidget {
   State<ParticipantListScreen> createState() => _ParticipantListScreenState();
 }
 
-class _ParticipantListScreenState extends State<ParticipantListScreen> {
+class _ParticipantListScreenState extends State<ParticipantListScreen>
+    with RouteAware {
   final DatabaseInterface _database = DatabaseWrapper.getDatabase();
   List<MemoryOsoba> _allParticipants = [];
   List<MemoryOsoba> _displayedParticipants = [];
@@ -35,6 +37,27 @@ class _ParticipantListScreenState extends State<ParticipantListScreen> {
   @override
   void initState() {
     super.initState();
+    _loadParticipants();
+    _loadCurrentAction();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route is PageRoute) {
+      appRouteObserver.subscribe(this, route);
+    }
+  }
+
+  @override
+  void dispose() {
+    appRouteObserver.unsubscribe(this);
+    super.dispose();
+  }
+
+  @override
+  void didPopNext() {
     _loadParticipants();
     _loadCurrentAction();
   }
@@ -104,7 +127,7 @@ class _ParticipantListScreenState extends State<ParticipantListScreen> {
             ),
             if (hasEvent) ...[
               const SizedBox(height: 8),
-              ElevatedButton.icon(
+              FilledButton.icon(
                 onPressed: () => _navigateToAddParticipant(context),
                 icon: const Icon(Icons.person_add),
                 label: const Text('Přidat účastníka'),
