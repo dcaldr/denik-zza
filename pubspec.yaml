@@ -1,5 +1,5 @@
 name: denik_zza
-description: "Zdravotnický deník pro táborové zdravotníky"
+description: "Zdravotnický deník pro zdravotníky zotavovacích akcí"
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -44,7 +44,7 @@ dependencies:
   printing: ^5.14.2
   open_file: ^3.5.10
   # 06.01.2023 - database
-  sqlite3_flutter_libs: ^0.5.24
+  sqlite3_flutter_libs: ^0.5.42
   path: ^1.9.0
 
   sqlite3: any
