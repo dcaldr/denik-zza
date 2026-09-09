@@ -7,6 +7,9 @@ allprojects {
 
 rootProject.buildDir = '../build'
 subprojects {
+    if (project.name == 'app') {
+        project.buildDir = "${rootProject.buildDir}/${project.name}"
+    }
     project.evaluationDependsOn(':app')
 }
 
