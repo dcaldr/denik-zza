@@ -535,7 +535,6 @@ class NewRecordPageState extends State<NewRecordPage> {
               'header=${_headerHeight?.toStringAsFixed(1)} '
               'form=${_formHeight?.toStringAsFixed(1)} '
               'minHistory=${scrollMetrics.minHistoryHeight.toStringAsFixed(1)} '
-              'maxHistory=${scrollMetrics.maxHistoryHeight.toStringAsFixed(1)} '
               'usePageScroll=${scrollMetrics.shouldUsePageScroll}',
             );
           }
@@ -561,7 +560,6 @@ class NewRecordPageState extends State<NewRecordPage> {
             refreshCounter: _refreshCounter,
             headerKey: _headerKey,
             historyHeaderKey: _historyHeaderKey,
-            historyHeaderHeight: historyHeaderHeight,
             formContainerKey: _formContainerKey,
             formKey: _formKey,
             titleController: _titleController,

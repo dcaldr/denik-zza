@@ -13,8 +13,6 @@ class NewRecordHistorySection extends StatelessWidget {
   final bool isCompact;
   final int recordCount;
   final GlobalKey historyHeaderKey;
-  final double historyHeaderHeight;
-  final double historyMaxHeight;
   final MemoryOsoba? selectedParticipant;
   final ScrollPhysics? physics;
   final int refreshCounter;
@@ -25,8 +23,6 @@ class NewRecordHistorySection extends StatelessWidget {
     required this.isCompact,
     required this.recordCount,
     required this.historyHeaderKey,
-    required this.historyHeaderHeight,
-    required this.historyMaxHeight,
     required this.selectedParticipant,
     required this.refreshCounter,
     required this.onRecordsLoaded,

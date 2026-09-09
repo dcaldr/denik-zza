@@ -8,18 +8,12 @@ import 'package:denik_zza/design_system/tokens/app_new_record_layout.dart';
 class NewRecordScrollMetrics {
   final bool shouldUsePageScroll;
   final double minHistoryHeight;
-  final double maxHistoryHeight;
   final double historyHeightForScroll;
-  final double availableHeightForHistory;
-  final bool fitsWithoutPageScroll;
 
   const NewRecordScrollMetrics({
     required this.shouldUsePageScroll,
     required this.minHistoryHeight,
-    required this.maxHistoryHeight,
     required this.historyHeightForScroll,
-    required this.availableHeightForHistory,
-    required this.fitsWithoutPageScroll,
   });
 }
 
@@ -52,7 +46,7 @@ class NewRecordScrollStrategy {
     );
     final fullHistoryHeight = historyHeaderHeight + fullListHeight;
 
-      final maxItemsWhenScroll = _resolveMaxItemsWhenScroll(constraints);
+    final maxItemsWhenScroll = _resolveMaxItemsWhenScroll(constraints);
 
     final maxListHeightWhenScroll = AppBreakpoints.getListHeight(
       context,
@@ -63,53 +57,39 @@ class NewRecordScrollStrategy {
     final maxHistoryHeightWhenScroll =
         historyHeaderHeight + maxListHeightWhenScroll;
 
-    final availableHeightForHistory = constraints.maxHeight -
-        (headerHeight ?? 0) -
-        (formHeight ?? 0) -
-        (spacing * 2);
-
     final hasMeasuredHeights = headerHeight != null && formHeight != null;
-
-    final effectiveAvailableHeight = hasMeasuredHeights
-        ? (availableHeightForHistory.isFinite
-            ? availableHeightForHistory
-            : fullListHeight)
-        : maxListHeightWhenScroll;
-
-    final fitsWithoutPageScroll = fullHistoryHeight <= effectiveAvailableHeight;
-
-    final targetHistoryMaxHeight = fitsWithoutPageScroll
-        ? fullHistoryHeight
-        : maxHistoryHeightWhenScroll;
-
-    final cappedMaxHeight = effectiveAvailableHeight.isFinite
-        ? math.min(targetHistoryMaxHeight, effectiveAvailableHeight)
-        : targetHistoryMaxHeight;
-
-    final historyMaxHeight = math.max(minHistoryHeight, cappedMaxHeight);
-
     final requiredMinHeight = (headerHeight ?? 0) +
         (formHeight ?? 0) +
         minHistoryHeight +
         (spacing * 2);
 
     final shouldUsePageScroll =
-      (hasMeasuredHeights && requiredMinHeight > constraints.maxHeight) ||
-        isNarrow ||
-        isCompactHeight;
+        (hasMeasuredHeights && requiredMinHeight > constraints.maxHeight) ||
+            isNarrow ||
+            isCompactHeight;
 
-    final historyHeightForScroll = math.max(
-      minHistoryHeight,
-      math.min(fullHistoryHeight, maxHistoryHeightWhenScroll),
-    );
+    final availableHeightForHistory = constraints.maxHeight -
+        (headerHeight ?? 0) -
+        (formHeight ?? 0) -
+        (spacing * 2);
+
+    // Reclaim available headroom on desktop so history is not artificially cramped
+    final historyHeightForScroll = hasMeasuredHeights &&
+            availableHeightForHistory.isFinite &&
+            availableHeightForHistory > minHistoryHeight
+        ? math.max(
+            minHistoryHeight,
+            math.min(availableHeightForHistory, math.max(fullHistoryHeight, maxHistoryHeightWhenScroll)),
+          )
+        : math.max(
+            minHistoryHeight,
+            math.min(fullHistoryHeight, maxHistoryHeightWhenScroll),
+          );
 
     return NewRecordScrollMetrics(
       shouldUsePageScroll: shouldUsePageScroll,
       minHistoryHeight: minHistoryHeight,
-      maxHistoryHeight: historyMaxHeight,
       historyHeightForScroll: historyHeightForScroll,
-      availableHeightForHistory: availableHeightForHistory,
-      fitsWithoutPageScroll: fitsWithoutPageScroll,
     );
   }
 

@@ -6,6 +6,7 @@ import 'package:denik_zza/screens2/widgets/zza_scrollable.dart';
 import 'package:denik_zza/design_system/tokens/app_colors.dart';
 import 'package:denik_zza/design_system/tokens/app_radii.dart';
 import 'package:denik_zza/design_system/tokens/app_breakpoints.dart';
+import 'package:denik_zza/design_system/tokens/app_new_record_layout.dart';
 
 /// A reusable widget for displaying a list of medical records
 /// Replaces the old FullZraneniList from /screens folder
@@ -36,6 +37,34 @@ class _RecordListWidgetState extends State<RecordListWidget> {
   final ScrollController _scrollController = ScrollController();
   List<MemoryZaznam> _records = [];
   bool _isLoading = false;
+  int? _expandedRecordId;
+  final Map<int, GlobalKey> _itemKeys = {};
+
+  void _handleItemToggle(int? id) {
+    if (id == null) return;
+    setState(() {
+      if (_expandedRecordId == id) {
+        _expandedRecordId = null;
+      } else {
+        _expandedRecordId = id;
+      }
+    });
+
+    if (_expandedRecordId != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final itemContext = _itemKeys[id]?.currentContext;
+        if (itemContext != null) {
+          Scrollable.ensureVisible(
+            itemContext,
+            alignment: NewRecordLayoutConfig.historyCenterAlignment,
+            duration: NewRecordLayoutConfig.historyExpandDuration,
+            curve: NewRecordLayoutConfig.historyExpandCurve,
+          );
+        }
+      });
+    }
+  }
 
   @override
   void initState() {
@@ -188,12 +217,21 @@ class _RecordListWidgetState extends State<RecordListWidget> {
           compactMode: isCompactHeight,
           child: ListView.builder(
             controller: _scrollController,
+            // ponytail: shrinkWrap measures all items (O(n)), fine for 1–5 records.
+            // Switch to Expanded + drop shrinkWrap if lists grow past ~20.
             shrinkWrap: true, // Important: Allow ListView to size itself
             physics: widget.physics ?? const ClampingScrollPhysics(), // Prevent scrolling conflicts
             itemCount: _records.length,
             itemBuilder: (context, index) {
               final record = _records[index];
-              return RecordListItem(record: record);
+              final keyId = record.idZaznamu;
+              final itemKey = _itemKeys.putIfAbsent(keyId, () => GlobalKey());
+              return RecordListItem(
+                key: itemKey,
+                record: record,
+                isExpanded: _expandedRecordId == record.idZaznamu,
+                onToggle: () => _handleItemToggle(record.idZaznamu),
+              );
             },
           ),
         );
@@ -205,28 +243,42 @@ class _RecordListWidgetState extends State<RecordListWidget> {
 /// Compact, flexible record item - defaults to single line, expands on tap
 class RecordListItem extends StatefulWidget {
   final MemoryZaznam record;
+  final bool? isExpanded;
+  final VoidCallback? onToggle;
 
-  const RecordListItem({super.key, required this.record});
+  const RecordListItem({
+    super.key,
+    required this.record,
+    this.isExpanded,
+    this.onToggle,
+  });
 
   @override
   State<RecordListItem> createState() => _RecordListItemState();
 }
 
 class _RecordListItemState extends State<RecordListItem> {
-  bool _isExpanded = false;
+  bool _localExpanded = false;
+  bool get _effectiveExpanded => widget.isExpanded ?? _localExpanded;
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
+      key: Key('NewRecordHistory_toggle_${widget.record.idZaznamu}'),
       onTap: () {
-        if (!mounted) {
-          return;
+        if (widget.onToggle != null) {
+          widget.onToggle!();
+        } else {
+          if (!mounted) {
+            return;
+          }
+          setState(() {
+            _localExpanded = !_localExpanded;
+          });
         }
-        setState(() {
-          _isExpanded = !_isExpanded;
-        });
       },
       child: Container(
+        key: Key('NewRecordHistory_item_${widget.record.idZaznamu}'),
         margin: const EdgeInsets.symmetric(vertical: 1.0, horizontal: 2.0),
         padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 6.0),
         decoration: BoxDecoration(
@@ -235,7 +287,7 @@ class _RecordListItemState extends State<RecordListItem> {
             bottom: BorderSide(color: AppColors.greyBorder, width: 1),
           ),
         ),
-        child: _isExpanded ? _buildExpandedView() : _buildCompactView(),
+        child: _effectiveExpanded ? _buildExpandedView() : _buildCompactView(),
       ),
     );
   }
