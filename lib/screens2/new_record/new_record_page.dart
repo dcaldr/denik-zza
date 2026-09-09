@@ -233,19 +233,8 @@ class NewRecordPageState extends State<NewRecordPage> {
 
   /// Formats age display with hover/click for full birthdate
   String _formatAge() {
-    if (_selectedParticipant?.datumNarozeni == null) return '';
-
-    final birthDate = _selectedParticipant!.datumNarozeni!;
-    final now = DateTime.now();
-    int age = now.year - birthDate.year;
-
-    // Adjust if birthday hasn't occurred yet this year
-    if (now.month < birthDate.month ||
-        (now.month == birthDate.month && now.day < birthDate.day)) {
-      age--;
-    }
-
-    return ', $age let';
+    final age = _selectedParticipant?.age;
+    return age != null ? ', $age let' : '';
   }
 
   String _formatBirthdateInline() {

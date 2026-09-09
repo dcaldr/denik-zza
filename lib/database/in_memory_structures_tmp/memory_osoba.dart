@@ -123,4 +123,27 @@ class MemoryOsoba {
         lowerLast.contains(part) ||
         lowerInsurance.contains(part));
   }
+
+  /// Returns the age of the person on [onDate] (defaults to now).
+  int? calculateAge([DateTime? onDate]) {
+    if (datumNarozeni == null) return null;
+    final target = onDate ?? DateTime.now();
+    int personAge = target.year - datumNarozeni!.year;
+    if (target.month < datumNarozeni!.month ||
+        (target.month == datumNarozeni!.month && target.day < datumNarozeni!.day)) {
+      personAge--;
+    }
+    return personAge;
+  }
+
+  int? get age => calculateAge();
+
+  /// Returns true if this person's birthday falls on [date] (defaults to now).
+  bool hasBirthdayOn([DateTime? date]) {
+    if (datumNarozeni == null) return false;
+    final target = date ?? DateTime.now();
+    return datumNarozeni!.month == target.month && datumNarozeni!.day == target.day;
+  }
+
+  bool get hasBirthdayToday => hasBirthdayOn();
 }

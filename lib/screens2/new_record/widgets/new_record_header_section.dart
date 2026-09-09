@@ -4,6 +4,7 @@ import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
 import 'package:denik_zza/design_system/tokens/app_colors.dart';
 import 'package:denik_zza/design_system/tokens/app_radii.dart';
 import 'package:denik_zza/design_system/tokens/app_spacing.dart';
+import 'package:denik_zza/screens2/widgets/birthday_badge.dart';
 import 'package:denik_zza/screens2/widgets/person_autocomplete.dart';
 
 class NewRecordHeaderSection extends StatelessWidget {
@@ -53,10 +54,10 @@ class NewRecordHeaderSection extends StatelessWidget {
     final participantBlockContent = Row(
       children: [
         Container(
-          padding: const EdgeInsets.all(8),
+          padding: const EdgeInsets.all(AppSpacing.s),
           decoration: BoxDecoration(
             color: Theme.of(context).colorScheme.primaryContainer,
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(AppRadii.medium),
           ),
           child: Icon(
             hasParticipant ? Icons.person : Icons.person_search,
@@ -82,14 +83,18 @@ class NewRecordHeaderSection extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  if (hasUnsavedChanges)
+                  if (selectedParticipant?.hasBirthdayToday ?? false) ...[
+                    const SizedBox(width: AppSpacing.s),
+                    const BirthdayBadge(),
+                  ],
+                  if (hasUnsavedChanges) ...[
+                    const SizedBox(width: AppSpacing.s),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 4, vertical: 1),
+                          horizontal: AppSpacing.xs, vertical: 1),
                       decoration: BoxDecoration(
                         color: AppColors.orangeBackground,
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(AppRadii.large),
                         border: Border.all(
                             color: AppColors.orangeBorder, width: 1),
                       ),
@@ -113,6 +118,7 @@ class NewRecordHeaderSection extends StatelessWidget {
                         ],
                       ),
                     ),
+                  ],
                 ],
               ),
               Text.rich(
@@ -166,7 +172,7 @@ class NewRecordHeaderSection extends StatelessWidget {
       child: InkWell(
         key: const Key('NewRecordPage_participant_header'),
         onTap: onParticipantTap,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(AppRadii.medium),
         child: participantBlockContent,
       ),
     );
