@@ -51,9 +51,13 @@ class NewRecordHeaderSection extends StatelessWidget {
         ? () => onParticipantTapped?.call(selectedParticipant!)
         : null;
 
-    final participantBlockContent = Row(
-      children: [
-        Container(
+    final avatarButton = Tooltip(
+      message: 'Upravit účastníka',
+      child: InkWell(
+        key: const Key('NewRecordPage_participant_icon_button'),
+        onTap: onParticipantTap,
+        borderRadius: BorderRadius.circular(AppRadii.medium),
+        child: Container(
           padding: const EdgeInsets.all(AppSpacing.s),
           decoration: BoxDecoration(
             color: Theme.of(context).colorScheme.primaryContainer,
@@ -65,96 +69,125 @@ class NewRecordHeaderSection extends StatelessWidget {
             size: isCompact ? 18 : 20,
           ),
         ),
-        SizedBox(width: AppSpacing.m),
-        Expanded(
+      ),
+    );
+
+    final titleAndBadgesRow = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(
+          child: Text(
+            participantTitle,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: isCompact ? 12 : 13,
+              fontWeight: FontWeight.w500,
+              color: AppColors.blueText,
+            ),
+          ),
+        ),
+        if (selectedParticipant?.hasBirthdayToday ?? false) ...[
+          const SizedBox(width: AppSpacing.s),
+          const BirthdayBadge(),
+        ],
+        if (hasUnsavedChanges) ...[
+          const SizedBox(width: AppSpacing.s),
+          Container(
+            padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.xs, vertical: 1),
+            decoration: BoxDecoration(
+              color: AppColors.orangeBackground,
+              borderRadius: BorderRadius.circular(AppRadii.large),
+              border: Border.all(color: AppColors.orangeBorder, width: 1),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.warning_amber,
+                  size: 10,
+                  color: AppColors.orangeText,
+                ),
+                const SizedBox(width: 2),
+                Text(
+                  'Neuloženo',
+                  style: TextStyle(
+                    fontSize: 9,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.orangeText,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+
+    final nameTextSpan = TextSpan(
+      style: TextStyle(
+        fontSize: isCompact ? 14 : 15,
+        fontWeight: FontWeight.bold,
+        color: hasParticipant ? AppColors.greyIcon : AppColors.greyText,
+      ),
+      children: [
+        TextSpan(text: participantSubtitle),
+        if (showBirthdateInfo) ...[
+          const WidgetSpan(
+            child: SizedBox(width: 4),
+            alignment: PlaceholderAlignment.middle,
+          ),
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: InkWell(
+              key: const Key('NewRecordPage_birthdate_info_icon'),
+              onTap: onBirthdateInfo,
+              borderRadius: AppRadii.containerRadius,
+              child: Icon(
+                Icons.info_outline,
+                size: 14,
+                color: AppColors.blueText,
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+
+    final tightNameBlock = Tooltip(
+      message: 'Upravit účastníka',
+      child: InkWell(
+        key: const Key('NewRecordPage_participant_header'),
+        onTap: onParticipantTap,
+        borderRadius: BorderRadius.circular(AppRadii.small),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2.0, horizontal: 4.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Row(
-                children: [
-                  Flexible(
-                    child: Text(
-                      participantTitle,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: isCompact ? 12 : 13,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.blueText,
-                      ),
-                    ),
-                  ),
-                  if (selectedParticipant?.hasBirthdayToday ?? false) ...[
-                    const SizedBox(width: AppSpacing.s),
-                    const BirthdayBadge(),
-                  ],
-                  if (hasUnsavedChanges) ...[
-                    const SizedBox(width: AppSpacing.s),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.xs, vertical: 1),
-                      decoration: BoxDecoration(
-                        color: AppColors.orangeBackground,
-                        borderRadius: BorderRadius.circular(AppRadii.large),
-                        border: Border.all(
-                            color: AppColors.orangeBorder, width: 1),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.warning_amber,
-                            size: 10,
-                            color: AppColors.orangeText,
-                          ),
-                          const SizedBox(width: 2),
-                          Text(
-                            'Neuloženo',
-                            style: TextStyle(
-                              fontSize: 9,
-                              fontWeight: FontWeight.w500,
-                              color: AppColors.orangeText,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ],
-              ),
+              titleAndBadgesRow,
               Text.rich(
-                TextSpan(
-                  style: TextStyle(
-                    fontSize: isCompact ? 14 : 15,
-                    fontWeight: FontWeight.bold,
-                    color:
-                        hasParticipant ? AppColors.greyIcon : AppColors.greyText,
-                  ),
-                  children: [
-                    TextSpan(text: participantSubtitle),
-                    if (showBirthdateInfo) ...[
-                      const WidgetSpan(
-                        child: SizedBox(width: 4),
-                        alignment: PlaceholderAlignment.middle,
-                      ),
-                      WidgetSpan(
-                        alignment: PlaceholderAlignment.middle,
-                        child: InkWell(
-                          key: const Key('NewRecordPage_birthdate_info_icon'),
-                          onTap: onBirthdateInfo,
-                          borderRadius: AppRadii.containerRadius,
-                          child: Icon(
-                            Icons.info_outline,
-                            size: 14,
-                            color: AppColors.blueText,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+                nameTextSpan,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    final participantDetails = Row(
+      children: [
+        avatarButton,
+        const SizedBox(width: AppSpacing.s),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              tightNameBlock,
               if (healthInfo != null) ...[
                 const SizedBox(height: 4),
                 healthInfo!,
@@ -163,18 +196,6 @@ class NewRecordHeaderSection extends StatelessWidget {
           ),
         ),
       ],
-    );
-
-    final participantBlock = MouseRegion(
-      cursor: onParticipantTap != null
-          ? SystemMouseCursors.click
-          : MouseCursor.defer,
-      child: InkWell(
-        key: const Key('NewRecordPage_participant_header'),
-        onTap: onParticipantTap,
-        borderRadius: BorderRadius.circular(AppRadii.medium),
-        child: participantBlockContent,
-      ),
     );
 
     return Container(
@@ -193,8 +214,10 @@ class NewRecordHeaderSection extends StatelessWidget {
           ],
         ),
         borderRadius: AppRadii.containerRadius,
-        border:
-            Border.all(color: Theme.of(context).colorScheme.primary, width: 1),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.primary,
+          width: 1,
+        ),
       ),
       child: isNarrow
           ? Column(
@@ -207,32 +230,25 @@ class NewRecordHeaderSection extends StatelessWidget {
                   onRefresh: onRefresh,
                   availablePersons: availableParticipants,
                 ),
-                SizedBox(height: AppSpacing.s),
-                participantBlock,
+                const SizedBox(height: AppSpacing.s),
+                participantDetails,
               ],
             )
           : Row(
               children: [
                 Expanded(
                   flex: 2,
-                  child: participantBlock,
+                  child: participantDetails,
                 ),
-                SizedBox(width: AppSpacing.m),
+                const SizedBox(width: AppSpacing.m),
                 Expanded(
                   flex: 1,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const SizedBox(height: 0),
-                      SizedBox(height: isCompact ? 2 : 4),
-                      PersonAutocomplete(
-                        key: const Key('NewRecordPage_participantAutocomplete'),
-                        textFieldKey: const Key('NewRecordPage_personSearch_input'),
-                        onPersonSelected: onParticipantSelected,
-                        onRefresh: onRefresh,
-                        availablePersons: availableParticipants,
-                      ),
-                    ],
+                  child: PersonAutocomplete(
+                    key: const Key('NewRecordPage_participantAutocomplete'),
+                    textFieldKey: const Key('NewRecordPage_personSearch_input'),
+                    onPersonSelected: onParticipantSelected,
+                    onRefresh: onRefresh,
+                    availablePersons: availableParticipants,
                   ),
                 ),
               ],
