@@ -636,6 +636,127 @@ void main() {
     });
 
     // ========================================
+    // PreEvent Mini E2E Flows (Pre-Canary Isolated Scenarios)
+    // ========================================
+    group('PreEvent Mini E2E Flows', () {
+      int preEventTestCounter = 0;
+
+      setUp(() async {
+        preEventTestCounter++;
+        final uniqueTestName =
+            'preevent_mini_${preEventTestCounter}_${DateTime.now().millisecondsSinceEpoch}';
+        await ModeCoordinator.setIntegrationTestMode(
+          testName: uniqueTestName,
+        );
+        TestStepLogger.initialize();
+      });
+
+      tearDown(() async {
+        await Future.delayed(const Duration(milliseconds: 250))
+            .timeout(const Duration(seconds: 2));
+        TestStepLogger.dispose();
+      });
+
+      Future<EventListRobot> launchFreshApp(WidgetTester tester) async {
+        app.main();
+        await tester.pump();
+        final dashboard = EventListRobot(tester);
+        final ready = await dashboard.waitForKey(
+          'EventList_add_button',
+          timeout: const Duration(seconds: 5),
+        );
+        expect(ready, isTrue,
+            reason: 'Dashboard add button should appear after launch');
+        return dashboard;
+      }
+
+      testWidgets('Calendar Modal GUI Interaction', (tester) async {
+        final dashboard = await launchFreshApp(tester);
+        final eventEditor = EventEditorRobot(tester);
+
+        await logger.step('Open event creator form', () async {
+          await dashboard.tapCreateNewEvent();
+          await eventEditor.waitForKey('EventRegistrationForm_odkdy_input');
+        });
+
+        await logger.step('Open calendar picker via start date icon', () async {
+          await eventEditor.tapOdkdyCalendarIcon();
+          await tester.pumpAndSettle();
+          expect(find.byType(DatePickerDialog), findsOneWidget,
+              reason: 'DatePickerDialog should appear after tapping calendar icon');
+        });
+
+        await logger.step('Dismiss calendar dialog via cancel button', () async {
+          final cancelButton = find.text('Zrušit');
+          if (cancelButton.evaluate().isNotEmpty) {
+            await tester.tap(cancelButton);
+          } else {
+            await tester.tap(find.text('Cancel'));
+          }
+          await tester.pumpAndSettle();
+
+          expect(find.byType(DatePickerDialog), findsNothing,
+              reason: 'DatePickerDialog should be dismissed');
+          expect(eventEditor.nameInput, findsOneWidget,
+              reason: 'Event registration form should still be displayed');
+        });
+      });
+
+      testWidgets('Event Edit Mode & Directory Sync', (tester) async {
+        final dashboard = await launchFreshApp(tester);
+        final eventEditor = EventEditorRobot(tester);
+        final eventDetail = EventDetailRobot(tester);
+
+        const initialTitle = 'Expedice do pravěku (před úpravou)';
+        const updatedTitle = 'Expedice do pravěku (po úpravě)';
+        const updatedDescription = 'Hledání trilobitů a stop dinosaurů v lomu.';
+
+        await logger.step('Create initial event "$initialTitle"', () async {
+          await runEventSetupScenario(
+            dashboard: dashboard,
+            eventEditor: eventEditor,
+            title: initialTitle,
+          );
+          await eventDetail.verifyPageShown();
+        });
+
+        await logger.step('Tap edit event and verify pre-filled fields', () async {
+          await eventDetail.tapEditEvent();
+          await eventEditor.waitForKey('EventRegistrationForm_nadpis_input');
+          await eventEditor.verifyEventName(initialTitle);
+        });
+
+        await logger.step('Update title and description, then submit', () async {
+          await eventEditor.enterEventName(updatedTitle);
+          await eventEditor.enterDescription(updatedDescription);
+          await eventEditor.submit();
+          await eventDetail.verifyPageShown();
+        });
+
+        await logger.step('Verify database contains updated event record', () async {
+          final db = DatabaseWrapper.getDatabase();
+          final currentId = await db.getCurrentEventID();
+          expect(currentId, isNotNull,
+              reason: 'Current event ID should not be null after update');
+
+          final actions = await db.getAllZzaActions();
+          final ev = actions.firstWhere(
+            (a) => a.idAkce == currentId,
+            orElse: () => throw StateError('Event with ID $currentId not found in DB'),
+          );
+          expect(ev.nadpis, equals(updatedTitle));
+          expect(ev.popis, equals(updatedDescription));
+          expect(ev.domovskyAdresarPath, isNotNull);
+          expect(ev.domovskyAdresarPath, isNotEmpty);
+
+          final currentAction = await db.getCurrentAction();
+          expect(currentAction?.nadpis, equals(updatedTitle));
+          expect(currentAction?.popis, equals(updatedDescription));
+        });
+      });
+    });
+
+    // ========================================
     // MAIN E2E WORKFLOW (Single Sequential Test)
     // All phases in one test for data persistence
     // ========================================

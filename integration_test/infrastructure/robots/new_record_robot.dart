@@ -62,6 +62,28 @@ class NewRecordRobot extends BaseRobot {
     await smartSettle();
   }
 
+  Future<void> tapBirthdateInfo() async {
+    await tap(findKey('NewRecordPage_birthdate_info_icon'));
+  }
+
+  Future<void> closeBirthdateInfoDialog() async {
+    await tap(findKey('NewRecordPage_birthdate_dialog_close'));
+  }
+
+  Future<void> tapDateTimeChange() async {
+    await tap(findKey('datetime_change_button'));
+  }
+
+  Future<void> cancelTimePicker() async {
+    // Material TimePicker cancel button
+    final cancelFinder = find.text('Zrušit');
+    if (cancelFinder.evaluate().isNotEmpty) {
+      await tap(cancelFinder);
+    } else {
+      await tap(find.text('Cancel'));
+    }
+  }
+
   /// Verifies the page is shown with key form elements.
   Future<void> verifyPageShown() async {
     await pumpSettleOrTimeout();
@@ -168,13 +190,17 @@ class NewRecordRobot extends BaseRobot {
     );
   }
 
-  /// Toggles the first history record in the history list to expand or collapse it.
-  Future<void> toggleFirstHistoryRecord() async {
+  /// Taps the first history record in the history list to expand or collapse it.
+  Future<void> toggleFirstHistoryRecord({Duration timeout = const Duration(seconds: 5)}) async {
     final historyItems = find.byType(RecordListItem);
+    final sw = Stopwatch()..start();
+    while (sw.elapsed < timeout && historyItems.evaluate().isEmpty) {
+      await pumpSettleOrTimeout();
+    }
     expect(historyItems, findsAtLeastNWidgets(1),
         reason: 'Expected at least one history record to toggle');
     await tap(historyItems.first);
-    await pumpAndSettle();
+    await pumpSettleOrTimeout();
   }
 
   /// Verifies whether a history record item is expanded (showing Icons.expand_less).

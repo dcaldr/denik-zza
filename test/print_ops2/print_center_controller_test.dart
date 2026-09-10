@@ -83,6 +83,64 @@ class FailingService extends MockPrintCenterService {
       List.filled(recordIds.length, false);
 }
 
+class AppendEligibleService extends MockPrintCenterService {
+  @override
+  Stream<List<MemoryOsoba>> watchCurrentEventParticipants() {
+    return Stream.value([
+      MemoryOsoba.fullNamed(
+        id: 2,
+        jmeno: 'Append',
+        prijmeni: 'Candidate',
+        pohlavi: 1,
+        adresa: 'Brno',
+        cisloPojisteni: '2222222222',
+        datumNarozeni: DateTime(2005, 5, 5),
+        jmenoRodice: 'R2',
+        telefonRodice: '2',
+        emailRodice: 'e2',
+        zpusobilost: true,
+        bezinfekcnost: true,
+        zdravotniPojistovna: 'OZP',
+        poznamka: '',
+        wasPrinted: true,
+        oddil: null,
+        prisel: null,
+        potvrzeniPath: null,
+      ),
+    ]);
+  }
+
+  @override
+  Future<List<MemoryZaznam>> getRecords(int id) async => [
+        MemoryZaznam.fullNamed(
+          idZaznamu: 20,
+          casZaznamu: DateTime(2025, 1, 1, 10, 0),
+          nazev: 'Z1 Printed',
+          popis: 'P1',
+          lecba: null,
+          isPrinted: true,
+          idAuthor: 1,
+          idPacient: 2,
+          poznamka: null,
+          teplota: null,
+          obrazekPath: null,
+        ),
+        MemoryZaznam.fullNamed(
+          idZaznamu: 21,
+          casZaznamu: DateTime(2025, 1, 2, 11, 0),
+          nazev: 'Z2 Unprinted',
+          popis: 'P2',
+          lecba: null,
+          isPrinted: false,
+          idAuthor: 1,
+          idPacient: 2,
+          poznamka: null,
+          teplota: null,
+          obrazekPath: null,
+        ),
+      ];
+}
+
 void main() {
   late PrintCenterController controller;
   late MockPrintCenterService mockService;
@@ -247,5 +305,38 @@ void main() {
     // generateCurrentPdf with no selection returns empty and doesn't set error
     controller.generateCurrentPdf();
     expect(controller.pdfGenerationError, isNull);
+  });
+
+  test(
+      'loadPreviewData with wasPrinted=true and unprinted records generates append preview',
+      () async {
+    final appendService = AppendEligibleService();
+    final appendController = PrintCenterController(appendService);
+    appendController.init();
+    await Future.delayed(Duration.zero);
+
+    final person = appendController.participants.first;
+    expect(person.wasPrinted, isTrue);
+
+    await appendController.selectParticipant(person);
+
+    // Verify records have both isPrinted: true and isPrinted: false
+    expect(appendController.records.any((r) => r.isPrinted), isTrue);
+    expect(appendController.records.any((r) => !r.isPrinted), isTrue);
+
+    // Verify appendPossible becomes true
+    expect(appendController.appendPossible, isTrue);
+
+    // Verify append analysis can run
+    await appendController.analyzeAppendScenario();
+    expect(appendController.appendAnalysis, isNotNull);
+    expect(appendController.analysisError, isNull);
+
+    // Verify append preview generation
+    appendController.changeMode(PrintMode.append);
+    final pdfBytes = await appendController.generateCurrentPdf();
+    expect(pdfBytes, isNotEmpty);
+
+    appendController.dispose();
   });
 }

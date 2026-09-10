@@ -58,6 +58,13 @@ class EventDetailRobot extends BaseRobot {
     );
   }
 
+  Finder get editButton => findKey('EventDetail_editButton');
+
+  Future<void> tapEditEvent() async {
+    await waitForKey('EventDetail_editButton', timeout: const Duration(seconds: 5));
+    await tap(editButton);
+  }
+
   Finder get addParticipantButton => findKey('EventDetail_addButton');
 
   Future<void> tapAddParticipant() async {

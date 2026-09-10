@@ -9,6 +9,8 @@ import 'print_center_controller.dart';
 
 // --------------------------- Event Print Flow Page ---------------------------
 
+typedef AggregatedPrintPage = SelectedAggregatedPrintPage;
+
 class SelectedAggregatedPrintPage extends StatefulWidget {
   const SelectedAggregatedPrintPage({super.key});
 
@@ -104,40 +106,7 @@ class _EventPrintFlowPageState extends State<SelectedAggregatedPrintPage> {
                         key: const Key('Aggregated_printButton'),
                         onPressed: _selectedIds.isEmpty || _loadingPdf
                             ? null
-                            : () async {
-                                setState(() => _loadingPdf = true);
-                                try {
-                                  if (_selectedIds.isEmpty) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                            'Vyberte alespoň jednoho účastníka k tisku.'),
-                                        backgroundColor: AppColors.orangeText,
-                                      ),
-                                    );
-                                    return;
-                                  }
-
-                                  if (context.mounted) {
-                                    // Real Print execution (via SystemInterface to avoid OS dialogs in tests)
-                                    await SystemInterface.instance.printPdf(
-                                      onLayout: (_) => ctrl.generateAggregatedPdf(
-                                          _selectedIds.toList()),
-                                      name:
-                                          'Export_Hromadny_${DateTime.now().millisecondsSinceEpoch}',
-                                    );
-
-                                    if (context.mounted) {
-                                      await _showAggregatedConfirmDialog(
-                                          context, ctrl);
-                                    }
-                                  }
-                                } finally {
-                                  if (mounted) {
-                                    setState(() => _loadingPdf = false);
-                                  }
-                                }
-                              },
+                            : () => _handlePrint(context, ctrl),
                         icon: const Icon(Icons.print),
                         label: const Text('Vytisknout vybrané'),
                       ),
@@ -179,40 +148,7 @@ class _EventPrintFlowPageState extends State<SelectedAggregatedPrintPage> {
                         key: const Key('Aggregated_printButton'),
                         onPressed: _selectedIds.isEmpty || _loadingPdf
                             ? null
-                            : () async {
-                                setState(() => _loadingPdf = true);
-                                try {
-                                  if (_selectedIds.isEmpty) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                            'Vyberte alespoň jednoho účastníka k tisku.'),
-                                        backgroundColor: AppColors.orangeText,
-                                      ),
-                                    );
-                                    return;
-                                  }
-
-                                  if (context.mounted) {
-                                    // Real Print execution (via SystemInterface to avoid OS dialogs in tests)
-                                    await SystemInterface.instance.printPdf(
-                                      onLayout: (_) => ctrl.generateAggregatedPdf(
-                                          _selectedIds.toList()),
-                                      name:
-                                          'Export_Hromadny_${DateTime.now().millisecondsSinceEpoch}',
-                                    );
-
-                                    if (context.mounted) {
-                                      await _showAggregatedConfirmDialog(
-                                          context, ctrl);
-                                    }
-                                  }
-                                } finally {
-                                  if (mounted) {
-                                    setState(() => _loadingPdf = false);
-                                  }
-                                }
-                              },
+                            : () => _handlePrint(context, ctrl),
                         icon: const Icon(Icons.print),
                         label: const Text('Vytisknout vybrané'),
                       ),
@@ -222,6 +158,48 @@ class _EventPrintFlowPageState extends State<SelectedAggregatedPrintPage> {
         ],
       ),
     );
+  }
+
+  Future<void> _handlePrint(
+      BuildContext context, PrintCenterController ctrl) async {
+    if (_selectedIds.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Vyberte alespoň jednoho účastníka k tisku.'),
+          backgroundColor: AppColors.orangeText,
+        ),
+      );
+      return;
+    }
+
+    setState(() => _loadingPdf = true);
+    try {
+      if (context.mounted) {
+        // Real Print execution (via SystemInterface to avoid OS dialogs in tests)
+        await SystemInterface.instance.printPdf(
+          onLayout: (_) =>
+              ctrl.generateAggregatedPdf(_selectedIds.toList()),
+          name: 'Export_Hromadny_${DateTime.now().millisecondsSinceEpoch}',
+        );
+
+        if (context.mounted) {
+          await _showAggregatedConfirmDialog(context, ctrl);
+        }
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Chyba tisku: $e'),
+            backgroundColor: AppColors.orangeText,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _loadingPdf = false);
+      }
+    }
   }
 
   Future<void> _showAggregatedConfirmDialog(

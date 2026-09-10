@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'base_robot.dart';
 
@@ -9,6 +10,20 @@ class EventEditorRobot extends BaseRobot {
   Finder get odkdyInput => findKey('EventRegistrationForm_odkdy_input');
   Finder get dokdyInput => findKey('EventRegistrationForm_dokdy_input');
   Finder get submitButton => findKey('EventRegistrationForm_submit_button');
+
+  Finder get odkdyCalendarIcon => find.descendant(
+        of: odkdyInput,
+        matching: find.byIcon(Icons.calendar_today),
+      );
+
+  Future<void> tapOdkdyCalendarIcon() async {
+    await tap(odkdyCalendarIcon);
+  }
+
+  Future<void> verifyEventName(String expected) async {
+    final field = tester.widget<TextFormField>(nameInput);
+    expect(field.controller?.text, equals(expected));
+  }
 
   Future<void> enterEventName(String name) async {
     await enterText(nameInput, name);

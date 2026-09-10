@@ -149,5 +149,69 @@ void main() {
         controller.dispose();
       });
     });
+
+    group('Date picker dialog interaction', () {
+      testWidgets(
+          'tapping calendar icon opens showDatePicker and selecting date updates text',
+          (tester) async {
+        final controller = TextEditingController();
+        final initialDate = DateTime(2026, 7, 15);
+        await tester.pumpWidget(
+          BaseTestWidget(
+            child: CustomDatePicker(
+              controller: controller,
+              labelText: 'Datum',
+              initialDate: initialDate,
+            ),
+          ),
+        );
+
+        await tester.tap(find.byIcon(Icons.calendar_today));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(DatePickerDialog), findsOneWidget);
+
+        await tester.tap(find.text('OK'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(DatePickerDialog), findsNothing);
+        expect(controller.text, '15.07.2026');
+        controller.dispose();
+      });
+
+      testWidgets(
+          'tapping calendar icon and canceling leaves controller unchanged',
+          (tester) async {
+        final controller = TextEditingController(text: '01.01.2025');
+        final initialDate = DateTime(2026, 7, 15);
+        await tester.pumpWidget(
+          BaseTestWidget(
+            child: CustomDatePicker(
+              controller: controller,
+              labelText: 'Datum',
+              initialDate: initialDate,
+            ),
+          ),
+        );
+
+        await tester.tap(find.byIcon(Icons.calendar_today));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(DatePickerDialog), findsOneWidget);
+
+        final cancelButton = find.text('Zrušit');
+        if (cancelButton.evaluate().isNotEmpty) {
+          await tester.tap(cancelButton);
+        } else {
+          await tester.tap(find.text('Cancel'));
+        }
+        await tester.pumpAndSettle();
+
+        expect(find.byType(DatePickerDialog), findsNothing);
+        expect(controller.text, '01.01.2025');
+        controller.dispose();
+      });
+    });
   });
 }
+

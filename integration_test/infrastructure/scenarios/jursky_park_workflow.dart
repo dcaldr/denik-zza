@@ -469,6 +469,9 @@ Future<void> runJurskyParkWorkflow({
     await eventDetail.verifyPageShown();
 
     // Find Jára Cimrman and navigate to his detail
+    await eventDetail.searchParticipant('Jara Cimran');
+    await eventDetail.verifyNoSearchResults('Jara Cimran');
+    await eventDetail.clearSearch();
     await eventDetail.searchParticipant('${jara.jmeno} ${jara.prijmeni}');
     final hasFilteredDetailButton = await eventDetail.waitForKey(
       'ParticipantListItem_0_detailButton',
@@ -622,6 +625,19 @@ Future<void> runJurskyParkWorkflow({
     }
 
     await newRecord.selectParticipant('Jára Cimrman');
+    await boundedSettle(tester);
+
+    // Realistic check: open birthdate info and dismiss
+    await newRecord.tapBirthdateInfo();
+    await boundedSettle(tester);
+    expect(find.byKey(const Key('NewRecordPage_birthdate_dialog_close')), findsOneWidget);
+    await newRecord.closeBirthdateInfoDialog();
+    await boundedSettle(tester);
+
+    // Realistic check: open date/time change dialog and cancel
+    await newRecord.tapDateTimeChange();
+    await boundedSettle(tester);
+    await newRecord.cancelTimePicker();
     await boundedSettle(tester);
 
     await newRecord.verifyZpusobilostButtonEnabled(true);
@@ -843,6 +859,7 @@ Future<void> runJurskyParkWorkflow({
     await dashboard.navigateToNewRecordPage();
     await newRecord.waitForKey('NewRecordPage_participantAutocomplete');
     await newRecord.selectParticipant('${milada.jmeno} ${milada.prijmeni}');
+    await boundedSettle(tester);
     await newRecord.toggleFirstHistoryRecord();
     newRecord.verifyHistoryExpanded(isExpanded: true);
 
@@ -870,6 +887,18 @@ Future<void> runJurskyParkWorkflow({
     await dbHelpers.verifyRecords(
         participantId: miladaId,
         expectedRecords: world.participants[6].zaznamy);
+
+    // Test quick append print route from NewRecordPage
+    await newRecord.tapPrintAppend();
+    await boundedSettle(tester);
+    await personMode.verifyPageShown();
+    await personMode.waitForKey('PersonMode_appendPrint');
+    expect(personMode.isAppendPrintSelected(), isTrue);
+    // Pop back to continue workflow
+    final poppedFromPersonMode = await tester.binding.handlePopRoute();
+    expect(poppedFromPersonMode, isTrue);
+    await boundedSettle(tester);
+    await newRecord.verifyPageShown();
   });
 
   // ============================================================
@@ -1373,4 +1402,8 @@ Future<void> runJurskyParkWorkflow({
 
     AppLogger.l.i('✅ Database integrity verified: 0 orphaned FKs found');
   });
+}
+
+extension PersonModeFlowRobotExt on PersonModeFlowRobot {
+  bool isAppendPrintSelected() => appendPrintMode.evaluate().isNotEmpty;
 }

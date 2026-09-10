@@ -620,10 +620,15 @@ class NewRecordPageState extends State<NewRecordPage> {
               _refreshParticipantData();
             },
             onBirthdateInfo: () {
-              if (_selectedParticipant?.datumNarozeni == null) return;
+              final birthDate = _selectedParticipant?.datumNarozeni;
+              if (birthDate == null) return;
               setState(() {
                 _showBirthdateInline = !_showBirthdateInline;
               });
+              NewRecordPageDialogs.showBirthdateInfo(
+                context: context,
+                birthDate: birthDate,
+              );
             },
             onRecordsLoaded: (count) {
               if (mounted && _recordCount != count) {
