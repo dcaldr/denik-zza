@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:denik_zza/screens2/widgets/record_list_widget.dart';
 import 'base_robot.dart';
 
 // Import test data models for createRecordFromTestData
@@ -164,6 +165,24 @@ class NewRecordRobot extends BaseRobot {
     return await waitForFieldToClear(
       titleInput,
       timeout: timeout,
+    );
+  }
+
+  /// Toggles the first history record in the history list to expand or collapse it.
+  Future<void> toggleFirstHistoryRecord() async {
+    final historyItems = find.byType(RecordListItem);
+    expect(historyItems, findsAtLeastNWidgets(1),
+        reason: 'Expected at least one history record to toggle');
+    await tap(historyItems.first);
+    await pumpAndSettle();
+  }
+
+  /// Verifies whether a history record item is expanded (showing Icons.expand_less).
+  void verifyHistoryExpanded({required bool isExpanded}) {
+    expect(
+      find.byIcon(Icons.expand_less),
+      isExpanded ? findsOneWidget : findsNothing,
+      reason: 'History record expansion state mismatch',
     );
   }
 }

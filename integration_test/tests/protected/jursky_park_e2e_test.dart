@@ -178,11 +178,38 @@ void main() {
       });
 
       testWidgets(
-          'Changelog: dismissed dialog does not reappear', (tester) async {
+          'Changelog: fresh install does not show dialog', (tester) async {
         final observer = ZzaAppConfig.testNavigatorObserver as TestRouteObserver;
         observer.clearHistory();
 
         await HardcodedTestSetup.setupTestData();
+        app.main();
+        await tester.pump();
+
+        final dashboard = EventListRobot(tester);
+        await dashboard.verifyPageShown();
+
+        expect(
+          find.byKey(const Key('ChangelogDialog_continue')),
+          findsNothing,
+          reason: 'Changelog dialog should not appear on fresh install',
+        );
+
+        final changelogRoutes = observer.getHistory().where(
+          (name) => name == 'ChangelogDialog',
+        ).toList();
+        expect(changelogRoutes.length, 0,
+          reason: 'Changelog dialog should never appear on fresh install');
+      });
+
+      testWidgets(
+          'Changelog: dismissed dialog does not reappear on upgrade', (tester) async {
+        final observer = ZzaAppConfig.testNavigatorObserver as TestRouteObserver;
+        observer.clearHistory();
+
+        await HardcodedTestSetup.setupTestData();
+        final db = DatabaseWrapper.getDatabase();
+        await db.recordVersionRun('0.98.0');
         app.main();
         await tester.pump();
 
@@ -200,7 +227,7 @@ void main() {
           (name) => name == 'ChangelogDialog',
         ).toList();
         expect(changelogRoutes.length, 1,
-          reason: 'Changelog dialog should appear exactly once on fresh app');
+          reason: 'Changelog dialog should appear exactly once on upgraded app');
 
         await dashboard.tapEvent('Test Test Test');
         await boundedSettle(tester);

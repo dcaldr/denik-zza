@@ -69,7 +69,15 @@ class _EventListState extends State<EventList> with RouteAware {
       final lastVersion = await database.getLastVersion();
 
       if (!mounted) return;
+
+      if (lastVersion == null) {
+        // First run on fresh install: record baseline version silently
+        await database.recordVersionRun(currentVersion);
+        return;
+      }
+
       if (lastVersion != currentVersion) {
+        await database.recordVersionRun(currentVersion);
         final changelogContent = await rootBundle.loadString('CHANGELOG.md');
         if (!mounted) return;
         await showChangelogDialog(
@@ -77,7 +85,6 @@ class _EventListState extends State<EventList> with RouteAware {
           changelogMarkdown: changelogContent,
           lastVersion: lastVersion,
         );
-        await database.recordVersionRun(currentVersion);
       }
     } catch (e, st) {
       AppLogger.l.e('[EventList] Changelog check failed', error: e, stackTrace: st);

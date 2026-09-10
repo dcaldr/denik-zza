@@ -16,6 +16,9 @@ Future<void> showChangelogDialog({
   String? lastVersion,
 }) {
   final filteredMarkdown = _filterChangelog(changelogMarkdown, lastVersion);
+  if (filteredMarkdown == null || filteredMarkdown.trim().isEmpty) {
+    return Future.value();
+  }
   return showDialog<void>(
     context: context,
     barrierDismissible: false,
@@ -30,8 +33,8 @@ Future<void> showChangelogDialog({
 /// Filters [rawChangelog] to keep only versions newer than [lastVersion].
 ///
 /// If [lastVersion] is null, the whole changelog is returned.
-/// The filtering is based on the version ordering (not date).
-String _filterChangelog(String rawChangelog, String? lastVersion) {
+/// If no versions are newer than [lastVersion], returns null.
+String? _filterChangelog(String rawChangelog, String? lastVersion) {
   if (lastVersion == null || lastVersion.isEmpty) return rawChangelog;
 
   // Split into version sections by h2 headings (## vX.Y.Z or ## X.Y.Z)
@@ -52,8 +55,7 @@ String _filterChangelog(String rawChangelog, String? lastVersion) {
   }
 
   if (newSections.isEmpty) {
-    // No new versions to show; return full changelog as fallback
-    return rawChangelog;
+    return null;
   }
   return header + newSections.join();
 }

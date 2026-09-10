@@ -842,14 +842,19 @@ Future<void> runJurskyParkWorkflow({
   await logger.step('Create Append Record for Milada', () async {
     await dashboard.navigateToNewRecordPage();
     await newRecord.waitForKey('NewRecordPage_participantAutocomplete');
+    await newRecord.selectParticipant('${milada.jmeno} ${milada.prijmeni}');
+    await newRecord.toggleFirstHistoryRecord();
+    newRecord.verifyHistoryExpanded(isExpanded: true);
+
     final appendRecord = TestRecord(
       nazev: 'Kontrolní pozorování',
       popis: 'Patient continues to improve, ready for activities',
       hoursAgo: 1,
     );
 
-    await newRecord.createRecordFromTestData(
-        '${milada.jmeno} ${milada.prijmeni}', appendRecord);
+    await newRecord.enterTitle(appendRecord.nazev);
+    await newRecord.enterDescription(appendRecord.popis);
+    await newRecord.tapSave();
     await newRecord.waitForFormReady();
 
     final miladaId =
