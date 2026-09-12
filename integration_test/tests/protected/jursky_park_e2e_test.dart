@@ -681,7 +681,7 @@ void main() {
 
         await logger.step('Open calendar picker via start date icon', () async {
           await eventEditor.tapOdkdyCalendarIcon();
-          await tester.pumpAndSettle();
+          await tester.pump(const Duration(milliseconds: 500));
           expect(find.byType(DatePickerDialog), findsOneWidget,
               reason: 'DatePickerDialog should appear after tapping calendar icon');
         });
@@ -693,7 +693,7 @@ void main() {
           } else {
             await tester.tap(find.text('Cancel'));
           }
-          await tester.pumpAndSettle();
+          await tester.pump(const Duration(milliseconds: 500));
 
           expect(find.byType(DatePickerDialog), findsNothing,
               reason: 'DatePickerDialog should be dismissed');

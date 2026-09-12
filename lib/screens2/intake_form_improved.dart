@@ -8,6 +8,7 @@ import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
 import 'package:denik_zza/screens2/participant_registration_form.dart';
 import 'package:denik_zza/screens2/controllers/intake_controller.dart';
 import 'package:denik_zza/database/database_wrapper.dart';
+import 'package:denik_zza/design_system/tokens/app_colors.dart';
 import 'package:denik_zza/utils/app_logger.dart';
 
 /// Improved IntakeForm widget using IntakeController for business logic
@@ -112,6 +113,29 @@ class _NewIntakeFormImprovedState extends State<NewIntakeFormImproved> {
   }
 
   void _onPersonSelected(MemoryOsoba person) async {
+    if (_controller.hasUnsavedChanges) {
+      final discard = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Přepnout účastníka?'),
+          content: const Text('Změnou účastníka se ztratí neuložené změny ve formuláři. Chcete pokračovat?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Zrušit'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.orangeBackground,
+              ),
+              child: const Text('Přepnout účastníka'),
+            ),
+          ],
+        ),
+      );
+      if (discard != true) return;
+    }
     try {
       await _controller.selectPerson(person);
     } catch (e, st) {
@@ -136,6 +160,7 @@ class _NewIntakeFormImprovedState extends State<NewIntakeFormImproved> {
 
   /// Handles save + toast feedback.
   Future<void> _handleSave(bool markAsArrived) async {
+    if (_controller.isSaving) return;
     final currentEventId =
         await DatabaseWrapper.getDatabase().getCurrentEventID();
     if (!mounted) return;
@@ -225,37 +250,66 @@ class _NewIntakeFormImprovedState extends State<NewIntakeFormImproved> {
       },
     );
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Příjímací formulář', key: Key('IntakeForm_title_text')),
-      ),
-      drawer: const AppDrawer(),
-      body: _isLoading
-          ? const Center(
-              key: Key('IntakeForm_loading'),
-              child: CircularProgressIndicator(),
-            )
-          : Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1600),
-          child: Column(
-            children: [
-              // Always show the form since we always have a person (even if new)
-              Expanded(
-                child: IntakeMainContent(
-                  selectedPerson: _controller.selectedPerson,
-                  onFileUploaded: _onFileUploaded,
-                  participantRegistrationForm: formWidget,
-                  personRow: personRow,
-                ),
+    return PopScope(
+      canPop: _controller.selectedPerson == null,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final shouldPop = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Neuložené změny'),
+            content: const Text('Máte neuložené změny. Opravdu chcete odejít?'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: const Text('Zrušit'),
               ),
-              // Always show the bottom row since we always have a form
-              IntakeBottomRow(
-                selectedPerson: _controller.selectedPerson,
-                handleSave: _handleSave,
-                onCancel: _refreshPage,
+              FilledButton(
+                onPressed: () => Navigator.of(ctx).pop(true),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.orangeBackground,
+                ),
+                child: const Text('Odejít'),
               ),
             ],
+          ),
+        );
+        if (shouldPop == true && context.mounted) {
+          Navigator.of(context).pop();
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Příjímací formulář', key: Key('IntakeForm_title_text')),
+        ),
+        drawer: const AppDrawer(),
+        body: _isLoading
+            ? const Center(
+                key: Key('IntakeForm_loading'),
+                child: CircularProgressIndicator(),
+              )
+            : Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1600),
+            child: Column(
+              children: [
+                // Always show the form since we always have a person (even if new)
+                Expanded(
+                  child: IntakeMainContent(
+                    selectedPerson: _controller.selectedPerson,
+                    onFileUploaded: _onFileUploaded,
+                    participantRegistrationForm: formWidget,
+                    personRow: personRow,
+                  ),
+                ),
+                // Always show the bottom row since we always have a form
+                IntakeBottomRow(
+                  selectedPerson: _controller.selectedPerson,
+                  handleSave: _handleSave,
+                  onCancel: _refreshPage,
+                ),
+              ],
+            ),
           ),
         ),
       ),

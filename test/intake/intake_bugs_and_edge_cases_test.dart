@@ -22,9 +22,8 @@ void main() {
     // 1. Intake Double-Tap Behavior (reproducing Bug #1)
     // -------------------------------------------------------------------------
     testWidgets(
-        'Bug #1: Rapid double-tap on save button produces red error toast (neuložen) on second tap while first save succeeds in SQLite',
+        'Bug #1 FIXED: Rapid double-tap on save button is silently ignored — no error toast, exactly 1 save in SQLite',
         (WidgetTester tester) async {
-      // Enable real toast timer scheduling so toast widget stays in tree long enough to inspect
       CenterToast.configureForTests(disableTimers: false);
 
       final db = DatabaseWrapper.getDatabase();
@@ -34,7 +33,6 @@ void main() {
       ));
       await tester.pumpAndSettle();
 
-      // Fill in required participant data
       await tester.enterText(
         find.byKey(const Key('ParticipantRegistrationForm_jmeno_input')),
         'Rychlý',
@@ -49,43 +47,31 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Simulate rapid double-tap on the save button
       final saveButton = find.byKey(const Key('IntakeBottomRow_save_button'));
       await tester.tap(saveButton);
-      await tester.tap(saveButton); // Second tap while controller.isSaving is true
+      await tester.tap(saveButton);
 
-      // Advance clock slightly to allow the second tap's error toast to render in the Overlay
       await tester.pump(const Duration(milliseconds: 50));
 
-      // Observe and document behavior: second tap returns false (controller.isSaving),
-      // producing the red error toast "... neuložen"
       expect(
         find.textContaining('neuložen'),
-        findsOneWidget,
-        reason:
-            'Bug #1: Second rapid tap sees isSaving == true and produces false, showing "... neuložen" toast.',
+        findsNothing,
+        reason: 'Fixed: _handleSave guards with isSaving check, second tap silently ignored.',
       );
-      expect(find.byIcon(Icons.error_outline), findsOneWidget);
 
-      // Settle animations and timers
       await tester.pump(const Duration(seconds: 2));
 
-      // Verify SQLite state reflects the first save correctly (exactly 1 record created)
       final allOsoby = await db.getParticipantsByCurrentEvent();
       final added = allOsoby
           .where((o) => o.jmeno == 'Rychlý' && o.prijmeni == 'Klikac')
           .toList();
 
-      expect(
-        added.length,
-        1,
-        reason:
-            'First save succeeded and created exactly 1 participant in SQLite despite second tap error toast.',
-      );
+      expect(added.length, 1,
+          reason: 'Exactly 1 participant saved despite double-tap.');
     });
 
     testWidgets(
-        'Bug #1 (Save & Arrived): Rapid double-tap on IntakeForm_saveAndArrived_button produces error toast while first save marks participant as arrived',
+        'Bug #1 FIXED (Save & Arrived): Rapid double-tap on arrived button is silently ignored — no error toast, arrived flag set once',
         (WidgetTester tester) async {
       CenterToast.configureForTests(disableTimers: false);
 
@@ -119,9 +105,8 @@ void main() {
 
       expect(
         find.textContaining('neuložen'),
-        findsOneWidget,
-        reason:
-            'Bug #1: Second rapid tap produces false and shows "... neuložen" error toast.',
+        findsNothing,
+        reason: 'Fixed: _handleSave guards with isSaving check, second tap silently ignored.',
       );
 
       await tester.pump(const Duration(seconds: 2));

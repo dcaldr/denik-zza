@@ -1,6 +1,5 @@
 import 'dart:typed_data';
 
-import 'package:denik_zza/database/database_wrapper.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_lek.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_omezeni.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
@@ -181,14 +180,6 @@ class _MockAggregatedPrintService extends PrintCenterService {
 void main() {
   setUpAll(() {
     TestWidgetsFlutterBinding.ensureInitialized();
-  });
-
-  setUp(() {
-    DatabaseWrapper.setTestMode();
-  });
-
-  tearDown(() async {
-    await DatabaseWrapper.dispose();
   });
 
   group('PrintCenterController - Aggregated PDF Generation & Confirm', () {

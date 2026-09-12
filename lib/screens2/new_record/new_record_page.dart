@@ -461,15 +461,68 @@ class NewRecordPageState extends State<NewRecordPage> {
     }
   }
 
-  void _cancelAndReturn() {
-    Navigator.of(context).pop(false);
+  void _cancelAndReturn() async {
+    if (_hasUnsavedChanges) {
+      final discard = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Neuložené změny'),
+          content: const Text('Máte neuložené změny. Opravdu chcete odejít?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Zrušit'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.orangeBackground,
+              ),
+              child: const Text('Odejít'),
+            ),
+          ],
+        ),
+      );
+      if (discard != true) return;
+    }
+    if (mounted) {
+      Navigator.of(context).pop(false);
+    }
   }
 
 
   @override
   Widget build(BuildContext context) {
     final isNarrow = AppBreakpoints.isMobile(MediaQuery.sizeOf(context).width);
-    return Scaffold(
+    return PopScope(
+      canPop: !_hasUnsavedChanges,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final shouldPop = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Neuložené změny'),
+            content: const Text('Máte neuložené změny. Opravdu chcete odejít?'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: const Text('Zrušit'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(ctx).pop(true),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.orangeBackground,
+                ),
+                child: const Text('Odejít'),
+              ),
+            ],
+          ),
+        );
+        if (shouldPop == true && context.mounted) {
+          Navigator.of(context).pop(false);
+        }
+      },
+      child: Scaffold(
       appBar: AppBar(
         title: const Text('Nový záznam úrazu'),
         // Removed disabled edit button and placeholder info button for cleaner interface
@@ -638,7 +691,8 @@ class NewRecordPageState extends State<NewRecordPage> {
           );
         },
       ), // Close LayoutBuilder
-    ); // Close Scaffold
+    ), // Close Scaffold
+    ); // Close PopScope
   }
 
   Future<void> _refreshParticipantData() async {
