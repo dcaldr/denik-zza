@@ -445,6 +445,11 @@ class PrintCenterController extends SafeChangeNotifier {
         result == PrintSimulationResult.resetAndReprint) {
       _simulatedPrinted = false;
 
+      // Intentional full reset: used when physical append fails catastrophically
+      // (e.g. page inserted upside down, skewed, or ruined), destroying both the
+      // existing printed records and the new ones on that physical sheet.
+      // Unmarking person + all records allows a full reprint from scratch.
+      // Granular overrides can still be done via PrintStateManagementPage if needed.
       if (selectedPerson != null) {
         await _service.setParticipantPrintedFlag(selectedPerson.id, false);
         final allIds = _records.map((e) => e.idZaznamu).toList();
