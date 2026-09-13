@@ -42,11 +42,26 @@ class ParticipantRegistrationService {
         // Step 2: Update logic classes with the participant ID and save restrictions
         await _saveRestrictions(participantId, omezeniLogic, lekLogic);
 
+        if (osoba.id != -1) {
+          await resetParticipantPrintStatus(_db, participantId);
+        }
+
         return participantId;
       });
     } catch (e) {
       AppLogger.l.e('Error saving participant with restrictions: $e');
       return null;
+    }
+  }
+
+  /// Resets participant wasPrinted flag and all record isPrinted flags to enforce full reprint
+  static Future<void> resetParticipantPrintStatus(DatabaseInterface db, int participantId) async {
+    await db.setParticipantPrintedValue(participantId, false);
+    final records = await db.getRecordsByParticipantID(participantId);
+    for (final record in records) {
+      if (record.isPrinted) {
+        await db.setRecordPrintedValue(record.idZaznamu, false);
+      }
     }
   }
 

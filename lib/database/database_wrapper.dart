@@ -209,9 +209,13 @@ class DatabaseWrapper {
     try {
       // Idempotent fast-path: teardown may call dispose multiple times
       // (global + local hooks). Avoid double close/reset work.
+      // NOTE: also check _injectedDatabaseInterface — tests can inject a
+      // DatabaseInterface without touching _injectedTestDb, so we must not
+      // short-circuit before clearing it.
       if (_databaseMode == DatabaseMode.production &&
           _injectedTestDb == null &&
-          _cachedImplicitTestDb == null) {
+          _cachedImplicitTestDb == null &&
+          _injectedDatabaseInterface == null) {
         AppLogger.l.d('[DatabaseWrapper.dispose] EARLY RETURN - production mode, no test dbs');
         return;
       }

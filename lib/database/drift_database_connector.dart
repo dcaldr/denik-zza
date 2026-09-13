@@ -622,6 +622,7 @@ class DriftDatabaseConnector implements DatabaseInterface {
       parentPhoneNumber: Value(osoba.telefonRodice),
       eligibleConfirmation: Value(osoba.zpusobilost ?? false),
       nonInfectiousConfirmation: Value(osoba.bezinfekcnost ?? false),
+      wasPrinted: const Value(false),
       insuranceCompanyFK: Value(insCompId),
       zzaActionFK: Value(currentEventId),
       parentName: Value(osoba.jmenoRodice),

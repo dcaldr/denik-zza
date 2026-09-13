@@ -503,7 +503,7 @@ class FileManager {
 
     // 2. Naming & Safety rules
     const int maxFileNameLength = 200;
-    final originalName = source.uri.pathSegments.last;
+    final originalName = path.basename(source.path);
     if (originalName.length > maxFileNameLength) {
       logger.w('Filename too long: $originalName');
       throw FileOperationException('Filename too long');

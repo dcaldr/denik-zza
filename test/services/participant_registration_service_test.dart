@@ -321,5 +321,61 @@ void main() {
       final restrictions = await database.getAllergiesLimitationsByParticipantID(result);
       expect(restrictions.isEmpty, isTrue);
     });
+
+    testWidgets('editing existing participant resets wasPrinted and records isPrinted', (tester) async {
+      final insertedId = await database.addParticipant(ParticipantsCompanion(
+        firstName: const Value('Martin'),
+        lastName: const Value('Kovář'),
+        wasPrinted: const Value(true),
+        zzaActionFK: Value(testEventId),
+      ));
+
+      // Add a printed record for this participant
+      await database.addRecord(RecordsCompanion(
+        title: const Value('Noha'),
+        description: const Value('Podvrtnuty kotnik'),
+        dateAndTime: Value(DateTime.now()),
+        wasPrinted: const Value(true),
+        paramedicFK: const Value(1),
+        participantFK: Value(insertedId),
+      ));
+
+      final existingParticipant = MemoryOsoba.fullNamed(
+        id: insertedId,
+        jmeno: 'Martin',
+        prijmeni: 'Kovář',
+        pohlavi: 1,
+        adresa: 'Brno',
+        cisloPojisteni: null,
+        datumNarozeni: null,
+        jmenoRodice: null,
+        telefonRodice: null,
+        emailRodice: null,
+        zpusobilost: true,
+        bezinfekcnost: true,
+        wasPrinted: true,
+        zdravotniPojistovna: 'VZP',
+        oddil: null,
+        poznamka: null,
+        prisel: true,
+        potvrzeniPath: null,
+      );
+
+      final omezeniLogic = MemoryOmezeniLogic();
+      final lekLogic = MemoryLekLogic();
+      omezeniLogic.items.add('Alergie na pyl');
+
+      await service.saveParticipantWithRestrictions(
+        osoba: existingParticipant,
+        omezeniLogic: omezeniLogic,
+        lekLogic: lekLogic,
+      );
+
+      final updatedPerson = await database.getParticipantByID(insertedId);
+      expect(updatedPerson!.wasPrinted, isFalse, reason: 'Participant wasPrinted must be reset to false');
+
+      final updatedRecords = await database.getRecordsByParticipantID(insertedId);
+      expect(updatedRecords.first.wasPrinted, isFalse, reason: 'Record wasPrinted must be reset to false');
+    });
   });
 }
