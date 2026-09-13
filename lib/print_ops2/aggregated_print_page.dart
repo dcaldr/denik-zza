@@ -175,12 +175,20 @@ class _EventPrintFlowPageState extends State<SelectedAggregatedPrintPage> {
     setState(() => _loadingPdf = true);
     try {
       if (context.mounted) {
-        // Real Print execution (via SystemInterface to avoid OS dialogs in tests)
-        await SystemInterface.instance.printPdf(
+        final printed = await SystemInterface.instance.printPdf(
           onLayout: (_) =>
               ctrl.generateAggregatedPdf(_selectedIds.toList()),
           name: 'Export_Hromadny_${DateTime.now().millisecondsSinceEpoch}',
         );
+
+        if (!printed) {
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Tisk byl zrušen')),
+            );
+          }
+          return;
+        }
 
         if (context.mounted) {
           await _showAggregatedConfirmDialog(context, ctrl);

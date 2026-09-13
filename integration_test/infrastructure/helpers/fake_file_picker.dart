@@ -74,7 +74,7 @@ class FakeFilePicker extends SystemInterface {
   }
 
   @override
-  Future<void> printPdf({
+  Future<bool> printPdf({
     required String name,
     required Future<Uint8List> Function(PdfPageFormat format) onLayout,
     PdfPageFormat format = PdfPageFormat.standard,
@@ -82,6 +82,7 @@ class FakeFilePicker extends SystemInterface {
     bool dynamicLayout = true,
   }) async {
     await onLayout(format);
+    return true;
   }
 }
 
@@ -93,6 +94,7 @@ final class FakePlatformFile extends PlatformFile {
   @override
   final Uri uri;
 
+  final String? _rawPath;
   final Uint8List? _bytes;
   final int? _size;
 
@@ -101,14 +103,15 @@ final class FakePlatformFile extends PlatformFile {
     String? path,
     Uint8List? bytes,
     int? size,
-  })  : uri = path != null
+  })  : _rawPath = path,
+        uri = path != null
             ? (path.startsWith('memory:') ? Uri.parse(path) : Uri.file(path))
             : Uri.parse('memory://$name'),
         _bytes = bytes,
         _size = size;
 
   @override
-  String? get path => uri.scheme == 'file' ? uri.toFilePath() : uri.toString();
+  String? get path => _rawPath ?? (uri.scheme == 'file' ? uri.toFilePath() : uri.toString());
 
   @override
   XFile get xFile =>

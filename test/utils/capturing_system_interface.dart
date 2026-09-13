@@ -124,7 +124,7 @@ class CapturingSystemInterface extends SystemInterface {
   }
 
   @override
-  Future<void> printPdf({
+  Future<bool> printPdf({
     required String name,
     required Future<Uint8List> Function(PdfPageFormat format) onLayout,
     PdfPageFormat format = PdfPageFormat.standard,
@@ -164,6 +164,7 @@ class CapturingSystemInterface extends SystemInterface {
       savedPath: savedPath,
       format: format,
     ));
+    return true;
   }
 
   static Future<void> cleanupOldFiles({

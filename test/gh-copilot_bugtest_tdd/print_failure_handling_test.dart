@@ -8,7 +8,7 @@ class _FailingSystemInterface extends SystemInterface {
   bool shouldThrow = true;
 
   @override
-  Future<void> printPdf({
+  Future<bool> printPdf({
     required String name,
     required Future<Uint8List> Function(PdfPageFormat format) onLayout,
     PdfPageFormat format = PdfPageFormat.standard,
@@ -19,6 +19,7 @@ class _FailingSystemInterface extends SystemInterface {
       throw Exception('Simulated print system failure: printer offline');
     }
     // Normal case: would generate and print PDF
+    return true;
   }
 }
 

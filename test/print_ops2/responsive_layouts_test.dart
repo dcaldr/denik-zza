@@ -15,6 +15,9 @@ import '../utils/base_test_widget.dart';
 
 class _NoopDb implements DatabaseInterface {
   @override
+  Future<T> transaction<T>(Future<T> Function() action) => action();
+
+  @override
   dynamic noSuchMethod(Invocation invocation) =>
       super.noSuchMethod(invocation);
 }

@@ -59,7 +59,14 @@ class PrintCenterService {
           hasSequenceIssue: !isSequenceValid,
         );
       }).toList();
-    }).distinct(); // Use distinct to prevent redundant emissions
+    }).distinct((prev, curr) {
+      if (identical(prev, curr)) return true;
+      if (prev.length != curr.length) return false;
+      for (int i = 0; i < prev.length; i++) {
+        if (prev[i] != curr[i]) return false;
+      }
+      return true;
+    }); // Use distinct with element equality to prevent redundant emissions
   }
 
   Future<List<MemoryZaznam>> getRecords(int participantId) {
@@ -143,5 +150,10 @@ class PrintCenterService {
 
   Future<void> completeCalibration(bool? page1OnTop) {
     return _db.setPrinterPage1OnTop(page1OnTop);
+  }
+
+  /// Runs a sequence of database operations in a single atomic transaction.
+  Future<T> transaction<T>(Future<T> Function() action) {
+    return _db.transaction(action);
   }
 }

@@ -33,7 +33,7 @@ abstract interface class FilePickerInterface {
 
 /// Segregated interface for Printing interactions
 abstract interface class PrintingInterface {
-  Future<void> printPdf({
+  Future<bool> printPdf({
     required String name,
     required Future<Uint8List> Function(PdfPageFormat format) onLayout,
     PdfPageFormat format = PdfPageFormat.standard,
@@ -92,13 +92,13 @@ abstract class SystemInterface implements FilePickerInterface, PrintingInterface
   }) async => null;
 
   @override
-  Future<void> printPdf({
+  Future<bool> printPdf({
     required String name,
     required Future<Uint8List> Function(PdfPageFormat format) onLayout,
     PdfPageFormat format = PdfPageFormat.standard,
     bool usePrinterSettings = false,
     bool dynamicLayout = true,
-  }) async {}
+  }) async => true;
 }
 
 /// The Production implementation that calls the real Native plugins.
@@ -149,7 +149,7 @@ class RealSystemInterface extends SystemInterface {
   }
 
   @override
-  Future<void> printPdf({
+  Future<bool> printPdf({
     required String name,
     required Future<Uint8List> Function(PdfPageFormat format) onLayout,
     PdfPageFormat format = PdfPageFormat.standard,
@@ -174,6 +174,7 @@ class TestSystemInterface extends SystemInterface {
   final List<PlatformFile?> pickSingleQueue = <PlatformFile?>[];
   final List<List<PlatformFile>> pickQueue = <List<PlatformFile>>[];
   Object? mockPrintError;
+  bool mockPrintResult = true;
 
   void enqueuePickResult(PlatformFile? file) => pickSingleQueue.add(file);
   void enqueuePickFilesResult(List<PlatformFile> files) => pickQueue.add(files);
@@ -231,7 +232,7 @@ class TestSystemInterface extends SystemInterface {
   }
 
   @override
-  Future<void> printPdf({
+  Future<bool> printPdf({
     required String name,
     required Future<Uint8List> Function(PdfPageFormat format) onLayout,
     PdfPageFormat format = PdfPageFormat.standard,
@@ -242,5 +243,6 @@ class TestSystemInterface extends SystemInterface {
       throw mockPrintError!;
     }
     await onLayout(format);
+    return mockPrintResult;
   }
 }

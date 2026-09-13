@@ -363,28 +363,29 @@ class PrintCenterController extends SafeChangeNotifier {
 
     for (final pid in ids) {
       try {
-        // 1. Mark person and verify write result.
-        final personUpdated = await _service.setParticipantPrintedFlag(pid, true);
-        if (!personUpdated) {
-          AppLogger.l.w('confirmAggregatedPrint: participant write returned false for id=$pid');
-          failedParticipantIds.add(pid);
-          continue;
-        }
-
-        // 2. Mark all records for this person and verify per-record results.
-        final records = await _service.getRecords(pid);
-        final recIds = records.map((r) => r.idZaznamu).toList();
-        if (recIds.isNotEmpty) {
-          final recordResults =
-              await _service.setMultipleRecordPrintedFlags(recIds, true);
-          final hasRecordFailure = recordResults.any((ok) => !ok);
-          if (hasRecordFailure) {
-            AppLogger.l.w(
-              'confirmAggregatedPrint: record update failures for participant id=$pid',
-            );
-            failedParticipantIds.add(pid);
+        await _service.transaction(() async {
+          // 1. Mark person and verify write result.
+          final personUpdated = await _service.setParticipantPrintedFlag(pid, true);
+          if (!personUpdated) {
+            AppLogger.l.w('confirmAggregatedPrint: participant write returned false for id=$pid');
+            throw Exception('confirmAggregatedPrint: participant write returned false for id=$pid');
           }
-        }
+
+          // 2. Mark all records for this person and verify per-record results.
+          final records = await _service.getRecords(pid);
+          final recIds = records.map((r) => r.idZaznamu).toList();
+          if (recIds.isNotEmpty) {
+            final recordResults =
+                await _service.setMultipleRecordPrintedFlags(recIds, true);
+            final hasRecordFailure = recordResults.any((ok) => !ok);
+            if (hasRecordFailure) {
+              AppLogger.l.w(
+                'confirmAggregatedPrint: record update failures for participant id=$pid',
+              );
+              throw Exception('confirmAggregatedPrint: record update failures for participant id=$pid');
+            }
+          }
+        });
       } catch (e, st) {
         AppLogger.l.e('Error confirming print for person $pid', error: e, stackTrace: st);
         failedParticipantIds.add(pid);
@@ -416,25 +417,27 @@ class PrintCenterController extends SafeChangeNotifier {
 
       // DB persistence update
       if (selectedPerson != null) {
-        // 1. Mark Person as printed
-        await _service.setParticipantPrintedFlag(selectedPerson.id, true);
+        await _service.transaction(() async {
+          // 1. Mark Person as printed
+          await _service.setParticipantPrintedFlag(selectedPerson.id, true);
 
-        // 2. Mark records
-        List<int> recordsToMark = [];
-        if (_mode == PrintMode.full) {
-          // Mark ALL records
-          recordsToMark = _records.map((e) => e.idZaznamu).toList();
-        } else {
-          // Append: Mark only currently unprinted records
-          recordsToMark = _records
-              .where((e) => !e.isPrinted)
-              .map((e) => e.idZaznamu)
-              .toList();
-        }
+          // 2. Mark records
+          List<int> recordsToMark = [];
+          if (_mode == PrintMode.full) {
+            // Mark ALL records
+            recordsToMark = _records.map((e) => e.idZaznamu).toList();
+          } else {
+            // Append: Mark only currently unprinted records
+            recordsToMark = _records
+                .where((e) => !e.isPrinted)
+                .map((e) => e.idZaznamu)
+                .toList();
+          }
 
-        if (recordsToMark.isNotEmpty) {
-          await _service.setMultipleRecordPrintedFlags(recordsToMark, true);
-        }
+          if (recordsToMark.isNotEmpty) {
+            await _service.setMultipleRecordPrintedFlags(recordsToMark, true);
+          }
+        });
 
         if (isDisposed) return; // Prevent useless load/PDF check if unmounted
 
@@ -451,11 +454,13 @@ class PrintCenterController extends SafeChangeNotifier {
       // Unmarking person + all records allows a full reprint from scratch.
       // Granular overrides can still be done via PrintStateManagementPage if needed.
       if (selectedPerson != null) {
-        await _service.setParticipantPrintedFlag(selectedPerson.id, false);
-        final allIds = _records.map((e) => e.idZaznamu).toList();
-        if (allIds.isNotEmpty) {
-          await _service.setMultipleRecordPrintedFlags(allIds, false);
-        }
+        await _service.transaction(() async {
+          await _service.setParticipantPrintedFlag(selectedPerson.id, false);
+          final allIds = _records.map((e) => e.idZaznamu).toList();
+          if (allIds.isNotEmpty) {
+            await _service.setMultipleRecordPrintedFlags(allIds, false);
+          }
+        });
 
         if (isDisposed) return; // Prevent useless load/PDF check if unmounted
 

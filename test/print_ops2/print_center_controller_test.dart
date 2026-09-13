@@ -69,6 +69,9 @@ class MockPrintCenterService extends PrintCenterService {
 
   @override
   Future<bool> setRecordPrintedFlag(int recordId, bool isPrinted) async => true;
+
+  @override
+  Future<T> transaction<T>(Future<T> Function() action) => action();
 }
 
 class FailingService extends MockPrintCenterService {

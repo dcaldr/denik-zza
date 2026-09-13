@@ -19,7 +19,7 @@ import '../../integration_test/infrastructure/data/shared_infrastructure.dart';
 /// but captures and physically persists generated PDF layouts to the active event folder.
 class SimulatedPersistedSystemInterface extends SystemInterface {
   @override
-  Future<void> printPdf({
+  Future<bool> printPdf({
     required String name,
     required Future<Uint8List> Function(PdfPageFormat format) onLayout,
     PdfPageFormat format = PdfPageFormat.standard,
@@ -64,6 +64,7 @@ class SimulatedPersistedSystemInterface extends SystemInterface {
       AppLogger.l.e('❌ Failed to save simulated print PDF: $e',
           error: e, stackTrace: st);
     }
+    return true;
   }
 }
 

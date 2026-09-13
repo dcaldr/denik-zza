@@ -14,6 +14,9 @@ import '../utils/base_test_widget.dart';
 
 class _NoopDb implements DatabaseInterface {
   @override
+  Future<T> transaction<T>(Future<T> Function() action) => action();
+
+  @override
   dynamic noSuchMethod(Invocation invocation) =>
       super.noSuchMethod(invocation);
 }
@@ -24,7 +27,7 @@ class _ThrowingSystemInterface extends TestSystemInterface {
   _ThrowingSystemInterface({required this.errorToThrow});
 
   @override
-  Future<void> printPdf({
+  Future<bool> printPdf({
     required String name,
     required Future<Uint8List> Function(PdfPageFormat format) onLayout,
     PdfPageFormat format = PdfPageFormat.standard,

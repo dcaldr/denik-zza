@@ -109,11 +109,19 @@ class ModeAndPreviewStage extends StatelessWidget {
                               if (proceed != true) return;
                             }
 
-                            await SystemInterface.instance.printPdf(
+                            final printed = await SystemInterface.instance.printPdf(
                               onLayout: (_) => ctrl.generateCurrentPdf(),
                               name:
                                   'Osoba_${ctrl.selected?.id ?? "export"}_${ctrl.mode == PrintMode.append ? "Dostisk" : "Uplny"}',
                             );
+                            if (!printed) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text('Tisk byl zrušen')),
+                                );
+                              }
+                              return;
+                            }
                             if (context.mounted) {
                               await _showConfirmDialog(context, ctrl,
                                   onReprint: runPrintCycle);
