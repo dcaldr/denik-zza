@@ -514,8 +514,10 @@ class FileManager {
       final int maxUploadFileSize = ZzaAppConfig.zpusobilostMaxUploadBytes;
       if (size > maxUploadFileSize) {
         logger.w('File too large: ${source.path} ($size bytes)');
-        throw FileOperationException('File too large');
+        throw FileTooLargeException(actualBytes: size, maxBytes: maxUploadFileSize);
       }
+    } on FileTooLargeException {
+      rethrow;
     } catch (e) {
       logger.e('Error inspecting source file: $e');
       throw FileOperationException('Failed to inspect source file', e);

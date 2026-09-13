@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+// ignore: depend_on_referenced_packages
+import 'package:cross_file/cross_file.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:pdf/pdf.dart';
 
@@ -10,48 +12,65 @@ import 'package:denik_zza/services/system/system_interface.dart';
 /// Configure mock result in setUp:
 /// ```dart
 /// final fakeFilePicker = FakeFilePicker();
-/// FilePicker.platform = fakeFilePicker;
-/// fakeFilePicker.setMockResult(FilePickerResult([
-///   PlatformFile(path: 'path/to/file.pdf', name: 'file.pdf', size: 1024),
-/// ]));
+/// SystemInterface.registerWith(fakeFilePicker);
+/// fakeFilePicker.setMockResult(PlatformFile(
+///   path: 'path/to/file.pdf',
+///   name: 'file.pdf',
+///   size: 1024,
+/// ));
 /// ```
-///
-/// Then when your app calls `FilePicker.platform.pickFiles(...)`,
-/// it will return the mock result instead of opening a native dialog.
-class FakeFilePicker implements SystemInterface {
-  FilePickerResult? _mockResult;
+class FakeFilePicker extends SystemInterface {
+  PlatformFile? _mockResult;
+  List<PlatformFile>? _mockFilesResult;
   Object? _mockError;
 
-  /// Set the result that pickFiles() will return.
-  void setMockResult(FilePickerResult? result) {
+  /// Set the single-file result that pickSingleFile() or pickFiles() will return.
+  void setMockResult(PlatformFile? result) {
     _mockResult = result;
+    _mockFilesResult = result != null ? [result] : <PlatformFile>[];
     _mockError = null;
   }
 
-  /// Set an error that pickFiles() will throw.
+  /// Set multiple files result that pickFiles() will return.
+  void setMockFilesResult(List<PlatformFile> results) {
+    _mockFilesResult = results;
+    _mockResult = results.isNotEmpty ? results.first : null;
+    _mockError = null;
+  }
+
+  /// Set an error that pick operations will throw.
   void setMockError(Object error) {
     _mockError = error;
     _mockResult = null;
+    _mockFilesResult = null;
   }
 
   @override
-  Future<FilePickerResult?> pickFiles({
+  Future<PlatformFile?> pickSingleFile({
     String? dialogTitle,
     String? initialDirectory,
     FileType type = FileType.any,
     List<String>? allowedExtensions,
-    dynamic onFileLoading,
-    bool allowCompression = true,
-    bool allowMultiple = false,
-    bool withData = false,
-    bool withReadStream = false,
-    bool lockParentWindow = false,
-    bool readSequential = false,
+    Function(FilePickerStatus)? onFileLoading,
   }) async {
     if (_mockError != null) {
       throw _mockError!;
     }
     return _mockResult;
+  }
+
+  @override
+  Future<List<PlatformFile>> pickFiles({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+  }) async {
+    if (_mockError != null) {
+      throw _mockError!;
+    }
+    return _mockFilesResult ?? (_mockResult != null ? [_mockResult!] : <PlatformFile>[]);
   }
 
   @override
@@ -64,4 +83,46 @@ class FakeFilePicker implements SystemInterface {
   }) async {
     await onLayout(format);
   }
+}
+
+/// A concrete test implementation of [PlatformFile] for mocks and fakes.
+final class FakePlatformFile extends PlatformFile {
+  @override
+  final String name;
+
+  @override
+  final Uri uri;
+
+  final Uint8List? _bytes;
+  final int? _size;
+
+  FakePlatformFile({
+    required this.name,
+    String? path,
+    Uint8List? bytes,
+    int? size,
+  })  : uri = path != null
+            ? (path.startsWith('memory:') ? Uri.parse(path) : Uri.file(path))
+            : Uri.parse('memory://$name'),
+        _bytes = bytes,
+        _size = size;
+
+  @override
+  String? get path => uri.scheme == 'file' ? uri.toFilePath() : uri.toString();
+
+  @override
+  XFile get xFile =>
+      _bytes != null ? XFile.fromData(_bytes, name: name) : XFile(path ?? name);
+
+  @override
+  int? lengthSync() => _size ?? _bytes?.length;
+
+  @override
+  Future<int> length() async => lengthSync() ?? 0;
+
+  @override
+  Future<Uint8List> readAsBytes() async => _bytes ?? Uint8List(0);
+
+  @override
+  Stream<Uint8List> readAsByteStream() => Stream.value(_bytes ?? Uint8List(0));
 }

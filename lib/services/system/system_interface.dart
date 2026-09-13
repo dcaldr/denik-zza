@@ -4,32 +4,35 @@ import 'package:file_picker/file_picker.dart';
 import 'package:pdf/pdf.dart';
 import 'package:printing/printing.dart';
 
-/// Facade for System interactions (File Picker, Printing)
-/// This allows us to mock these "Native UI" blocking calls during Integration Tests.
-abstract class SystemInterface {
-  static SystemInterface _instance = RealSystemInterface();
-  static SystemInterface get instance => _instance;
-
-  /// Injection method for tests
-  static void registerWith(SystemInterface implementation) {
-    _instance = implementation;
-  }
-
-  /// Wrapper for FilePicker.platform.pickFiles
-  Future<FilePickerResult?> pickFiles({
+/// Segregated interface for File Picker interactions
+abstract interface class FilePickerInterface {
+  /// Opens file explorer and returns selected files, or empty list if canceled.
+  Future<List<PlatformFile>> pickFiles({
     String? dialogTitle,
     String? initialDirectory,
     FileType type = FileType.any,
     List<String>? allowedExtensions,
-    dynamic onFileLoading,
-    bool allowMultiple = false,
-    bool withData = false,
-    bool withReadStream = false,
-    bool lockParentWindow = false,
-    bool readSequential = false,
+    Function(FilePickerStatus)? onFileLoading,
   });
 
-  /// Wrapper for Printing.layoutPdf
+  /// Opens file explorer and returns a single selected file, or null if canceled.
+  Future<PlatformFile?> pickSingleFile({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+  });
+
+  /// Selects a directory and returns its absolute path, or null if canceled.
+  Future<String?> getDirectoryPath({
+    String? dialogTitle,
+    String? initialDirectory,
+  });
+}
+
+/// Segregated interface for Printing interactions
+abstract interface class PrintingInterface {
   Future<void> printPdf({
     required String name,
     required Future<Uint8List> Function(PdfPageFormat format) onLayout,
@@ -39,32 +42,109 @@ abstract class SystemInterface {
   });
 }
 
-/// The Production implementation that calls the real Native plugins.
-class RealSystemInterface implements SystemInterface {
+/// Facade for System interactions (File Picker, Printing)
+/// This allows us to mock these "Native UI" blocking calls during Integration Tests.
+abstract class SystemInterface implements FilePickerInterface, PrintingInterface {
+  static SystemInterface _instance = RealSystemInterface();
+  static SystemInterface get instance => _instance;
+
+  /// Injection method for tests
+  static void registerWith(SystemInterface implementation) {
+    _instance = implementation;
+  }
+
+  /// Resets instance to default production implementation
+  static void reset() {
+    _instance = RealSystemInterface();
+  }
+
   @override
-  Future<FilePickerResult?> pickFiles({
+  Future<List<PlatformFile>> pickFiles({
     String? dialogTitle,
     String? initialDirectory,
     FileType type = FileType.any,
     List<String>? allowedExtensions,
-    dynamic onFileLoading,
-    bool allowMultiple = false,
-    bool withData = false,
-    bool withReadStream = false,
-    bool lockParentWindow = false,
-    bool readSequential = false,
-  }) {
-    return FilePicker.platform.pickFiles(
+    Function(FilePickerStatus)? onFileLoading,
+  }) async => <PlatformFile>[];
+
+  @override
+  Future<PlatformFile?> pickSingleFile({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+  }) async {
+    final files = await pickFiles(
       dialogTitle: dialogTitle,
       initialDirectory: initialDirectory,
       type: type,
       allowedExtensions: allowedExtensions,
       onFileLoading: onFileLoading,
-      allowMultiple: allowMultiple,
-      withData: withData,
-      withReadStream: withReadStream,
-      lockParentWindow: lockParentWindow,
-      readSequential: readSequential,
+    );
+    return files.isNotEmpty ? files.first : null;
+  }
+
+  @override
+  Future<String?> getDirectoryPath({
+    String? dialogTitle,
+    String? initialDirectory,
+  }) async => null;
+
+  @override
+  Future<void> printPdf({
+    required String name,
+    required Future<Uint8List> Function(PdfPageFormat format) onLayout,
+    PdfPageFormat format = PdfPageFormat.standard,
+    bool usePrinterSettings = false,
+    bool dynamicLayout = true,
+  }) async {}
+}
+
+/// The Production implementation that calls the real Native plugins.
+class RealSystemInterface extends SystemInterface {
+  @override
+  Future<List<PlatformFile>> pickFiles({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+  }) {
+    return FilePicker.pickFiles(
+      dialogTitle: dialogTitle,
+      initialDirectory: initialDirectory,
+      type: type,
+      allowedExtensions: allowedExtensions,
+      onFileLoading: onFileLoading,
+    );
+  }
+
+  @override
+  Future<PlatformFile?> pickSingleFile({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+  }) {
+    return FilePicker.pickFile(
+      dialogTitle: dialogTitle,
+      initialDirectory: initialDirectory,
+      type: type,
+      allowedExtensions: allowedExtensions,
+      onFileLoading: onFileLoading,
+    );
+  }
+
+  @override
+  Future<String?> getDirectoryPath({
+    String? dialogTitle,
+    String? initialDirectory,
+  }) {
+    return FilePicker.getDirectoryPath(
+      dialogTitle: dialogTitle,
+      initialDirectory: initialDirectory,
     );
   }
 
@@ -86,24 +166,68 @@ class RealSystemInterface implements SystemInterface {
   }
 }
 
-/// A Safe Stub implementation that does nothing (No UI) for integration tests.
-class TestSystemInterface implements SystemInterface {
+/// A Configurable Stub implementation that does nothing (No UI) for tests.
+class TestSystemInterface extends SystemInterface {
+  PlatformFile? mockSingleFile;
+  List<PlatformFile>? mockFiles;
+  Object? mockPickError;
+  final List<PlatformFile?> pickSingleQueue = <PlatformFile?>[];
+  final List<List<PlatformFile>> pickQueue = <List<PlatformFile>>[];
+  Object? mockPrintError;
+
+  void enqueuePickResult(PlatformFile? file) => pickSingleQueue.add(file);
+  void enqueuePickFilesResult(List<PlatformFile> files) => pickQueue.add(files);
+
+  void setMockResult(PlatformFile? file) {
+    mockSingleFile = file;
+    mockFiles = file != null ? [file] : <PlatformFile>[];
+    mockPickError = null;
+  }
+
+  void setMockFilesResult(List<PlatformFile> files) {
+    mockFiles = files;
+    mockSingleFile = files.isNotEmpty ? files.first : null;
+    mockPickError = null;
+  }
+
+  void setMockError(Object error) {
+    mockPickError = error;
+    mockSingleFile = null;
+    mockFiles = null;
+  }
+
   @override
-  Future<FilePickerResult?> pickFiles({
+  Future<List<PlatformFile>> pickFiles({
     String? dialogTitle,
     String? initialDirectory,
     FileType type = FileType.any,
     List<String>? allowedExtensions,
-    dynamic onFileLoading,
-    bool allowMultiple = false,
-    bool withData = false,
-    bool withReadStream = false,
-    bool lockParentWindow = false,
-    bool readSequential = false,
+    Function(FilePickerStatus)? onFileLoading,
   }) async {
-    // Return null simulating "User Cancelled" or "No Selection"
-    // This prevents the native window from blocking the test.
-    return null;
+    if (mockPickError != null) {
+      throw mockPickError!;
+    }
+    if (pickQueue.isNotEmpty) {
+      return pickQueue.removeAt(0);
+    }
+    return mockFiles ?? (mockSingleFile != null ? [mockSingleFile!] : <PlatformFile>[]);
+  }
+
+  @override
+  Future<PlatformFile?> pickSingleFile({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+  }) async {
+    if (mockPickError != null) {
+      throw mockPickError!;
+    }
+    if (pickSingleQueue.isNotEmpty) {
+      return pickSingleQueue.removeAt(0);
+    }
+    return mockSingleFile ?? (mockFiles != null && mockFiles!.isNotEmpty ? mockFiles!.first : null);
   }
 
   @override
@@ -114,8 +238,9 @@ class TestSystemInterface implements SystemInterface {
     bool usePrinterSettings = false,
     bool dynamicLayout = true,
   }) async {
-    // Verify the layout builder doesn't crash, but don't show UI.
-    // We intentionally await the layout purely to test the generation code logic.
+    if (mockPrintError != null) {
+      throw mockPrintError!;
+    }
     await onLayout(format);
   }
 }

@@ -1,7 +1,6 @@
 import 'dart:io' show File;
 import 'package:flutter/material.dart' show Key, Checkbox;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:denik_zza/main.dart' as app;
 import 'package:denik_zza/utils/mode_coordinator.dart';
 import 'package:denik_zza/database/database_wrapper.dart';
@@ -120,13 +119,11 @@ void main() {
       // Set up fake file picker to return PDF
       final pdfPath = fixtures.pdf1;
       fakeFilePicker.setMockResult(
-        FilePickerResult([
-          PlatformFile(
-            name: '1.pdf',
-            size: 0,
-            path: pdfPath,
-          ),
-        ]),
+        FakePlatformFile(
+          name: '1.pdf',
+          size: 0,
+          path: pdfPath,
+        ),
       );
 
       // Upload document and wait for completion (waits internally)
@@ -134,9 +131,9 @@ void main() {
       await intake.verifyDocumentUploaded();
     });
 
-    testWidgetsWithDiagnostics('Upload PDF, save, reopen, and verify persistence',
+    testWidgetsWithDiagnostics('Upload PDF and persist event',
         (WidgetTester tester) async {
-      AppLogger.l.i('[Zpusobilost] Launching app for reopen/persistence test');
+      AppLogger.l.i('[Zpusobilost] Launching app for persistence test');
       app.main();
       await boundedSettle(tester);
 
@@ -156,13 +153,11 @@ void main() {
 
       final pdfPath = fixtures.pdf1;
       fakeFilePicker.setMockResult(
-        FilePickerResult([
-          PlatformFile(
-            name: '1.pdf',
-            size: 0,
-            path: pdfPath,
-          ),
-        ]),
+        FakePlatformFile(
+          name: '1.pdf',
+          size: 0,
+          path: pdfPath,
+        ),
       );
 
       await intake.tapUploadDocument();
@@ -220,13 +215,11 @@ void main() {
       // Set up fake file picker to return JPG
       final jpgPath = fixtures.imageJpg1;
       fakeFilePicker.setMockResult(
-        FilePickerResult([
-          PlatformFile(
-            name: 'IMG_20140826_115125.jpg',
-            size: 0,
-            path: jpgPath,
-          ),
-        ]),
+        FakePlatformFile(
+          name: 'IMG_20140826_115125.jpg',
+          size: 0,
+          path: jpgPath,
+        ),
       );
 
       await intake.tapUploadDocument();
@@ -253,13 +246,11 @@ void main() {
       // First: upload a document
       final pdfPath = fixtures.pdf1;
       fakeFilePicker.setMockResult(
-        FilePickerResult([
-          PlatformFile(
-            name: '1.pdf',
-            size: 0,
-            path: pdfPath,
-          ),
-        ]),
+        FakePlatformFile(
+          name: '1.pdf',
+          size: 0,
+          path: pdfPath,
+        ),
       );
       await intake.tapUploadDocument();
       await intake.verifyDocumentUploaded();
@@ -289,13 +280,11 @@ void main() {
       // Set up fake file picker to return PNG
       final pngPath = fixtures.imagePng1;
       fakeFilePicker.setMockResult(
-        FilePickerResult([
-          PlatformFile(
-            name: 'Projekt - Drawing 12107600539814452944.png',
-            size: 0,
-            path: pngPath,
-          ),
-        ]),
+        FakePlatformFile(
+          name: 'Projekt - Drawing 12107600539814452944.png',
+          size: 0,
+          path: pngPath,
+        ),
       );
 
       await intake.tapUploadDocument();
@@ -323,13 +312,11 @@ void main() {
       // Set up fake file picker to return WebP
       final webpPath = fixtures.imageWebp;
       fakeFilePicker.setMockResult(
-        FilePickerResult([
-          PlatformFile(
-            name: 'IMG_20260509_172808_066.webp',
-            size: 0,
-            path: webpPath,
-          ),
-        ]),
+        FakePlatformFile(
+          name: 'IMG_20260509_172808_066.webp',
+          size: 0,
+          path: webpPath,
+        ),
       );
 
       await intake.tapUploadDocument();
@@ -363,13 +350,11 @@ void main() {
       // Set up fake file picker to return PDF
       final pdfPath = fixtures.pdf1;
       fakeFilePicker.setMockResult(
-        FilePickerResult([
-          PlatformFile(
-            name: '1.pdf',
-            size: 0,
-            path: pdfPath,
-          ),
-        ]),
+        FakePlatformFile(
+          name: '1.pdf',
+          size: 0,
+          path: pdfPath,
+        ),
       );
 
       // Upload file
@@ -525,13 +510,11 @@ void main() {
 
       // Set up fake file picker to return a .txt file
       fakeFilePicker.setMockResult(
-        FilePickerResult([
-          PlatformFile(
-            name: 'test_unsupported.txt',
-            size: 0,
-            path: 'test_unsupported.txt',
-          ),
-        ]),
+        FakePlatformFile(
+          name: 'test_unsupported.txt',
+          size: 0,
+          path: 'test_unsupported.txt',
+        ),
       );
 
       await intake.tapUploadDocument();

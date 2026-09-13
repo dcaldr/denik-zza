@@ -1,19 +1,17 @@
 import 'dart:async';
+import 'dart:typed_data';
 
+import 'package:denik_zza/design_system/tokens/app_radii.dart';
+import 'package:denik_zza/design_system/tokens/app_spacing.dart';
 import 'package:denik_zza/screens2/csv/table_overview_screen.dart';
 import 'package:denik_zza/screens2/widgets/app_drawer.dart';
 import 'package:denik_zza/services/csv_import_service.dart';
 import 'package:denik_zza/services/models/csv_import_payload.dart';
-import 'package:denik_zza/input/file_manager.dart';
+import 'package:denik_zza/services/system/system_interface.dart';
 import 'package:denik_zza/utils/app_logger.dart';
-import 'package:denik_zza/utils/file_exceptions.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:logger/logger.dart';
-import 'package:denik_zza/design_system/tokens/app_spacing.dart';
-import 'package:denik_zza/design_system/tokens/app_radii.dart';
-import 'package:denik_zza/services/system/system_interface.dart';
 
 /// Entry screen for the CSV review flow allowing the operator to pick a file
 /// and launch the table overview review experience.
@@ -42,15 +40,8 @@ class _CsvImportScreenState extends State<CsvImportScreen> {
   String? _errorMessage;
   bool _isPicking = false;
   bool _isNavigating = false;
-  String? _tempFilePath;
 
   bool get _canContinue => _selectedPayload != null && !_isNavigating;
-
-  @override
-  void dispose() {
-    unawaited(_cleanupTempFile());
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -113,7 +104,6 @@ class _CsvImportScreenState extends State<CsvImportScreen> {
                 ],
               ),
               const SizedBox(height: 16),
-              // TODO: Add drag-and-drop support for CSV uploads.
             ],
           ),
         ),
@@ -130,7 +120,6 @@ class _CsvImportScreenState extends State<CsvImportScreen> {
         ? theme.colorScheme.onSurface
         : theme.colorScheme.onSurfaceVariant;
 
-    // Make the entire container clickable, but only filename selectable
     return InkWell(
       key: const Key('CsvImportScreen_file_box'),
       onTap: _isPicking ? null : _handlePickPressed,
@@ -149,14 +138,12 @@ class _CsvImportScreenState extends State<CsvImportScreen> {
                   Text(
                     'Vybraný soubor: ',
                     key: const Key('CsvImportScreen_file_label_prefix'),
-                    style:
-                        theme.textTheme.bodyLarge?.copyWith(color: textColor),
+                    style: theme.textTheme.bodyLarge?.copyWith(color: textColor),
                   ),
                   SelectableText(
-                    _selectedFileName ?? "(bez názvu)",
+                    _selectedFileName ?? '(bez názvu)',
                     key: const Key('CsvImportScreen_file_name'),
-                    style:
-                        theme.textTheme.bodyLarge?.copyWith(color: textColor),
+                    style: theme.textTheme.bodyLarge?.copyWith(color: textColor),
                   ),
                 ],
               )
@@ -179,24 +166,20 @@ class _CsvImportScreenState extends State<CsvImportScreen> {
     });
 
     try {
-      final FilePickerResult? result = await SystemInterface.instance.pickFiles(
-        allowMultiple: false,
+      final PlatformFile? file = await SystemInterface.instance.pickSingleFile(
         type: FileType.custom,
         allowedExtensions: const <String>['csv'],
-        withData: true,
-        withReadStream: true,
       );
       if (!mounted) {
         return;
       }
-      if (result == null || result.files.isEmpty) {
+      if (file == null) {
         setState(() {
           _isPicking = false;
         });
         return;
       }
 
-      final PlatformFile file = result.files.single;
       if (!_hasCsvExtension(file)) {
         setState(() {
           _selectedPayload = null;
@@ -216,16 +199,15 @@ class _CsvImportScreenState extends State<CsvImportScreen> {
         _selectedPayload = payload;
         _selectedFileName =
             file.name.trim().isEmpty ? 'import.csv' : file.name.trim();
-        if (payload == null) {
-          _errorMessage = 'Soubor se nepodařilo připravit.';
-        } else {
-          _errorMessage = null;
-        }
+        _errorMessage = payload == null ? 'Soubor se nepodařilo připravit.' : null;
         _isPicking = false;
       });
     } catch (error, stackTrace) {
-      _logger.e('$csvImportFlowLogTag: Failed to pick CSV file.',
-          error: error, stackTrace: stackTrace);
+      _logger.e(
+        '$csvImportFlowLogTag: Failed to pick CSV file.',
+        error: error,
+        stackTrace: stackTrace,
+      );
       if (!mounted) {
         return;
       }
@@ -265,10 +247,6 @@ class _CsvImportScreenState extends State<CsvImportScreen> {
       return;
     }
 
-    if (_tempFilePath != null) {
-      await _cleanupTempFile();
-    }
-
     setState(() {
       _isNavigating = false;
     });
@@ -294,22 +272,10 @@ class _CsvImportScreenState extends State<CsvImportScreen> {
     final String displayName =
         file.name.trim().isEmpty ? 'import.csv' : file.name.trim();
 
-    if (kIsWeb) {
-      final Uint8List? bytes = file.bytes;
-      if (bytes == null) {
-        _logger.e(
-          '$csvImportFlowLogTag: File picker did not provide bytes for web payload. Name: ${file.name}',
-        );
-        _showSnackBar('Soubor se nepodařilo načíst z prohlížeče.');
-        return null;
-      }
-      await _cleanupTempFile();
-      return CsvImportPayload.fromBytes(bytes: bytes, displayName: displayName);
-    }
-
     final String? existingPath = file.path;
-    if (existingPath != null && existingPath.isNotEmpty) {
-      await _cleanupTempFile();
+    if (existingPath != null &&
+        existingPath.isNotEmpty &&
+        !existingPath.startsWith('memory:')) {
       return CsvImportPayload.fromPath(
         path: existingPath,
         displayName: displayName,
@@ -317,75 +283,21 @@ class _CsvImportScreenState extends State<CsvImportScreen> {
     }
 
     try {
-      final Uint8List? bytes = await _resolveBytes(file);
-      if (bytes == null || bytes.isEmpty) {
+      final Uint8List bytes = await file.readAsBytes();
+      if (bytes.isEmpty) {
         throw StateError('No CSV data available for payload.');
       }
-      await _cleanupTempFile();
-      final String tempPath = await FileManager().writeTempCsvBytes(
-        bytes,
-        suggestedName: displayName,
-      );
-      _tempFilePath = tempPath;
-      return CsvImportPayload.fromPath(
-        path: tempPath,
-        displayName: displayName,
-      );
-    } catch (error, stackTrace) {
-      _logger.e('$csvImportFlowLogTag: Failed to prepare CSV payload.',
-          error: error, stackTrace: stackTrace);
-      if (mounted) {
-        if (error is TempFileException || error is FileOperationException) {
-          _showSnackBar('Nepodařilo se uložit dočasný soubor. Zkuste to znovu.');
-        } else {
-          _showSnackBar('Soubor se nepodařilo připravit. Zkuste to prosím znovu.');
-        }
-      }
-      return null;
-    }
-  }
-
-  Future<Uint8List?> _resolveBytes(PlatformFile file) async {
-    final Uint8List? inMemoryBytes = file.bytes;
-    if (inMemoryBytes != null) {
-      return inMemoryBytes;
-    }
-
-    final Stream<List<int>>? stream = file.readStream;
-    if (stream == null) {
-      return null;
-    }
-
-    final List<int> buffer = <int>[];
-    try {
-      await for (final List<int> chunk in stream) {
-        buffer.addAll(chunk);
-      }
-      return Uint8List.fromList(buffer);
+      return CsvImportPayload.fromBytes(bytes: bytes, displayName: displayName);
     } catch (error, stackTrace) {
       _logger.e(
-        '$csvImportFlowLogTag: Failed while reading CSV stream.',
+        '$csvImportFlowLogTag: Failed to prepare CSV payload.',
         error: error,
         stackTrace: stackTrace,
       );
+      if (mounted) {
+        _showSnackBar('Soubor se nepodařilo připravit. Zkuste to prosím znovu.');
+      }
       return null;
-    }
-  }
-
-  Future<void> _cleanupTempFile() async {
-    if (_tempFilePath == null) {
-      return;
-    }
-    try {
-      await FileManager().deleteTempFile(_tempFilePath!);
-    } catch (error, stackTrace) {
-      _logger.w(
-        '$csvImportFlowLogTag: Failed to delete temporary CSV file created during import.',
-        error: error,
-        stackTrace: stackTrace,
-      );
-    } finally {
-      _tempFilePath = null;
     }
   }
 

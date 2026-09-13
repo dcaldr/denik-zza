@@ -1,4 +1,3 @@
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:denik_zza/design_system/zza_app_config.dart';
@@ -24,9 +23,9 @@ void main() {
 
     // Use a synthetic picked file to avoid writing to system temp (Windows/AV flakiness)
     final fake = FakeFilePicker();
-    fake.setMockResult(FilePickerResult([
-      PlatformFile(name: 'bigfile.pdf', path: 'memory://bigfile.pdf', size: 3),
-    ]));
+    fake.setMockResult(
+      FakePlatformFile(name: 'bigfile.pdf', path: 'memory://bigfile.pdf', size: 3),
+    );
     SystemInterface.registerWith(fake);
 
     // Build UI with a Scaffold so SnackBar can be shown
@@ -46,6 +45,7 @@ void main() {
     expect(find.textContaining('Soubor je příliš velký'), findsOneWidget);
 
     // Cleanup
+    SystemInterface.reset();
     ZzaAppConfig.testMaxUploadBytesForTests = null;
     FileManager().setTestCopyToEventFolderHook(null);
   });

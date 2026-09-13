@@ -353,7 +353,7 @@ void _checkAndRecoverCorruptedDatabase(File dbFile) {
       try {
         testDb.execute('PRAGMA integrity_check(1);');
       } finally {
-        testDb.dispose();
+        testDb.close();
       }
     } catch (e, st) {
       AppLogger.l.e('[Database] Physical corruption detected in SQLite file!', error: e, stackTrace: st);

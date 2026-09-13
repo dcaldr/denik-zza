@@ -1,11 +1,10 @@
 import 'package:denik_zza/services/system/system_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:pdf/pdf.dart';
 import 'dart:typed_data';
 
 // T3: Inline test double - SystemInterface that throws on printPdf
-class _FailingSystemInterface implements SystemInterface {
+class _FailingSystemInterface extends SystemInterface {
   bool shouldThrow = true;
 
   @override
@@ -20,22 +19,6 @@ class _FailingSystemInterface implements SystemInterface {
       throw Exception('Simulated print system failure: printer offline');
     }
     // Normal case: would generate and print PDF
-  }
-
-  @override
-  Future<FilePickerResult?> pickFiles({
-    String? dialogTitle,
-    String? initialDirectory,
-    FileType type = FileType.any,
-    List<String>? allowedExtensions,
-    dynamic onFileLoading,
-    bool allowMultiple = false,
-    bool withData = false,
-    bool withReadStream = false,
-    bool lockParentWindow = false,
-    bool readSequential = false,
-  }) async {
-    return null;
   }
 }
 

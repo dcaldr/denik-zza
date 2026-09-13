@@ -57,8 +57,8 @@ dependencies:
   intl: any
   flutter_localizations:
     sdk: flutter
-  file_picker: ^10.2.0
-  package_info_plus: ^9.0.1
+  file_picker: ^12.3.0
+  package_info_plus: ^10.2.1
   flutter_markdown_plus: ^1.0.12
 dev_dependencies:
   flutter_test:

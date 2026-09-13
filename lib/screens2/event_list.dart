@@ -4,17 +4,14 @@ import 'package:denik_zza/screens2/widgets/event_list_constants.dart';
 import 'package:denik_zza/screens2/widgets/event_list_item.dart';
 import 'package:denik_zza/design_system/tokens/app_spacing.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:denik_zza/screens2/event_detail.dart';
+import 'package:denik_zza/services/changelog_coordinator.dart';
 import 'package:denik_zza/shared/navigation/app_route_observer.dart';
 import 'package:denik_zza/shared/navigation/named_page_route.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 import '../../database/database_interface.dart';
 import '../../database/database_wrapper.dart';
 import '../../database/in_memory_structures_tmp/memory_akce.dart';
 import 'package:denik_zza/design_system/widgets/empty_state_card.dart';
-import 'package:denik_zza/design_system/widgets/changelog_dialog.dart';
-import 'package:denik_zza/utils/app_logger.dart';
 
 class EventList extends StatefulWidget {
   const EventList({super.key});
@@ -61,34 +58,8 @@ class _EventListState extends State<EventList> with RouteAware {
     setState(() {});
   }
 
-  void _checkAndShowChangelog() async {
-    try {
-      if (await database.getSkipChangelog()) return;
-      final packageInfo = await PackageInfo.fromPlatform();
-      final currentVersion = packageInfo.version;
-      final lastVersion = await database.getLastVersion();
-
-      if (!mounted) return;
-
-      if (lastVersion == null) {
-        // First run on fresh install: record baseline version silently
-        await database.recordVersionRun(currentVersion);
-        return;
-      }
-
-      if (lastVersion != currentVersion) {
-        await database.recordVersionRun(currentVersion);
-        final changelogContent = await rootBundle.loadString('CHANGELOG.md');
-        if (!mounted) return;
-        await showChangelogDialog(
-          context: context,
-          changelogMarkdown: changelogContent,
-          lastVersion: lastVersion,
-        );
-      }
-    } catch (e, st) {
-      AppLogger.l.e('[EventList] Changelog check failed', error: e, stackTrace: st);
-    }
+  void _checkAndShowChangelog() {
+    ChangelogCoordinator(database: database).checkAndShowChangelog(context);
   }
 
   @override

@@ -4,11 +4,12 @@ import 'package:denik_zza/screens2/csv/import_screen.dart';
 import 'package:denik_zza/screens2/csv/table_overview_screen.dart';
 import 'package:denik_zza/services/system/system_interface.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:pdf/pdf.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logger/logger.dart';
 import 'package:denik_zza/utils/app_logger.dart';
+
+import '../integration_test_helpers/fake_file_picker.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -21,16 +22,13 @@ void main() {
   });
 
   tearDown(() {
-    // Reset to real implementation or test stub default if needed
-    SystemInterface.registerWith(RealSystemInterface());
+    SystemInterface.reset();
   });
 
   testWidgets('shows validation error for non-CSV selection',
       (WidgetTester tester) async {
     mockSystem.enqueueResult(
-      FilePickerResult(<PlatformFile>[
-        PlatformFile(name: 'report.txt', size: 0, path: 'report.txt'),
-      ]),
+      FakePlatformFile(name: 'report.txt', size: 0, path: 'report.txt'),
     );
 
     await tester.pumpWidget(const MaterialApp(home: CsvImportScreen()));
@@ -47,13 +45,11 @@ void main() {
   testWidgets('enables continue button after valid selection',
       (WidgetTester tester) async {
     mockSystem.enqueueResult(
-      FilePickerResult(<PlatformFile>[
-        PlatformFile(
-          name: 'first.csv',
-          size: 0,
-          path: 'test/data/first.csv',
-        ),
-      ]),
+      FakePlatformFile(
+        name: 'first.csv',
+        size: 0,
+        path: 'test/data/first.csv',
+      ),
     );
 
     await tester.pumpWidget(const MaterialApp(home: CsvImportScreen()));
@@ -73,13 +69,11 @@ void main() {
     addTearDown(() => AppLogger.configureForTests(level: Level.error));
 
     mockSystem.enqueueResult(
-      FilePickerResult(<PlatformFile>[
-        PlatformFile(
-          name: 'broken.csv',
-          size: 0,
-          bytes: Uint8List(0),
-        ),
-      ]),
+      FakePlatformFile(
+        name: 'broken.csv',
+        size: 0,
+        bytes: Uint8List(0),
+      ),
     );
 
     await tester.pumpWidget(const MaterialApp(home: CsvImportScreen()));
@@ -101,13 +95,11 @@ void main() {
   testWidgets('navigates to table overview after continue',
       (WidgetTester tester) async {
     mockSystem.enqueueResult(
-      FilePickerResult(<PlatformFile>[
-        PlatformFile(
-          name: 'first.csv',
-          size: 0,
-          path: 'test/data/first.csv',
-        ),
-      ]),
+      FakePlatformFile(
+        name: 'first.csv',
+        size: 0,
+        path: 'test/data/first.csv',
+      ),
     );
 
     final _TrackingNavigatorObserver observer = _TrackingNavigatorObserver();
@@ -163,13 +155,11 @@ void main() {
   testWidgets('prevents double-tap during file picking',
       (WidgetTester tester) async {
     mockSystem.enqueueResult(
-      FilePickerResult(<PlatformFile>[
-        PlatformFile(
-          name: 'test.csv',
-          size: 0,
-          path: 'test/data/first.csv',
-        ),
-      ]),
+      FakePlatformFile(
+        name: 'test.csv',
+        size: 0,
+        path: 'test/data/first.csv',
+      ),
     );
 
     await tester.pumpWidget(const MaterialApp(home: CsvImportScreen()));
@@ -195,13 +185,11 @@ void main() {
   testWidgets('cleans up when disposed during file picking',
       (WidgetTester tester) async {
     mockSystem.enqueueResult(
-      FilePickerResult(<PlatformFile>[
-        PlatformFile(
-          name: 'test.csv',
-          size: 100,
-          bytes: Uint8List.fromList(List<int>.filled(100, 65)), // "AAA..."
-        ),
-      ]),
+      FakePlatformFile(
+        name: 'test.csv',
+        size: 100,
+        bytes: Uint8List.fromList(List<int>.filled(100, 65)), // "AAA..."
+      ),
     );
 
     await tester.pumpWidget(const MaterialApp(home: CsvImportScreen()));
@@ -221,13 +209,11 @@ void main() {
   testWidgets('prevents navigation during existing navigation attempt',
       (WidgetTester tester) async {
     mockSystem.enqueueResult(
-      FilePickerResult(<PlatformFile>[
-        PlatformFile(
-          name: 'test.csv',
-          size: 0,
-          path: 'test/data/first.csv',
-        ),
-      ]),
+      FakePlatformFile(
+        name: 'test.csv',
+        size: 0,
+        path: 'test/data/first.csv',
+      ),
     );
 
     await tester.pumpWidget(
@@ -257,8 +243,8 @@ void main() {
 
   testWidgets('handles empty file picker result (no files)',
       (WidgetTester tester) async {
-    // Edge case: FilePickerResult exists but files list is empty
-    mockSystem.enqueueResult(FilePickerResult(<PlatformFile>[]));
+    // Edge case: User canceled or no file picked
+    mockSystem.enqueueResult(null);
 
     await tester.pumpWidget(const MaterialApp(home: CsvImportScreen()));
 
@@ -273,13 +259,11 @@ void main() {
   testWidgets('handles file with empty name gracefully',
       (WidgetTester tester) async {
     mockSystem.enqueueResult(
-      FilePickerResult(<PlatformFile>[
-        PlatformFile(
-          name: '', // Empty name - should trigger validation error
-          size: 0,
-          path: 'test/data/first.csv',
-        ),
-      ]),
+      FakePlatformFile(
+        name: '', // Empty name - should trigger validation error
+        size: 0,
+        path: 'test/data/first.csv',
+      ),
     );
 
     await tester.pumpWidget(const MaterialApp(home: CsvImportScreen()));
@@ -302,9 +286,7 @@ void main() {
   testWidgets('file box click triggers file picker',
       (WidgetTester tester) async {
     mockSystem.enqueueResult(
-      FilePickerResult(<PlatformFile>[
-        PlatformFile(name: 'test.csv', size: 100, path: 'test.csv'),
-      ]),
+      FakePlatformFile(name: 'test.csv', size: 100, path: 'test.csv'),
     );
 
     await tester.pumpWidget(const MaterialApp(home: CsvImportScreen()));
@@ -320,9 +302,7 @@ void main() {
   testWidgets('only filename is selectable, not label prefix',
       (WidgetTester tester) async {
     mockSystem.enqueueResult(
-      FilePickerResult(<PlatformFile>[
-        PlatformFile(name: 'my_file.csv', size: 100, path: 'my_file.csv'),
-      ]),
+      FakePlatformFile(name: 'my_file.csv', size: 100, path: 'my_file.csv'),
     );
 
     await tester.pumpWidget(const MaterialApp(home: CsvImportScreen()));
@@ -396,9 +376,7 @@ void main() {
       (WidgetTester tester) async {
     // Queue result for the delayed picker
     mockSystem.enqueueResult(
-      FilePickerResult(<PlatformFile>[
-        PlatformFile(name: 'test.csv', size: 100, path: 'test.csv'),
-      ]),
+      FakePlatformFile(name: 'test.csv', size: 100, path: 'test.csv'),
     );
 
     await tester.pumpWidget(const MaterialApp(home: CsvImportScreen()));
@@ -424,9 +402,7 @@ void main() {
   testWidgets('filename without extension shows correctly',
       (WidgetTester tester) async {
     mockSystem.enqueueResult(
-      FilePickerResult(<PlatformFile>[
-        PlatformFile(name: 'noextension', size: 100, path: 'noextension'),
-      ]),
+      FakePlatformFile(name: 'noextension', size: 100, path: 'noextension'),
     );
 
     await tester.pumpWidget(const MaterialApp(home: CsvImportScreen()));
@@ -445,9 +421,7 @@ void main() {
   testWidgets('file box shows filename in SelectableText widget',
       (WidgetTester tester) async {
     mockSystem.enqueueResult(
-      FilePickerResult(<PlatformFile>[
-        PlatformFile(name: 'data_file.csv', size: 200, path: 'data_file.csv'),
-      ]),
+      FakePlatformFile(name: 'data_file.csv', size: 200, path: 'data_file.csv'),
     );
 
     await tester.pumpWidget(const MaterialApp(home: CsvImportScreen()));
@@ -477,25 +451,20 @@ void main() {
   });
 }
 
-class MockSystemInterface implements SystemInterface {
-  final List<FilePickerResult?> _queue = <FilePickerResult?>[];
+class MockSystemInterface extends SystemInterface {
+  final List<PlatformFile?> _queue = <PlatformFile?>[];
 
-  void enqueueResult(FilePickerResult? result) {
+  void enqueueResult(PlatformFile? result) {
     _queue.add(result);
   }
 
   @override
-  Future<FilePickerResult?> pickFiles({
+  Future<PlatformFile?> pickSingleFile({
     String? dialogTitle,
     String? initialDirectory,
     FileType type = FileType.any,
     List<String>? allowedExtensions,
-    dynamic onFileLoading,
-    bool allowMultiple = false,
-    bool withData = false,
-    bool withReadStream = false,
-    bool lockParentWindow = false,
-    bool readSequential = false,
+    Function(FilePickerStatus)? onFileLoading,
   }) async {
     if (_queue.isEmpty) {
       return null;
@@ -504,14 +473,18 @@ class MockSystemInterface implements SystemInterface {
   }
 
   @override
-  Future<void> printPdf({
-    required String name,
-    required Future<Uint8List> Function(PdfPageFormat format) onLayout,
-    PdfPageFormat format = PdfPageFormat.standard,
-    bool usePrinterSettings = false,
-    bool dynamicLayout = true,
+  Future<List<PlatformFile>> pickFiles({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
   }) async {
-    // Stub implementation
+    if (_queue.isEmpty) {
+      return <PlatformFile>[];
+    }
+    final file = _queue.removeAt(0);
+    return file != null ? [file] : <PlatformFile>[];
   }
 }
 

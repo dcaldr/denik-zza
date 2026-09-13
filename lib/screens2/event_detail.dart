@@ -18,8 +18,8 @@ import 'package:denik_zza/screens2/widgets/missing_folder_warning_card.dart';
 import 'package:denik_zza/screens2/widgets/participant_list_item.dart';
 import 'package:denik_zza/shared/navigation/app_route_observer.dart';
 import 'package:denik_zza/shared/navigation/named_page_route.dart';
+import 'package:denik_zza/services/system/system_interface.dart';
 import 'package:denik_zza/utils/app_logger.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:logger/logger.dart';
 
@@ -119,7 +119,7 @@ class _ActionDetailState extends State<ActionDetail> with RouteAware {
   }
 
   Future<void> _pickAndSetFolder() async {
-    final picked = await FilePicker.platform.getDirectoryPath(dialogTitle: 'Vyberte složku akce');
+    final picked = await SystemInterface.instance.getDirectoryPath(dialogTitle: 'Vyberte složku akce');
     if (picked != null) await _updateActionFolder(picked);
   }
 

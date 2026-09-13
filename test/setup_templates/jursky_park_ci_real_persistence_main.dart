@@ -11,32 +11,13 @@ import 'package:denik_zza/utils/app_logger.dart';
 import 'package:path/path.dart' as path;
 import 'package:drift/drift.dart';
 import 'package:pdf/pdf.dart';
-import 'package:file_picker/file_picker.dart';
 
 import '../../integration_test/infrastructure/data/datasets/jursky_park_data.dart';
 import '../../integration_test/infrastructure/data/shared_infrastructure.dart';
 
 /// Custom SystemInterface that stub-simulates blocking system operations (like File Picker)
 /// but captures and physically persists generated PDF layouts to the active event folder.
-class SimulatedPersistedSystemInterface implements SystemInterface {
-  @override
-  Future<FilePickerResult?> pickFiles({
-    String? dialogTitle,
-    String? initialDirectory,
-    FileType type = FileType.any,
-    List<String>? allowedExtensions,
-    dynamic onFileLoading,
-    bool allowMultiple = false,
-    bool withData = false,
-    bool withReadStream = false,
-    bool lockParentWindow = false,
-    bool readSequential = false,
-  }) async {
-    // Return null representing user cancellation/mock during direct manual intake.
-    // E2E automation tests inject their own mocks directly at run-time.
-    return null;
-  }
-
+class SimulatedPersistedSystemInterface extends SystemInterface {
   @override
   Future<void> printPdf({
     required String name,

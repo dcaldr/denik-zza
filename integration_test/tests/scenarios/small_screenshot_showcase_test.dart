@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:denik_zza/main.dart' as app;
 import 'package:denik_zza/utils/mode_coordinator.dart';
 import '../../infrastructure/helpers/db_access.dart';
@@ -112,13 +111,11 @@ void main() {
 
       // Mock PDF upload
       fakeFilePicker.setMockResult(
-        FilePickerResult([
-          PlatformFile(
-            name: 'potvrzeni_nemcova.pdf',
-            size: 1024,
-            path: 'integration_test/infrastructure/data/fixtures/1.pdf',
-          ),
-        ]),
+        FakePlatformFile(
+          name: 'potvrzeni_nemcova.pdf',
+          size: 1024,
+          path: 'integration_test/infrastructure/data/fixtures/1.pdf',
+        ),
       );
       await intake.tapUploadDocument();
       await intake.verifyDocumentUploaded();

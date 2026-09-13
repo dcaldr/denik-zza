@@ -14,3 +14,10 @@ class TempFileException extends FileOperationException {
 class PermissionDeniedException extends FileOperationException {
   PermissionDeniedException(super.message, [super.cause]);
 }
+
+class FileTooLargeException extends FileOperationException {
+  final int actualBytes;
+  final int maxBytes;
+  FileTooLargeException({required this.actualBytes, required this.maxBytes, Object? cause})
+      : super('File too large: $actualBytes > $maxBytes', cause);
+}

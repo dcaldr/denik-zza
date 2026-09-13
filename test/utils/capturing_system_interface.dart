@@ -29,7 +29,7 @@ class CapturedPdf {
   });
 }
 
-class CapturingSystemInterface implements SystemInterface {
+class CapturingSystemInterface extends SystemInterface {
   final List<CapturedPdf> capturedPdfs = [];
   final bool saveToDisk;
   final Directory? outputDir;
@@ -60,38 +60,67 @@ class CapturingSystemInterface implements SystemInterface {
     );
   }
 
-  FilePickerResult? _mockResult;
+  /// Factory that configures disk persistence to test_outputs/
+  factory CapturingSystemInterface.withDiskPersistence({
+    String subfolder = 'pdf_captures',
+  }) {
+    return CapturingSystemInterface(
+      saveToDisk: true,
+      outputDir: Directory(
+        path.join(
+          Directory.current.path,
+          'test',
+          'test_outputs',
+          subfolder,
+        ),
+      ),
+    );
+  }
+
+  PlatformFile? _mockFileResult;
+  List<PlatformFile>? _mockFilesResult;
   Object? _mockError;
 
-  /// Set the result that pickFiles() will return.
-  void setMockResult(FilePickerResult? result) {
-    _mockResult = result;
+  void setMockResult(PlatformFile? result) {
+    _mockFileResult = result;
+    _mockFilesResult = result != null ? [result] : <PlatformFile>[];
     _mockError = null;
   }
 
-  /// Set an error that pickFiles() will throw.
+  void setMockFilesResult(List<PlatformFile> results) {
+    _mockFilesResult = results;
+    _mockFileResult = results.isNotEmpty ? results.first : null;
+    _mockError = null;
+  }
+
   void setMockError(Object error) {
     _mockError = error;
-    _mockResult = null;
+    _mockFileResult = null;
+    _mockFilesResult = null;
   }
 
   @override
-  Future<FilePickerResult?> pickFiles({
+  Future<PlatformFile?> pickSingleFile({
     String? dialogTitle,
     String? initialDirectory,
     FileType type = FileType.any,
     List<String>? allowedExtensions,
-    dynamic onFileLoading,
-    bool allowMultiple = false,
-    bool withData = false,
-    bool withReadStream = false,
-    bool lockParentWindow = false,
-    bool readSequential = false,
+    Function(FilePickerStatus)? onFileLoading,
   }) async {
-    if (_mockError != null) {
-      throw _mockError!;
-    }
-    return _mockResult;
+    if (_mockError != null) throw _mockError!;
+    return _mockFileResult;
+  }
+
+  @override
+  Future<List<PlatformFile>> pickFiles({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+  }) async {
+    if (_mockError != null) throw _mockError!;
+    return _mockFilesResult ?? (_mockFileResult != null ? [_mockFileResult!] : <PlatformFile>[]);
   }
 
   @override

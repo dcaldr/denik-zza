@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as path;
-import 'package:file_picker/file_picker.dart';
+import '../helpers/fake_file_picker.dart';
 import 'package:denik_zza/main.dart' as app;
 import 'package:denik_zza/database/database_wrapper.dart';
 import 'package:denik_zza/utils/app_logger.dart';
@@ -402,13 +402,11 @@ Future<void> runJurskyParkWorkflow({
 
         if (fileToUpload != null && nameToUpload != null) {
           capture.setMockResult(
-            FilePickerResult([
-              PlatformFile(
-                name: nameToUpload,
-                size: 0,
-                path: fileToUpload,
-              ),
-            ]),
+            FakePlatformFile(
+              name: nameToUpload,
+              size: 0,
+              path: fileToUpload,
+            ),
           );
           await intake.tapUploadDocument();
           await intake.verifyDocumentUploaded();
