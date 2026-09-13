@@ -89,11 +89,11 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "\0"
+            VALUE "CompanyName", "Dan Caldr" "\0"
             VALUE "FileDescription", "Deník ZZA" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "denik_zza" "\0"
-            VALUE "LegalCopyright", "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 Dan Caldr" "\0"
             VALUE "OriginalFilename", "denik_zza.exe" "\0"
             VALUE "ProductName", "Deník ZZA" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
