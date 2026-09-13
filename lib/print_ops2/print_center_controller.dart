@@ -519,65 +519,6 @@ class PrintCenterController extends SafeChangeNotifier {
     return result;
   }
 
-  /// Fetch medications for a specific participant
-  Future<List<MemoryLek>> fetchMedicationsForParticipant(
-      int participantId) async {
-    try {
-      return await _service.getLeky(participantId);
-    } catch (e, st) {
-      AppLogger.l.w(
-        'fetchMedicationsForParticipant failed for participantId=$participantId; returning empty list',
-        error: e,
-        stackTrace: st,
-      );
-      return []; // Return empty list on error
-    }
-  }
-
-  /// Fetch restrictions for a specific participant
-  Future<List<MemoryOmezeni>> fetchRestrictionsForParticipant(
-      int participantId) async {
-    try {
-      return await _service.getOmezeni(participantId);
-    } catch (e, st) {
-      AppLogger.l.w(
-        'fetchRestrictionsForParticipant failed for participantId=$participantId; returning empty list',
-        error: e,
-        stackTrace: st,
-      );
-      return []; // Return empty list on error
-    }
-  }
-
-  /// Fetch all data needed for generating PDF for a specific participant
-  Future<Map<String, dynamic>> fetchParticipantPdfData(
-      int participantId) async {
-    try {
-      final results = await Future.wait([
-        _service.getRecords(participantId),
-        _service.getLeky(participantId),
-        _service.getOmezeni(participantId),
-      ]);
-
-      return {
-        'records': results[0],
-        'medications': results[1],
-        'restrictions': results[2],
-      };
-    } catch (e, st) {
-      AppLogger.l.e(
-        'fetchParticipantPdfData failed for participantId=$participantId',
-        error: e,
-        stackTrace: st,
-      );
-      return {
-        'records': <MemoryZaznam>[],
-        'medications': <MemoryLek>[],
-        'restrictions': <MemoryOmezeni>[],
-        'error': e.toString(),
-      };
-    }
-  }
 
   Future<void> _evaluateAppend() async {
     if (_selected == null) return;

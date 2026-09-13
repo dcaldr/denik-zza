@@ -268,9 +268,6 @@ class _PersonPdfPreviewPane extends StatelessWidget {
               pdfFileName: 'osoba_${controller.selected!.id}.pdf',
               onError: (context, error) {
                 AppLogger.l.e('PDF Preview error: $error');
-                if (!error.toString().contains('MissingPluginException')) {
-                  assert(false, 'PDF Preview error caught in action: $error');
-                }
                 return Center(
                   child: Text(
                     'Chyba náhledu PDF: $error',

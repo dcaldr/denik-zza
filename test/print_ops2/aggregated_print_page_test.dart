@@ -197,4 +197,38 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('partial persistence failure prunes successfully saved participants from selection', (tester) async {
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    final ctrl = _FakeAggregatedController(
+      participants: [
+        _p(1, 'Karel', 'Capek'),
+        _p(2, 'Franz', 'Kafka'),
+      ],
+      failedIds: const [2],
+    );
+
+    await _pumpPage(tester, ctrl);
+
+    await tester.tap(find.byKey(const Key('Aggregated_selectAll')));
+    await tester.pumpAndSettle();
+    expect(find.text('Vybráno: 2'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('Aggregated_printButton')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Potvrdit úspěšný tisk'));
+    await tester.pumpAndSettle();
+
+    expect(ctrl.lastConfirmedIds, equals([1, 2]));
+    // ID 1 succeeded and was pruned, only failed ID 2 remains selected
+    expect(find.text('Vybráno: 1'), findsOneWidget);
+    expect(
+      find.text('Tisk byl potvrzen, ale nepodařilo se uložit 1 účastníků. Zkuste znovu.'),
+      findsOneWidget,
+    );
+  });
 }

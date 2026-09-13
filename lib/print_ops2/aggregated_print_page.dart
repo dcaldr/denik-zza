@@ -247,12 +247,14 @@ class _EventPrintFlowPageState extends State<SelectedAggregatedPrintPage> {
                     );
                   }
                 }
-                // Clear selection only when all DB writes succeeded.
-                if (failedIds.isEmpty) {
-                  setState(() {
+                // Prune successfully persisted IDs so that _selectedIds retains only failedIds.
+                setState(() {
+                  if (failedIds.isEmpty) {
                     _selectedIds.clear();
-                  });
-                }
+                  } else {
+                    _selectedIds.retainWhere((id) => failedIds.contains(id));
+                  }
+                });
               }
             },
             child: const Text('Potvrdit úspěšný tisk'),

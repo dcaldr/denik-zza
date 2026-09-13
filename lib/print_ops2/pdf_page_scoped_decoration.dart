@@ -31,6 +31,10 @@ class PdfPageScopedDecoration extends pw.BoxDecoration {
   bool isVisibleOnPage(int page) =>
       visiblePages == null || visiblePages!.contains(page);
 
+  /// Note: [paint] is kept for compatibility if used directly within a [pw.Container.decoration],
+  /// but in the primary print pipeline ([GeneratePdfTemplate]), borders are drawn directly
+  /// onto the canvas via [pw.CustomPaint] inside `PageTheme.buildBackground` using [isVisibleOnPage]
+  /// to avoid MultiPage border slicing anomalies across page boundaries.
   @override
   void paint(pw.Context context, PdfRect box,
       [pw.PaintPhase phase = pw.PaintPhase.all]) {
