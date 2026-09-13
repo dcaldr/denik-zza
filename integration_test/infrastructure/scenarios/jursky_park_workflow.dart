@@ -1096,12 +1096,17 @@ Future<void> runJurskyParkWorkflow({
     await printState.verifyRecordPrintedBadge(0, false);
     await dbHelpers.verifyAllRecordsPrinted(kafkaId, false);
 
-    // Blocked append
+    // Blocked append (record 2 cannot be printed when earlier records and header are unprinted)
     await printState.toggleRecordPrinted(2);
     await tester.pump();
     await printState.verifyRecordPrintedBadge(2, false);
 
-    // Contiguous toggle
+    // Contiguous toggle: first mark person header as printed
+    await printState.tapPersonBadge('Franz Kafka');
+    await tester.pump();
+    await printState.verifyPersonPrintedBadge('Franz Kafka', true);
+
+    // Now records can be toggled contiguously
     await printState.toggleRecordPrinted(0);
     await tester.pump();
     await printState.verifyRecordPrintedBadge(0, true);

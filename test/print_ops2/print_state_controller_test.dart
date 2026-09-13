@@ -4,6 +4,11 @@ import 'package:denik_zza/print_ops2/print_center_service.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_zaznam.dart';
 
+import 'package:denik_zza/print_ops2/models/person_print_state.dart';
+import 'package:denik_zza/print_ops2/generate_pdf_template.dart';
+import 'package:denik_zza/print_ops2/print_utils.dart' as print_utils;
+import 'package:denik_zza/utils/record_sort_utils.dart';
+
 import 'package:denik_zza/dev/utils/pdf_test_helper.dart';
 
 class FakePrintCenterService extends PrintCenterService {
@@ -18,6 +23,36 @@ class FakePrintCenterService extends PrintCenterService {
     this.participantsStream,
     this.throwOnGetRecords = false,
   }) : super(database: null);
+
+  @override
+  Future<T> transaction<T>(Future<T> Function() action) => action();
+
+  @override
+  Stream<List<PersonPrintState>> watchPersonPrintStates() {
+    if (throwOnGetRecords) {
+      return Stream.error(StateError('boom'));
+    }
+    final stream = participantsStream ?? Stream.value(participants);
+    return stream.map((pList) {
+      return pList.map((person) {
+        final recs = records[person.id] ?? <MemoryZaznam>[];
+        sortRecordsByTime(recs);
+        final template = GeneratePdfTemplate.named(
+          osoba: person,
+          zaznamList: List.of(recs),
+        );
+        final canAppend = template.canAppend();
+        final flags = recs.map((r) => r.isPrinted).toList();
+        final isSequenceValid = print_utils.isSequenceValid(flags);
+        return PersonPrintState(
+          person: person,
+          records: recs,
+          appendPossible: canAppend,
+          hasSequenceIssue: !isSequenceValid,
+        );
+      }).toList();
+    });
+  }
 
   @override
   Stream<List<MemoryOsoba>> watchCurrentEventParticipants() {
@@ -242,6 +277,28 @@ void main() {
 
         final state = controller.personStates.first;
         expect(state.records[1].isPrinted, false);
+      });
+
+      test('disallow marking record 0 as printed if person.wasPrinted is false', () async {
+        final person = PdfTestHelper.makePerson(id: 1, jmeno: 'Test', prijmeni: 'One')
+          ..wasPrinted = false;
+        final records = [
+          PdfTestHelper.makeTestRecord(id: 1, participantId: 1, title: 'A', description: 'a')
+            ..isPrinted = false,
+        ];
+
+        final service = FakePrintCenterService(
+          participants: [person],
+          records: {1: records},
+        );
+        final controller = PrintStateController(service);
+        await controller.loadParticipants();
+
+        final success = await controller.toggleRecordPrinted(1, 1);
+        expect(success, false);
+
+        final state = controller.personStates.first;
+        expect(state.records[0].isPrinted, false);
       });
     });
 

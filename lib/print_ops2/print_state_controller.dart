@@ -5,7 +5,6 @@ import 'package:denik_zza/print_ops2/print_center_service.dart';
 import 'package:denik_zza/print_ops2/generate_pdf_template.dart';
 import 'package:denik_zza/print_ops2/models/person_print_state.dart';
 import 'package:denik_zza/print_ops2/models/toggle_impact.dart';
-import 'package:denik_zza/utils/record_sort_utils.dart';
 import 'package:denik_zza/utils/app_logger.dart';
 import 'package:denik_zza/shared/safe_change_notifier.dart';
 
@@ -53,36 +52,9 @@ class PrintStateController extends SafeChangeNotifier {
     notifyListeners();
 
     try {
-      final participants = await _service
-          .watchCurrentEventParticipants()
-          .first;
-
-      AppLogger.l.i('[PrintState] loadParticipants: START - loaded ${participants.length} raw participants from stream');
-      for (var p in participants) {
-        final displayNameTest = '${p.jmeno} ${p.prijmeni}';
-        AppLogger.l.i('[PrintState] RAW[${p.id}]: jmeno="${p.jmeno}" (len=${p.jmeno.length}), prijmeni="${p.prijmeni}" (len=${p.prijmeni.length}), displayName="$displayNameTest"');
-        if (p.prijmeni.isEmpty) {
-          AppLogger.l.w('[PrintState] EMPTY SURNAME DETECTED for ${p.jmeno} (ID: ${p.id})');
-        }
-      }
-
-      final states = <PersonPrintState>[];
-      for (final person in participants) {
-        final records = await _service.getRecords(person.id);
-        sortRecordsByTime(records);
-        final state = _buildPersonState(person, records);
-        states.add(state);
-        
-        final displayCheck = state.displayName;
-        AppLogger.l.i('[PrintState] STATE[${person.id}]: displayName="$displayCheck" (test: "jmeno=${person.jmeno}", "prijmeni=${person.prijmeni}"), records=$records.length');
-      }
-
+      final states = await _service.watchPersonPrintStates().first;
       _personStates = states;
-      AppLogger.l.i('[PrintState] loadParticipants: COMPLETE - total personStates=$_personStates.length');
-      for (int i = 0; i < _personStates.length; i++) {
-        final s = _personStates[i];
-        AppLogger.l.i('[PrintState] FINAL[$i]: displayName="${s.displayName}" (ID: ${s.person.id})');
-      }
+      AppLogger.l.i('[PrintState] loadParticipants: COMPLETE - total personStates=${_personStates.length}');
     } catch (e) {
       AppLogger.l.e('Failed to load participants for print state management', error: e);
       _error = 'Nepodařilo se načíst účastníky: $e';
@@ -103,23 +75,34 @@ class PrintStateController extends SafeChangeNotifier {
     final state = _personStates[stateIdx];
     final newValue = !(state.person.wasPrinted ?? false);
 
-    // Persist person flag
-    final success = await _service.setParticipantPrintedFlag(personId, newValue);
-    if (!success) {
-      AppLogger.l.e('Failed to toggle person printed flag for id=$personId');
+    try {
+      await _service.transaction(() async {
+        // Persist person flag
+        final success = await _service.setParticipantPrintedFlag(personId, newValue);
+        if (!success) {
+          throw Exception('Failed to toggle person printed flag for id=$personId');
+        }
+
+        // Cascade: if setting person to unprinted, all records must also be unprinted
+        if (!newValue && state.records.any((r) => r.isPrinted)) {
+          final printedIds = state.records
+              .where((r) => r.isPrinted)
+              .map((r) => r.idZaznamu)
+              .toList();
+          final results = await _service.setMultipleRecordPrintedFlags(printedIds, false);
+          if (results.any((ok) => !ok)) {
+            throw Exception('Failed to unprint records in cascade for person id=$personId');
+          }
+        }
+      });
+    } catch (e) {
+      AppLogger.l.e('Failed to toggle person printed flag for id=$personId', error: e);
       return;
     }
 
     // Update local model
     state.person.wasPrinted = newValue;
-
-    // Cascade: if setting person to unprinted, all records must also be unprinted
-    if (!newValue && state.records.any((r) => r.isPrinted)) {
-      final printedIds = state.records
-          .where((r) => r.isPrinted)
-          .map((r) => r.idZaznamu)
-          .toList();
-      await _service.setMultipleRecordPrintedFlags(printedIds, false);
+    if (!newValue) {
       for (final r in state.records) {
         r.isPrinted = false;
       }
@@ -149,6 +132,11 @@ class PrintStateController extends SafeChangeNotifier {
     final newValue = !record.isPrinted;
 
     if (newValue) {
+      // Precondition guard: disallow marking record as printed if person header was never printed
+      if (!(state.person.wasPrinted ?? false)) {
+        return false;
+      }
+
       // MARKING AS PRINTED: check all earlier records are printed
       for (int i = 0; i < recordIdx; i++) {
         if (!records[i].isPrinted) {
@@ -171,7 +159,18 @@ class PrintStateController extends SafeChangeNotifier {
         }
       }
 
-      await _service.setMultipleRecordPrintedFlags(idsToUnprint, false);
+      try {
+        await _service.transaction(() async {
+          final results = await _service.setMultipleRecordPrintedFlags(idsToUnprint, false);
+          if (results.any((ok) => !ok)) {
+            throw Exception('Failed to unprint records in cascade');
+          }
+        });
+      } catch (e) {
+        AppLogger.l.e('Failed to unprint records in toggleRecordPrinted', error: e);
+        return false;
+      }
+
       for (final r in records) {
         if (idsToUnprint.contains(r.idZaznamu)) {
           r.isPrinted = false;
@@ -201,12 +200,14 @@ class PrintStateController extends SafeChangeNotifier {
     final newValue = !record.isPrinted;
 
     if (newValue) {
-      // Marking as printed — check if earlier records block it
-      bool blocked = false;
-      for (int i = 0; i < recordIdx; i++) {
-        if (!records[i].isPrinted) {
-          blocked = true;
-          break;
+      // Marking as printed — check if person header not printed or earlier records block it
+      bool blocked = !(state.person.wasPrinted ?? false);
+      if (!blocked) {
+        for (int i = 0; i < recordIdx; i++) {
+          if (!records[i].isPrinted) {
+            blocked = true;
+            break;
+          }
         }
       }
       // No cascade when marking as printed
@@ -275,20 +276,34 @@ class PrintStateController extends SafeChangeNotifier {
 
     final state = _personStates[stateIdx];
 
-    // Reset person
-    await _service.setParticipantPrintedFlag(personId, false);
-    state.person.wasPrinted = false;
+    try {
+      await _service.transaction(() async {
+        // Reset person
+        final success = await _service.setParticipantPrintedFlag(personId, false);
+        if (!success) {
+          throw Exception('Failed to reset person printed flag for id=$personId');
+        }
 
-    // Reset all records
-    final printedIds = state.records
-        .where((r) => r.isPrinted)
-        .map((r) => r.idZaznamu)
-        .toList();
-    if (printedIds.isNotEmpty) {
-      await _service.setMultipleRecordPrintedFlags(printedIds, false);
-      for (final r in state.records) {
-        r.isPrinted = false;
-      }
+        // Reset all records
+        final printedIds = state.records
+            .where((r) => r.isPrinted)
+            .map((r) => r.idZaznamu)
+            .toList();
+        if (printedIds.isNotEmpty) {
+          final results = await _service.setMultipleRecordPrintedFlags(printedIds, false);
+          if (results.any((ok) => !ok)) {
+            throw Exception('Failed to reset records printed flags for person id=$personId');
+          }
+        }
+      });
+    } catch (e) {
+      AppLogger.l.e('Failed to reset all for person id=$personId', error: e);
+      return;
+    }
+
+    state.person.wasPrinted = false;
+    for (final r in state.records) {
+      r.isPrinted = false;
     }
 
     _personStates[stateIdx] = _buildPersonState(state.person, state.records);

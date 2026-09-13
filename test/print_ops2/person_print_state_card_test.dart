@@ -122,7 +122,7 @@ void main() {
       int? recordId;
       await tester.pumpWidget(BaseTestWidget(
         child: PersonPrintStateCard(
-          state: _state(recordCount: 2),
+          state: _state(recordCount: 2, personPrinted: true),
           onTogglePersonPrinted: (_) {},
           onToggleRecordPrinted: (pid, rid) {
             personId = pid;
@@ -142,6 +142,29 @@ void main() {
       await tester.tap(recordBadge);
       expect(personId, 1);
       expect(recordId, 10);
+    });
+
+    testWidgets('record toggle blocked when person header not printed', (tester) async {
+      int? personId;
+      await tester.pumpWidget(BaseTestWidget(
+        child: PersonPrintStateCard(
+          state: _state(recordCount: 2, personPrinted: false),
+          onTogglePersonPrinted: (_) {},
+          onToggleRecordPrinted: (pid, _) => personId = pid,
+          onMarkAllPrinted: (_) {},
+          onResetAll: (_) {},
+        ),
+      ));
+      await tester.tap(find.byKey(const Key('PrintState_person_1')));
+      await tester.pumpAndSettle();
+
+      final recordBadge = find.descendant(
+        of: find.byKey(const Key('PrintState_record_10')),
+        matching: find.byKey(const Key('PrintStateManagement_toggle_badge')),
+      );
+      await tester.tap(recordBadge);
+      expect(personId, isNull);
+      expect(find.byIcon(Icons.block), findsAtLeast(1));
     });
 
     testWidgets('markAll fires onMarkAllPrinted', (tester) async {

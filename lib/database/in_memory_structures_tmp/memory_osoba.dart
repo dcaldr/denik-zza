@@ -146,4 +146,6 @@ class MemoryOsoba {
   }
 
   bool get hasBirthdayToday => hasBirthdayOn();
+
+
 }

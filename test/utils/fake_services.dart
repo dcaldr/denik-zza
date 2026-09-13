@@ -4,6 +4,10 @@ import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_zaznam.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_lek.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_omezeni.dart';
+import 'package:denik_zza/print_ops2/models/person_print_state.dart';
+import 'package:denik_zza/print_ops2/generate_pdf_template.dart';
+import 'package:denik_zza/print_ops2/print_utils.dart' as print_utils;
+import 'package:denik_zza/utils/record_sort_utils.dart';
 
 /// A DRY fake service specifically meant for Widget Tests testing the Print Ops UI.
 /// This prevents the pure `FakeAsync` zone from colliding with real `Drift` SQLite 
@@ -24,6 +28,39 @@ class FakePrintCenterService extends PrintCenterService {
   int watchCalls = 0;
   final Map<int, bool> personPrintedFlags = {};
   final Map<int, bool> recordPrintedFlags = {};
+
+  @override
+  Future<T> transaction<T>(Future<T> Function() action) => action();
+
+  @override
+  Stream<List<PersonPrintState>> watchPersonPrintStates() {
+    watchCalls += 1;
+    if (throwOnGetRecords) {
+      return Stream.error(StateError('boom'));
+    }
+    return streamFactory().map((pList) {
+      return pList.map((person) {
+        final recs = recordsByPerson[person.id] ?? <MemoryZaznam>[];
+        for (var r in recs) {
+          r.isPrinted = recordPrintedFlags[r.idZaznamu] ?? r.isPrinted;
+        }
+        sortRecordsByTime(recs);
+        final template = GeneratePdfTemplate.named(
+          osoba: person,
+          zaznamList: List.of(recs),
+        );
+        final canAppend = template.canAppend();
+        final flags = recs.map((r) => r.isPrinted).toList();
+        final isSequenceValid = print_utils.isSequenceValid(flags);
+        return PersonPrintState(
+          person: person,
+          records: recs,
+          appendPossible: canAppend,
+          hasSequenceIssue: !isSequenceValid,
+        );
+      }).toList();
+    });
+  }
 
   @override
   Stream<List<MemoryOsoba>> watchCurrentEventParticipants() {

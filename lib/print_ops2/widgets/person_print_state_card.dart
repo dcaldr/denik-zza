@@ -239,9 +239,9 @@ class _PersonPrintStateCardState extends State<PersonPrintStateCard> {
                 itemBuilder: (context, i) {
                   final record = s.records[i];
                   
-                  // Can mark as printed only if all earlier records are printed (Strict Mode)
-                  bool canMark = true;
-                  if (!record.isPrinted) {
+                  // Can mark as printed only if person header is printed AND all earlier records are printed (Strict Mode)
+                  bool canMark = s.personPrinted;
+                  if (canMark && !record.isPrinted) {
                     for (int j = 0; j < i; j++) {
                       if (!s.records[j].isPrinted) {
                         canMark = false;
@@ -255,6 +255,7 @@ class _PersonPrintStateCardState extends State<PersonPrintStateCard> {
                     record: record,
                     cascadeCount: 0, // No cascades known to UI anymore
                     canMarkPrinted: canMark,
+                    personPrinted: s.personPrinted,
                     onToggle: () => _handleRecordToggle(context, s, record),
                   );
                 },

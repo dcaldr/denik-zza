@@ -16,7 +16,8 @@ class MemoryZaznam {
   // may use -1 means not assigned
   late int idAuthor; // may use -1 means not assigned
   bool isPrinted = false; //preset
-  //TODO: add comparator for safety when possible
+  // ponytail: operator==/hashCode deferred — late int fields (idZaznamu, idPacient, idAuthor)
+  //           are not set by all constructors, so they would crash Map/Set usage on pre-DB objects.
 
  /// Constructs a [MemoryZaznam] instance with essential parameters.
   MemoryZaznam(this.nazev, this.popis, this.poznamka, this.idZaznamu,
@@ -63,4 +64,5 @@ class MemoryZaznam {
   String toString() {
     return 'MemoryZaznam{casZaznamu: $casZaznamu, idPacient: $idPacient, idZaznamu: $idZaznamu, nazev: $nazev, popis: $popis, poznamka: $poznamka, idAuthor: $idAuthor}';
   }
+
 }

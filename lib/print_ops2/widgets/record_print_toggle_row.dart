@@ -23,12 +23,16 @@ class RecordPrintToggleRow extends StatelessWidget {
   /// (false if earlier records are unprinted).
   final bool canMarkPrinted;
 
+  /// Whether the person header is printed.
+  final bool personPrinted;
+
   const RecordPrintToggleRow({
     super.key,
     required this.record,
     this.onToggle,
     this.cascadeCount = 0,
     this.canMarkPrinted = true,
+    this.personPrinted = true,
   });
 
   @override
@@ -80,12 +84,14 @@ class RecordPrintToggleRow extends StatelessWidget {
               ),
             ),
 
-          // Cannot-mark hint (earlier records unprinted)
+          // Cannot-mark hint (person unprinted or earlier records unprinted)
           if (!printed && !canMarkPrinted)
             Padding(
               padding: const EdgeInsets.only(right: AppSpacing.xs),
               child: Tooltip(
-                message: 'Nejdříve označte předchozí záznamy',
+                message: !personPrinted
+                    ? 'Nejprve označte osobu jako vytištěnou'
+                    : 'Nejdříve označte předchozí záznamy',
                 child:
                     Icon(Icons.block,
                         size: AppSpacing.m + (AppSpacing.xs / 2),

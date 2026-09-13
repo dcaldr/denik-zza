@@ -64,21 +64,49 @@ class PrintStateRobot extends BaseRobot {
   /// - Guaranteed to find any visible person in list
   /// 
   /// Performance: Quick return if already visible (short-circuit)
+  bool _isWithinViewport(Finder finder) {
+    final elements = finder.evaluate();
+    if (elements.isEmpty) return false;
+    final renderBox = elements.first.renderObject as RenderBox?;
+    if (renderBox == null || !renderBox.hasSize) return false;
+    final offset = renderBox.localToGlobal(Offset.zero);
+    final size = renderBox.size;
+    final windowSize = tester.view.physicalSize / tester.view.devicePixelRatio;
+    // Check if the center of the widget is inside the viewport bounds
+    final centerY = offset.dy + (size.height / 2);
+    final centerX = offset.dx + (size.width / 2);
+    return centerY >= 0 && centerY <= windowSize.height &&
+           centerX >= 0 && centerX <= windowSize.width;
+  }
+
   Future<void> _scrollToFinder(Finder finder) async {
     // Outer list key - we drag this widget directly to avoid nested-scrollable ambiguity
     final listFinder = find.byKey(const Key('PrintStateManagement_list'));
-    
-    // Quick return if already visible
-    if (finder.evaluate().isNotEmpty) {
+
+    // Quick return if already within viewport
+    if (_isWithinViewport(finder)) {
       await pump();
       return;
     }
 
     // Deterministic drag loop (avoids Scrollable.single ambiguity)
     int drags = 0;
-    while (finder.evaluate().isEmpty && drags < 100) {
+    while (!_isWithinViewport(finder) && drags < 100) {
       try {
-        await tester.drag(listFinder, const Offset(0, -200));
+        // If element exists in tree, drag towards it based on its dy position
+        final elements = finder.evaluate();
+        double dragDy = -200;
+        if (elements.isNotEmpty) {
+          final renderBox = elements.first.renderObject as RenderBox?;
+          if (renderBox != null && renderBox.hasSize) {
+            final offset = renderBox.localToGlobal(Offset.zero);
+            if (offset.dy < 0) {
+              dragDy = 200; // Drag down to bring top into view
+            }
+          }
+        }
+
+        await tester.drag(listFinder, Offset(0, dragDy));
         await pumpSettleOrTimeout();
         drags++;
       } catch (e) {
@@ -90,12 +118,12 @@ class PrintStateRobot extends BaseRobot {
       }
     }
 
-    if (finder.evaluate().isEmpty) {
+    if (!_isWithinViewport(finder)) {
       AppLogger.l.e(
-        '[SCROLL] Target not found after $drags drag attempts',
+        '[SCROLL] Target not in viewport after $drags drag attempts',
       );
       throw TestFailure(
-        'Scroll failed: target not found after $drags attempts'
+        'Scroll failed: target not visible in viewport after $drags attempts'
       );
     }
 
@@ -190,6 +218,20 @@ class PrintStateRobot extends BaseRobot {
     final label = expected ? 'Vytištěno' : 'Nevytištěno';
     expect(find.descendant(of: badgeFinder, matching: find.text(label)),
         findsOneWidget);
+  }
+
+  Future<void> tapPersonBadge(String fullName) async {
+    final nameFinder = find.text(fullName);
+    final cardFinder = find.ancestor(
+      of: nameFinder,
+      matching: find.byType(Card),
+    );
+    final badgeFinder = find.descendant(
+      of: cardFinder,
+      matching: find.byKey(const Key('PrintState_personBadge_toggle')),
+    );
+    await _scrollToFinder(badgeFinder);
+    await tap(badgeFinder);
   }
 
   Future<void> verifyRecordPrintedBadge(int recordIndex, bool expected) async {
