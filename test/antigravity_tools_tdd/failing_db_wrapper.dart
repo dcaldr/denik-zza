@@ -59,8 +59,10 @@ class FailingDbWrapper implements DatabaseInterface {
 
   @override
   Future<bool> setNoteValue(int personId, String value) async {
-    if (failOnNextNoteSave) {
-      failOnNextNoteSave = false;
+    if (failOnNextNoteSave || failOnUpdateParticipant) {
+      if (failOnNextNoteSave) {
+        failOnNextNoteSave = false;
+      }
       throw Exception('Simulated DB failure on setNoteValue');
     }
     return _real.setNoteValue(personId, value);

@@ -295,8 +295,50 @@ class NewRecordPageState extends State<NewRecordPage> {
     _openPrintFlow(PrintMode.append);
   }
 
-  void _openPrintFlow(PrintMode mode) {
+  Future<void> _openPrintFlow(PrintMode mode) async {
     if (_selectedParticipant == null || !mounted) return;
+
+    if (_hasUnsavedChanges) {
+      final shouldSave = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Neuložený záznam'),
+          content: const Text(
+              'Máte rozepsaný záznam úrazu. Chcete jej před přechodem k tisku uložit?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(null),
+              child: const Text('Zrušit'),
+            ),
+            OutlinedButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Zahodit a tisknout'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: const Text('Uložit a tisknout'),
+            ),
+          ],
+        ),
+      );
+
+      if (shouldSave == null || !mounted) return;
+
+      if (shouldSave == true) {
+        await _saveRecord();
+        if (_hasUnsavedChanges || !mounted) return;
+      } else {
+        for (final c in [_titleController, _temperatureController, _descriptionController]) {
+          c.clear();
+        }
+        _poznamkaController.text = _selectedParticipant?.poznamka ?? '';
+        setState(() {
+          _hasUnsavedChanges = false;
+        });
+      }
+    }
+
+    if (!mounted) return;
 
     Navigator.push(
       context,
@@ -406,8 +448,11 @@ class NewRecordPageState extends State<NewRecordPage> {
           // Update participant's poznámka if it changed
           if (_selectedParticipant!.poznamka != _poznamkaController.text.trim()) {
             _selectedParticipant!.poznamka = _poznamkaController.text.trim();
-            final updateResult = await db.updateParticipant(osoba: _selectedParticipant!);
-            if (updateResult <= 0) {
+            final updateResult = await db.setNoteValue(
+              _selectedParticipant!.id,
+              _poznamkaController.text.trim(),
+            );
+            if (!updateResult) {
               throw Exception('Failed to update participant note in transaction');
             }
           }

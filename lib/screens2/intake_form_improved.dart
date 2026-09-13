@@ -251,7 +251,7 @@ class _NewIntakeFormImprovedState extends State<NewIntakeFormImproved> {
     );
 
     return PopScope(
-      canPop: _controller.selectedPerson == null,
+      canPop: !_controller.hasUnsavedChanges,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
         final shouldPop = await showDialog<bool>(
