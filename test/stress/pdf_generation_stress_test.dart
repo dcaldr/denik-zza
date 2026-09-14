@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:denik_zza/print_ops2/generate_pdf_template.dart';
-import 'package:denik_zza/print_ops2/pdf_fonts.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_zaznam.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_lek.dart';
@@ -11,11 +10,9 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('PDF Generation & Layout Layout Overflow Stress Tests', () {
-    late pw.ThemeData theme;
     late GeneratePdfTemplate template;
 
-    setUpAll(() async {
-      theme = await PdfFonts.loadTheme();
+    setUpAll(() {
       template = GeneratePdfTemplate();
     });
 
@@ -45,7 +42,6 @@ void main() {
 
       // 2. Generate pages and verify layout stability
       final pages = await template.getPdfPages(
-        theme: theme,
         osoba: person,
         zaznamList: records,
       );
@@ -77,7 +73,6 @@ void main() {
 
       // Generate pages and verify layout stability
       final pages = await template.getPdfPages(
-        theme: theme,
         osoba: person,
         zaznamList: records,
       );
@@ -130,7 +125,6 @@ void main() {
 
       // Generate pages and verify layout stability
       final pages = await template.getPdfPages(
-        theme: theme,
         osoba: person,
         lekList: meds,
         omezeniList: restrictions,

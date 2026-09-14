@@ -7,7 +7,6 @@ import 'package:pdf_document/pdf_document.dart' as pdoc;
 import 'package:pdf_graphics/pdf_graphics.dart' as pgraf;
 
 import 'package:denik_zza/print_ops2/calibration_pdf_generator.dart';
-import 'package:denik_zza/print_ops2/pdf_fonts.dart';
 import 'package:denik_zza/print_ops2/pdf_header_section.dart';
 import 'package:denik_zza/print_ops2/pdf_record_row.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
@@ -16,7 +15,7 @@ import 'package:denik_zza/database/in_memory_structures_tmp/memory_lek.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_zaznam.dart';
 
 Future<String> _extractText(pw.Widget widget) async {
-  final doc = pw.Document(theme: await PdfFonts.loadTheme());
+  final doc = pw.Document();
   doc.addPage(pw.Page(build: (_) => widget));
   final bytes = await doc.save();
   final pdfDoc = pdoc.PdfDocument.open(bytes);
@@ -103,7 +102,7 @@ void main() {
         textColor: PdfColor(0, 0, 0),
       ).buildHeader();
 
-      final doc = pw.Document(theme: await PdfFonts.loadTheme());
+      final doc = pw.Document();
       doc.addPage(pw.Page(build: (_) => header));
       final bytes = await doc.save();
       expect(bytes.isNotEmpty, true);
@@ -145,7 +144,7 @@ void main() {
       final row = PersonPdfRecordRow(record,
               textColor: const PdfColor(1, 1, 1, 0))
           .buildRow();
-      final doc = pw.Document(theme: await PdfFonts.loadTheme());
+      final doc = pw.Document();
       doc.addPage(pw.Page(build: (_) => row));
       final bytes = await doc.save();
       expect(bytes.isNotEmpty, true);
@@ -157,7 +156,7 @@ void main() {
         ..isPrinted = false;
 
       final row = PersonPdfRecordRow(record).buildRow();
-      final doc = pw.Document(theme: await PdfFonts.loadTheme());
+      final doc = pw.Document();
       doc.addPage(pw.Page(build: (_) => row));
       final bytes = await doc.save();
       expect(bytes.isNotEmpty, true);

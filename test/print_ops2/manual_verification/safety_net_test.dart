@@ -11,14 +11,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
-import 'package:pdf/widgets.dart' as pw;
-import 'package:denik_zza/print_ops2/pdf_fonts.dart';
-
 import 'package:denik_zza/dev/utils/pdf_test_helper.dart';
 
 void main() {
   late Directory outputDir;
-  late pw.ThemeData theme;
 
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -36,7 +32,6 @@ void main() {
       });
 
     await ModeCoordinator.setIntegrationTestMode(testName: 'safety_net');
-    theme = await PdfFonts.loadTheme();
     
     final timestamp = DateTime.now().toIso8601String().replaceAll(':', '-').split('.').first;
     outputDir = Directory(p.join(Directory.current.path, 'test', '.manual_artifacts', 'safety_net', timestamp));
@@ -87,7 +82,6 @@ void main() {
     // Ideally, it might mask T records and print F record.
     try {
       final result = await template1.analyzeAndBuildAppend(
-        theme: theme,
         osoba: p1, 
         zaznamList: [r1, r2, r3],
         validate: false,

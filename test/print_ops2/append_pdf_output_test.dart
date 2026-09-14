@@ -4,18 +4,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf_document/pdf_document.dart';
 import 'package:pdf_graphics/pdf_graphics.dart';
 import 'package:denik_zza/print_ops2/generate_pdf_template.dart';
-import 'package:denik_zza/print_ops2/pdf_fonts.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_zaznam.dart';
 import 'package:denik_zza/dev/utils/pdf_test_helper.dart';
-import 'package:pdf/widgets.dart' as pw;
 
 void main() {
   late MemoryOsoba person;
-  late pw.ThemeData testTheme;
 
-  setUpAll(() async {
-    testTheme = await PdfFonts.loadTheme();
+  setUpAll(() {
     person = PdfTestHelper.makePerson(id: 1, wasPrinted: true);
   });
 
@@ -25,7 +21,6 @@ void main() {
       final records = PdfTestHelper.makeRecords(count: i, personId: 1);
       final t = GeneratePdfTemplate();
       final result = await t.analyzeAndBuildAppend(
-        theme: testTheme,
         osoba: person,
         zaznamList: records,
         validate: false,
@@ -59,7 +54,6 @@ void main() {
       final records = PdfTestHelper.makeRecords(count: i, personId: 1);
       final t = GeneratePdfTemplate();
       final result = await t.analyzeAndBuildAppend(
-        theme: testTheme,
         osoba: person,
         zaznamList: records,
         validate: false,
@@ -76,7 +70,6 @@ void main() {
 
       final t = GeneratePdfTemplate();
       final result = await t.analyzeAndBuildAppend(
-        theme: testTheme,
         osoba: person,
         zaznamList: allRecords,
         validate: false,
@@ -98,7 +91,6 @@ void main() {
 
       final t = GeneratePdfTemplate();
       final result = await t.analyzeAndBuildAppend(
-        theme: testTheme,
         osoba: person,
         zaznamList: allRecords,
         validate: false,
@@ -116,7 +108,6 @@ void main() {
 
       final t = GeneratePdfTemplate();
       final result = await t.analyzeAndBuildAppend(
-        theme: testTheme,
         osoba: person,
         zaznamList: allRecords,
         validate: false,
@@ -138,7 +129,6 @@ void main() {
 
       final t = GeneratePdfTemplate();
       final result = await t.analyzeAndBuildAppend(
-        theme: testTheme,
         osoba: person,
         zaznamList: allRecords,
         validate: false,
@@ -157,7 +147,6 @@ void main() {
 
       final t = GeneratePdfTemplate();
       final result = await t.analyzeAndBuildAppend(
-        theme: testTheme,
         osoba: person,
         zaznamList: allRecords,
         validate: false,
@@ -179,7 +168,6 @@ void main() {
 
       final t = GeneratePdfTemplate();
       final result = await t.analyzeAndBuildAppend(
-        theme: testTheme,
         osoba: person,
         zaznamList: allRecords,
         validate: false,
@@ -197,7 +185,6 @@ void main() {
 
       final t = GeneratePdfTemplate();
       final result = await t.analyzeAndBuildAppend(
-        theme: testTheme,
         osoba: person,
         zaznamList: allRecords,
         validate: false,
@@ -221,7 +208,6 @@ void main() {
 
       final t = GeneratePdfTemplate();
       final result = await t.analyzeAndBuildAppend(
-        theme: testTheme,
         osoba: person,
         zaznamList: allRecords,
         validate: false,
@@ -246,7 +232,6 @@ void main() {
       final atCap = makeAppendRecords(total: cap, printed: 0);
       final t1 = GeneratePdfTemplate();
       final r1 = await t1.analyzeAndBuildAppend(
-        theme: testTheme,
         osoba: person,
         zaznamList: atCap,
         validate: false,
@@ -256,7 +241,6 @@ void main() {
       final overCap = makeAppendRecords(total: cap + 1, printed: 0);
       final t2 = GeneratePdfTemplate();
       final r2 = await t2.analyzeAndBuildAppend(
-        theme: testTheme,
         osoba: person,
         zaznamList: overCap,
         validate: false,
@@ -275,7 +259,6 @@ void main() {
 
       final t = GeneratePdfTemplate();
       final result = await t.analyzeAndBuildAppend(
-        theme: testTheme,
         osoba: person,
         zaznamList: allRecords,
         validate: false,
@@ -301,7 +284,6 @@ void main() {
 
       final t = GeneratePdfTemplate();
       final result = await t.analyzeAndBuildAppend(
-        theme: testTheme,
         osoba: person,
         zaznamList: allRecords,
         validate: true,
@@ -315,7 +297,6 @@ void main() {
 
       final t = GeneratePdfTemplate();
       final result = await t.analyzeAndBuildAppend(
-        theme: testTheme,
         osoba: unprintedPerson,
         zaznamList: records,
         validate: false,
@@ -331,7 +312,6 @@ void main() {
 
       final t = GeneratePdfTemplate();
       final result = await t.analyzeAndBuildAppend(
-        theme: testTheme,
         osoba: person,
         zaznamList: allRecords,
         validate: false,
@@ -347,7 +327,6 @@ void main() {
     test('append with empty record list generates single-page PDF', () async {
       final t = GeneratePdfTemplate();
       final result = await t.analyzeAndBuildAppend(
-        theme: testTheme,
         osoba: person,
         zaznamList: [],
         validate: false,
@@ -366,7 +345,6 @@ void main() {
 
       final t = GeneratePdfTemplate();
       final result = await t.analyzeAndBuildAppend(
-        theme: testTheme,
         osoba: person,
         zaznamList: records,
         validate: false,
@@ -386,7 +364,6 @@ void main() {
 
       final t = GeneratePdfTemplate();
       final result = await t.analyzeAndBuildAppend(
-        theme: testTheme,
         osoba: person,
         zaznamList: records,
         validate: false,
@@ -409,7 +386,6 @@ void main() {
 
       final t = GeneratePdfTemplate();
       final result = await t.analyzeAndBuildAppend(
-        theme: testTheme,
         osoba: person,
         zaznamList: records,
         validate: false,
@@ -429,7 +405,6 @@ void main() {
 
       final t = GeneratePdfTemplate();
       final result = await t.analyzeAndBuildAppend(
-        theme: testTheme,
         osoba: person,
         zaznamList: allRecords,
         validate: false,
@@ -451,8 +426,7 @@ void main() {
         final records = makeAppendRecords(total: cap + 1, printed: cap);
         final t = GeneratePdfTemplate();
         return t.analyzeAndBuildAppend(
-          theme: testTheme,
-          osoba: person,
+            osoba: person,
           zaznamList: records,
           validate: false,
         );
@@ -476,8 +450,7 @@ void main() {
       final t = GeneratePdfTemplate();
       expect(
         () => t.analyzeAndBuildAppend(
-          theme: testTheme,
-          osoba: person,
+            osoba: person,
           zaznamList: allPrintedRecords,
           validate: true,
         ),
@@ -496,7 +469,6 @@ void main() {
       final allRecords = [...records1, ...records2];
 
       final result = await template.analyzeAndBuildAppend(
-        theme: testTheme,
         osoba: person1,
         zaznamList: allRecords,
         validate: false,

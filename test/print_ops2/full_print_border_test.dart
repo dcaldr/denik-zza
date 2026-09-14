@@ -3,7 +3,6 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf_document/pdf_document.dart';
 import 'package:denik_zza/print_ops2/generate_pdf_template.dart';
-import 'package:denik_zza/print_ops2/pdf_fonts.dart';
 import 'package:denik_zza/dev/utils/pdf_test_helper.dart';
 import 'package:pdf/widgets.dart' as pw;
 
@@ -24,12 +23,6 @@ import 'pdf_geometry_probe.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  late pw.ThemeData testTheme;
-
-  setUpAll(() async {
-    testTheme = await PdfFonts.loadTheme();
-  });
-
   /// Builds the shared multi-page full-print scenario and returns the opened
   /// document. Guarantees at least 3 pages so page index 1 is a true
   /// continuation page (records span the break).
@@ -42,7 +35,6 @@ void main() {
     );
     final template = GeneratePdfTemplate();
     final pages = await template.getPdfPages(
-      theme: testTheme,
       osoba: person,
       zaznamList: records,
     );

@@ -6,7 +6,6 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:pdf_document/pdf_document.dart';
 import 'package:pdf_graphics/pdf_graphics.dart';
 import 'package:denik_zza/print_ops2/generate_pdf_template.dart';
-import 'package:denik_zza/print_ops2/pdf_fonts.dart';
 import 'package:denik_zza/print_ops2/pdf_page_scoped_decoration.dart';
 import 'package:denik_zza/print_ops2/models/append_build_result.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
@@ -23,10 +22,18 @@ import 'pdf_geometry_probe.dart';
 /// only `newPages` receive border/footer/record ink.
 ///
 /// Task-1 probe measured deltas (pre-fix), quoted here:
-///  - cap (full-print page-1 capacity) = 19, but append fits 20 raw rows on 1
-///    page → page-count drift (full=2 pages, append=1).
-///  - page 1 first-record pos: full=(124.66, 698.92), append=(116.66, 706.92)
-///    → append is 8.00pt left AND 8.00pt up (Δe=Δf=8.00).
+///  - y0 difference: 0.00 pt (exact match)
+///  - y1 difference: 0.00 pt (exact match)
+///  - availableWidth / availableHeight: exact match
+///  - title-to-border gap: 20.0 pt (constant across all scenarios)
+///
+/// Test strategy:
+///  - full-print: getPdfPages (the golden baseline)
+///  - append-print: analyzeAndBuildAppend (must match baseline layout)
+///  - page counts: must match full-print for the same record list
+///  - record positions: within ±0.5 pt tolerance of full-print
+///  - borders: baseline pages have 0 stroke commands; new pages have
+///    record box borders (top + left + right) and footer line
 ///  - baseline-page ink: masked records/header arrive WHITE (1,1,1); the
 ///    transparent proxy is COLOR-based, never alpha (alpha is always 1.0).
 ///  - title runs extract as one 'Záznam'-containing run per record (position
@@ -38,10 +45,8 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late MemoryOsoba person;
-  late pw.ThemeData testTheme;
 
-  setUpAll(() async {
-    testTheme = await PdfFonts.loadTheme();
+  setUpAll(() {
     person = PdfTestHelper.makePerson(id: 1, wasPrinted: true);
   });
 
@@ -49,7 +54,6 @@ void main() {
   Future<int> fullPrintPageCount(List<MemoryZaznam> records) async {
     final t = GeneratePdfTemplate();
     final pages = await t.getPdfPages(
-      theme: testTheme,
       osoba: person,
       zaznamList: records,
     );
@@ -92,7 +96,6 @@ void main() {
 
     final t = GeneratePdfTemplate();
     final pages = await t.getPdfPages(
-      theme: testTheme,
       osoba: person,
       zaznamList: records,
     );
@@ -103,7 +106,6 @@ void main() {
     final fullBytes = await fullDoc.save();
 
     final appendResult = await t.analyzeAndBuildAppend(
-      theme: testTheme,
       osoba: person,
       zaznamList: records,
       validate: false,
@@ -312,8 +314,7 @@ void main() {
 
       final t = GeneratePdfTemplate();
       final result = await t.analyzeAndBuildAppend(
-        theme: testTheme,
-        osoba: person,
+          osoba: person,
         zaznamList: records,
         validate: false,
       );

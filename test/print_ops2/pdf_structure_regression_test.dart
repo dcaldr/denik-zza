@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf_document/pdf_document.dart';
 import 'package:pdf_graphics/pdf_graphics.dart';
 import 'package:denik_zza/print_ops2/generate_pdf_template.dart';
-import 'package:denik_zza/print_ops2/pdf_fonts.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_zaznam.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -31,10 +30,9 @@ void main() {
         zaznamList: records,
       );
 
-      final doc = pw.Document(theme: await PdfFonts.loadTheme());
+      final doc = pw.Document();
 
       final pages = await template.getPdfPages(
-        theme: await PdfFonts.loadTheme(),
         osoba: person,
         zaznamList: records,
       );
@@ -82,12 +80,11 @@ void main() {
       );
 
       final pages = await template.getPdfPages(
-        theme: await PdfFonts.loadTheme(),
         osoba: person,
         zaznamList: records,
       );
 
-      final doc = pw.Document(theme: await PdfFonts.loadTheme());
+      final doc = pw.Document();
       for (final page in pages) {
         doc.addPage(page);
       }

@@ -11,6 +11,7 @@ import 'package:logger/logger.dart';
 import 'package:denik_zza/utils/app_logger.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:denik_zza/print_ops2/pdf_fonts.dart';
 
 import '../database/in_memory_structures_tmp/memory_lek.dart';
 import '../database/in_memory_structures_tmp/memory_omezeni.dart';
@@ -98,7 +99,7 @@ class GeneratePdfTemplate {
   }
 
   Future<List<pw.Page>> getPdfPages({
-    required pw.ThemeData theme,
+    pw.ThemeData? theme,
     required MemoryOsoba osoba,
     List<MemoryOmezeni>? omezeniList,
     List<MemoryLek>? lekList,
@@ -107,7 +108,7 @@ class GeneratePdfTemplate {
     AppLogger.l.d('PDF GEN: getPdfPages START for ${osoba.id}');
     return [
       _buildMultiPage(
-        theme: theme,
+        theme: theme ?? PdfFonts.cachedTheme,
         osoba: osoba,
         omezeniList: omezeniList,
         lekList: lekList,
@@ -255,13 +256,14 @@ class GeneratePdfTemplate {
 
   /// Three-pass algorithm for multi-page append analysis and PDF generation
   Future<AppendBuildResult> analyzeAndBuildAppend({
-    required pw.ThemeData theme,
+    pw.ThemeData? theme,
     required MemoryOsoba osoba,
     List<MemoryOmezeni>? omezeniList,
     List<MemoryLek>? lekList,
     List<MemoryZaznam>? zaznamList,
     bool validate = true,
   }) async {
+    final effectiveTheme = theme ?? PdfFonts.cachedTheme;
     _osoba = osoba;
     _zaznamList = zaznamList;
     if (validate && !canAppend(osoba: osoba, zaznamList: zaznamList)) {
@@ -271,7 +273,7 @@ class GeneratePdfTemplate {
     AppLogger.l.d('PDF GEN: analyzeAndBuildAppend START for ${osoba.id}');
     if (zaznamList == null || zaznamList.isEmpty) {
       return _buildEmptyAppendResult(
-        theme: theme,
+        theme: effectiveTheme,
         osoba: osoba,
         omezeniList: omezeniList,
         lekList: lekList,
@@ -283,7 +285,7 @@ class GeneratePdfTemplate {
 
     // Pass 1: Baseline PDF with only printed content
     final baselineResult = await _renderPass(
-      theme: theme,
+      theme: effectiveTheme,
       osoba: osoba,
       omezeniList: omezeniList,
       lekList: lekList,
@@ -300,7 +302,7 @@ class GeneratePdfTemplate {
     }
 
     final probeResult = await _renderPass(
-      theme: theme,
+      theme: effectiveTheme,
       osoba: osoba,
       omezeniList: omezeniList,
       lekList: lekList,
@@ -319,7 +321,7 @@ class GeneratePdfTemplate {
 
     AppLogger.l.d('PDF GEN: analyzeAndBuildAppend generating BASE PDF...');
     final finalResult = await _renderPass(
-      theme: theme,
+      theme: effectiveTheme,
       osoba: osoba,
       omezeniList: omezeniList,
       lekList: lekList,
