@@ -31,6 +31,14 @@ class FontByteData {
 class PdfFonts {
   PdfFonts._(); // Private constructor - static only
 
+  static pw.ThemeData? _cachedTheme;
+
+  /// Globally cached [pw.ThemeData] with CourierPrime fonts.
+  ///
+  /// Initialized via [loadTheme] (e.g. pre-warmed in flutter_test_config.dart).
+  /// Falls back to [pw.ThemeData.base] if not yet loaded.
+  static pw.ThemeData get cachedTheme => _cachedTheme ?? pw.ThemeData.base();
+
   /// Loads raw font bytes from the rootBundle on the main thread.
   static Future<FontByteData> loadFontData() async {
     return FontByteData(
@@ -52,9 +60,14 @@ class PdfFonts {
   }
 
   /// Loads CourierPrime font family with Czech character support.
-  /// Convenience method that combines loading and building.
+  /// Convenience method that combines loading and building, caching the result.
+  /// Also sets [pw.ThemeData.buildThemeData] so that raw [pw.Document()] calls
+  /// automatically use this theme by default.
   static Future<pw.ThemeData> loadTheme() async {
+    if (_cachedTheme != null) return _cachedTheme!;
     final data = await loadFontData();
-    return buildTheme(data);
+    _cachedTheme = buildTheme(data);
+    pw.ThemeData.buildThemeData = () => _cachedTheme!;
+    return _cachedTheme!;
   }
 }

@@ -12,6 +12,7 @@ import 'package:denik_zza/utils/mode_coordinator.dart';
 import 'package:denik_zza/design_system/widgets/center_toast.dart';
 import 'package:denik_zza/design_system/zza_app_config.dart';
 import '../integration_test/infrastructure/diagnostics/test_route_observer.dart';
+import 'package:denik_zza/print_ops2/pdf_fonts.dart';
 import 'utils/test_output_manager.dart';
 
 class _SilentLogOutput extends LogOutput {
@@ -31,6 +32,9 @@ FutureOr<void> testExecutable(FutureOr<void> Function() testMain) async {
 
   // Initialize intl date formatting for all widget and unit tests
   await ZzaAppConfig.initialize();
+
+  // Pre-warm and cache PDF font theme (CourierPrime with Czech Unicode)
+  await PdfFonts.loadTheme();
 
   // WIPE STALE ARTIFACTS: System B (local file DBs)
   // Ensures zero filesystem pollution across test runs.

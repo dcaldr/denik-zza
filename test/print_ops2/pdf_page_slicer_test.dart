@@ -2,17 +2,13 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
-import 'package:denik_zza/print_ops2/pdf_fonts.dart';
 import 'package:denik_zza/print_ops2/services/pdf_page_slicer.dart';
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
-
   late Uint8List source3PagePdf;
 
   setUpAll(() async {
-    final theme = await PdfFonts.loadTheme();
-    final doc = pw.Document(theme: theme);
+    final doc = pw.Document();
     for (int i = 1; i <= 3; i++) {
       doc.addPage(
         pw.Page(
