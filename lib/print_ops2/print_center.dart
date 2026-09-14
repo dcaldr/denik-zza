@@ -78,7 +78,7 @@ class PrintCenterPage extends StatelessWidget {
                   title: 'Tisk vybraných',
                   subtitle: ctrl.participants.isEmpty
                       ? 'Žádní účastníci – není co tisknout'
-                      : 'Vybrat více osob a vytisknout jejich záznamy v chronologickém sledu (agregace).',
+                      : 'Vybrat více osob a vytisknout jejich kompletní karty za sebou na samostatných listech.',
                   icon: Icons.playlist_add_check,
                   implemented: ctrl.participants.isNotEmpty,
                   onTap: ctrl.participants.isEmpty
@@ -117,7 +117,7 @@ class PrintCenterPage extends StatelessWidget {
                   key: const Key('PrintCenter_firstPrint'),
                   title: 'Nastavení a průvodce před prvním tiskem',
                   subtitle:
-                      'Ověření že vše funguje správně s tiskovým systémem operačního systému a představení dotisku. Nastavení aplikace na fugnování s tiskárnou (pořadí stránek při dotisku)',
+                      'Ověření funkčnosti tisku v systému a představení dostisku. Nastavení aplikace pro správnou spolupráci s tiskárnou (pořadí stránek při dostisku).',
                   icon: Icons.remove_red_eye,
                   implemented: true,
                   onTap: () => Navigator.push(

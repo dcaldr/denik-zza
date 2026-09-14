@@ -10,6 +10,7 @@ import 'package:denik_zza/print_ops2/aggregated_print_page.dart';
 import 'package:denik_zza/print_ops2/print_center_controller.dart';
 import 'package:denik_zza/print_ops2/print_center_service.dart';
 import 'package:denik_zza/services/system/system_interface.dart';
+import 'package:pdf/pdf.dart';
 
 import '../utils/base_test_widget.dart';
 
@@ -20,6 +21,21 @@ class _NoopDb implements DatabaseInterface {
   @override
   dynamic noSuchMethod(Invocation invocation) =>
       super.noSuchMethod(invocation);
+}
+
+class _CancelledSystemInterface extends SystemInterface {
+  bool printCalled = false;
+  @override
+  Future<bool> printPdf({
+    required String name,
+    required Future<Uint8List> Function(PdfPageFormat format) onLayout,
+    PdfPageFormat format = PdfPageFormat.standard,
+    bool usePrinterSettings = false,
+    bool dynamicLayout = true,
+  }) async {
+    printCalled = true;
+    return false; // User cancels dialog
+  }
 }
 
 class _FakePrintCenterController extends PrintCenterController {
@@ -211,6 +227,51 @@ void main() {
 
       // In column/mobile mode, the left widget should be vertically above the right widget
       expect(leftPos.dy < rightPos.dy, isTrue, reason: 'Settings should be above PDF preview on mobile');
+    });
+
+    testWidgets('when OS print is cancelled (printPdf returns false), confirm dialog is NOT shown', (tester) async {
+      tester.view.physicalSize = const Size(1200, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      // Set up mock system interface to return false (user cancelled)
+      final fakeSystem = _CancelledSystemInterface();
+      SystemInterface.registerWith(fakeSystem);
+
+      final person = _p(1, 'Karel', 'Capek');
+      final ctrl = _FakePrintCenterController(
+        participants: [person],
+        selected: person,
+      );
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<PrintCenterController>.value(
+          value: ctrl,
+          child: const BaseTestWidget(
+            child: PersonAndModeFlowPage(),
+          ),
+        ),
+      );
+
+      await tester.pump(const Duration(seconds: 1));
+
+      // Tap print button
+      final printBtn = find.byKey(const Key('PersonMode_printButton'));
+      expect(printBtn, findsOneWidget);
+      await tester.tap(printBtn);
+      await tester.pump(const Duration(milliseconds: 500));
+
+      // Verify print was called
+      expect(fakeSystem.printCalled, isTrue);
+
+      // Verify cancellation SnackBar was shown
+      expect(find.text('Tisk byl zrušen'), findsOneWidget);
+
+      // Verify confirmation dialog was NOT opened
+      expect(find.byKey(const Key('PrintConfirm_success')), findsNothing);
     });
   });
 

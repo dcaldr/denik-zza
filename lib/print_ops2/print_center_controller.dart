@@ -105,16 +105,6 @@ class PrintCenterController extends SafeChangeNotifier {
   String? get analysisError => _analysisError;
   bool? get printerPage1OnTop => _printerPage1OnTop;
 
-  // Custom page selection state (Full Mode)
-  List<int>? _customPageIndices;
-  List<int>? get customPageIndices => _customPageIndices;
-
-  void setCustomPageIndices(List<int>? indices) {
-    _customPageIndices = indices;
-    notifyListeners();
-  }
-
-
   /// Initialization – subscribe to participants stream.
   void init() {
     _loadPrinterCalibration();
@@ -151,7 +141,6 @@ class PrintCenterController extends SafeChangeNotifier {
     _simulatedPrinted = false;
     _lastResult = null;
     _mode = PrintMode.full;
-    _customPageIndices = null;
     // NOTE: Keep _selected for potential resume; PersonMode will detect abandoned state
     Future.microtask(() {
       if (!isDisposed) notifyListeners();
@@ -168,7 +157,6 @@ class PrintCenterController extends SafeChangeNotifier {
     _mode = PrintMode.full;
     _simulatedPrinted = false;
     _lastResult = null;
-    _customPageIndices = null;
     // Reset append analysis state
     _appendAnalysis = null;
     _analysisInProgress = false;
@@ -179,8 +167,10 @@ class PrintCenterController extends SafeChangeNotifier {
       await _loadParticipantDetails(osoba);
       AppLogger.l.d('CONTROLLER: selectParticipant FINISHED evaluating append for "${osoba.jmeno}"');
     } catch (e, st) {
-      AppLogger.l.d('CONTROLLER: selectParticipant CAUGHT ERROR: $e');
       AppLogger.l.e('selectParticipant error', error: e, stackTrace: st);
+      _participantError = 'Chyba výběru: $e';
+    } finally {
+      if (!isDisposed) notifyListeners();
     }
   }
 
@@ -227,7 +217,6 @@ class PrintCenterController extends SafeChangeNotifier {
 
   void changeMode(PrintMode newMode) {
     _mode = newMode;
-    _customPageIndices = null;
     notifyListeners();
   }
 
@@ -257,6 +246,11 @@ class PrintCenterController extends SafeChangeNotifier {
             zaznamList: records,
           );
           final actuallyCanAppend = isAppend && canAppendCheck.canAppend();
+          if (isAppend && !actuallyCanAppend) {
+            throw StateError(
+              'Nelze provést dostisk: podmínky pro append nejsou splněny.',
+            );
+          }
 
           Uint8List fullBytes;
           List<int>? effectiveIndices = pageIndices;
@@ -497,7 +491,6 @@ class PrintCenterController extends SafeChangeNotifier {
     _mode = PrintMode.full;
     _simulatedPrinted = false;
     _lastResult = null;
-    _customPageIndices = null;
     _appendPossible = null;
     _appendChecking = false;
     _appendError = null;

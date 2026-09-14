@@ -29,6 +29,13 @@ class FirstPrintStepAppendTest extends StatelessWidget {
           'Nové záznamy by se měly objevit pod těmi stávajícími.',
         ),
         const StepSpacing.medium(),
+        const InfoBox(
+          icon: Icons.warning_amber_rounded,
+          title: 'Upozornění před dostiskem',
+          content:
+              'Před kliknutím na tlačítko se ujistěte, že jste do zásobníku vložili vytištěné testovací papíry přesně podle instrukcí z předchozího kroku.',
+        ),
+        const StepSpacing.large(),
         Center(
           child: isPrinting
               ? const Column(
@@ -54,13 +61,13 @@ class FirstPrintStepAppendTest extends StatelessWidget {
                   ),
                 ),
         ),
-        const StepSpacing.medium(),
+        const StepSpacing.large(),
         const InfoBox(
           icon: Icons.info_outline,
           title: 'Potvrzení tisku',
           content:
-              'Po tomto tisku se objeví dialog s potvrzením stavu tisku, ten se bude objevovat po každém tisku aby se záznamy správně označily.\n'
-              'Označí se tam co se povedlo a nepovedlo vytisknout, popř. nějaké chyby (chybějící papír apd) lze opakovat tisk, pokud došlo k velké chybě (otočení papíru apd.) lze vše označit, že je třeba začít od začátku',
+              'Po každém tisku se zobrazí dialog pro kontrolu výsledku. '
+              'V něm můžete potvrdit úspěšný tisk, zopakovat tisk při zaseknutí papíru, nebo provést reset, pokud došlo k chybě (například otočení papíru).',
         ),
         navigation,
       ],

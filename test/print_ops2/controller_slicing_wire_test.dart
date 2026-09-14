@@ -52,6 +52,7 @@ void main() {
     }
     final unprintedRecord = PdfTestHelper.makeRecords(count: 1, personId: 1).first
       ..idZaznamu = 999
+      ..casZaznamu = DateTime.now().add(const Duration(minutes: 10))
       ..isPrinted = false
       ..nazev = 'Nová zpráva';
 
@@ -69,17 +70,29 @@ void main() {
     controller.dispose();
   });
 
-  test('PrintCenterController manages customPageIndices state', () async {
+  test('PrintCenterController.generateCurrentPdf throws StateError if append is impossible', () async {
     final mockService = _SliceTestMockService();
     final controller = PrintCenterController(mockService);
 
-    expect(controller.customPageIndices, isNull);
-    controller.setCustomPageIndices([0, 2]);
-    expect(controller.customPageIndices, equals([0, 2]));
+    // Person was NOT printed (first print), but append mode is forced
+    final person = PdfTestHelper.makePerson(id: 1, wasPrinted: false);
+    final unprintedRecord = PdfTestHelper.makeRecords(count: 1, personId: 1).first
+      ..idZaznamu = 101
+      ..isPrinted = false;
 
-    // Mode change resets customPageIndices
+    mockService.records = [unprintedRecord];
+    await controller.selectParticipant(person);
     controller.changeMode(PrintMode.append);
-    expect(controller.customPageIndices, isNull);
+
+    // Must throw StateError rather than silently falling back to full print and overwriting paper
+    expect(
+      () => controller.generateCurrentPdf(),
+      throwsA(isA<StateError>().having(
+        (e) => e.message,
+        'message',
+        contains('podmínky pro append nejsou splněny'),
+      )),
+    );
 
     controller.dispose();
   });

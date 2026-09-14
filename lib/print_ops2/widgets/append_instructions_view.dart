@@ -36,8 +36,27 @@ class AppendInstructionsView extends StatelessWidget {
           warningWidget!,
           const SizedBox(height: AppSpacing.m),
         ],
-        Text('Vložte papír do zásobníku:',
-            style: Theme.of(context).textTheme.titleSmall),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Vložte papír do zásobníku v pořadí (odshora dolů):',
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.xs),
+            Tooltip(
+              message:
+                  'První položka v seznamu leží nahoře na balíčku (tiskárna ji vezme jako první), další listy leží pod ní.',
+              preferBelow: false,
+              child: Icon(
+                Icons.help_outline,
+                size: 16,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            ),
+          ],
+        ),
         const SizedBox(height: AppSpacing.s),
         ...steps,
         if (infoWidget != null) ...[

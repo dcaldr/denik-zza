@@ -173,7 +173,7 @@ class _PersonPrintStateCardState extends State<PersonPrintStateCard> {
         color: AppColors.blueBackground,
         borderColor: AppColors.blueBorder,
         icon: Icons.info_outline,
-        text: 'Hlavička vytištěna, záznamy k dotisku.',
+        text: 'Karta osoby byla vytištěna, zbývá dotisknout nové záznamy.',
       );
     }
     if (!s.personPrinted) {
@@ -181,7 +181,7 @@ class _PersonPrintStateCardState extends State<PersonPrintStateCard> {
         color: AppColors.greyBackground,
         borderColor: AppColors.greyBorder,
         icon: Icons.info_outline,
-        text: 'Osoba dosud nevytištěna — nejprve označte jako vytištěnou.',
+        text: 'Osoba dosud nebyla vytištěna.',
       );
     }
     return const SizedBox.shrink();

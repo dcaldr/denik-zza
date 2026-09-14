@@ -92,6 +92,9 @@ class _FirstPrintState extends State<FirstPrint> {
       case 0:
         return FirstPrintStepExplanation(
           navigation: _buildNavigationButtons(),
+          onSkipToEvaluation: () {
+            setState(() => _currentStep = 3);
+          },
         );
       case 1:
         return FirstPrintStepPreparePaper(

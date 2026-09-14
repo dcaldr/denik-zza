@@ -96,7 +96,7 @@ class _EventPrintFlowPageState extends State<SelectedAggregatedPrintPage> {
                       ),
                       const SizedBox(height: AppSpacing.xs),
                       Text(
-                        'Agregovaný tisk: záznamy budou řazeny podle času napříč osobami.',
+                        'Hromadný tisk: vytiskne kompletní karty vybraných osob za sebou (každá osoba celá od začátku na samostatném listu, bez dostisku).',
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
                               color: AppColors.greyText,
                             ),
@@ -137,7 +137,7 @@ class _EventPrintFlowPageState extends State<SelectedAggregatedPrintPage> {
                       const SizedBox(width: AppSpacing.l),
                       Expanded(
                         child: Text(
-                          'Agregovaný tisk: záznamy budou řazeny podle času napříč osobami.',
+                          'Hromadný tisk: vytiskne kompletní karty vybraných osob za sebou (každá osoba celá od začátku na samostatném listu, bez dostisku).',
                           style: Theme.of(context).textTheme.labelSmall?.copyWith(
                                 color: AppColors.greyText,
                               ),
@@ -225,7 +225,7 @@ class _EventPrintFlowPageState extends State<SelectedAggregatedPrintPage> {
         ),
         content: const Text(
           'Pokud se tisk zdařil, potvrďte prosím úspěch.\n\n'
-          'Tato akce označí všechny vybrané osoby a jejich záznamy jako vytištěné (wasPrinted/isPrinted = true).',
+          'Všechny vybrané osoby a jejich dosavadní záznamy budou označeny jako vytištěné.',
         ),
         actions: [
           OutlinedButton(

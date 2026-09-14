@@ -34,6 +34,13 @@ class FirstPrintStepConfirmation extends StatelessWidget {
           content:
               'Pokud se nové záznamy vytiskly správně pod těmi původními, je kalibrace dokončena.',
         ),
+        const StepSpacing.medium(),
+        const InfoBox(
+          icon: Icons.replay,
+          title: 'Změna nastavení v budoucnu',
+          content:
+              'Pokud vyměníte tiskárnu nebo budete potřebovat nastavení upravit, můžete tohoto průvodce kdykoliv znovu spustit v Tisk Centru.',
+        ),
         const StepSpacing.large(),
         Center(
           child: FilledButton.icon(

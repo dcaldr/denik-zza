@@ -161,10 +161,10 @@ class _AppendInstructionDialogState extends State<AppendInstructionDialog> {
       );
     }
 
-    final stepStrings = _getStepsForScenario(scenario, analysis, page1Callback);
+    final stepRows = _getStepsForScenario(scenario, analysis, page1Callback);
 
     return AppendInstructionsView(
-      steps: stepStrings.map((s) => InstructionStepRow(text: s)).toList(),
+      steps: stepRows,
       warningWidget: calibrationWarning,
       infoWidget: Container(
         padding: const EdgeInsets.all(AppSpacing.s),
@@ -178,7 +178,9 @@ class _AppendInstructionDialogState extends State<AppendInstructionDialog> {
             const SizedBox(width: AppSpacing.s),
             Expanded(
               child: Text(
-                'Tiskárna vytiskne pouze listy s novým obsahem (${analysis.insertionPage}–${analysis.finalPages}). Předchozí listy se netisknou.',
+                analysis.insertionPage == analysis.finalPages
+                    ? 'Bude se tisknout pouze na stranu ${analysis.insertionPage}. Žádné další stránky tiskárna neodebere.'
+                    : 'Tiskárna vytiskne pouze listy s novým obsahem (strany ${analysis.insertionPage}–${analysis.finalPages}). Předchozí strany se netisknou.',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: AppColors.greyText,
                     ),
@@ -190,49 +192,47 @@ class _AppendInstructionDialogState extends State<AppendInstructionDialog> {
     );
   }
 
-  List<String> _getStepsForScenario(
+  List<Widget> _getStepsForScenario(
       _AppendScenario scenario, AppendAnalysis a, bool? page1OnTop) {
-    final steps = <String>[];
+    final steps = <Widget>[];
 
-    // Determine loading order based on printer type
-    // If page1OnTop=true (normal), we load in page order (1, 2, 3...)
-    // If page1OnTop=false (reverse), we load in reverse order (3, 2, 1...)
-    // Default to normal if unknown
     final isNormalOrder = page1OnTop ?? true;
+    const existingTooltip =
+        'Vložte stejně jako při prvním tisku: potiskem nahoru, horní stranou textu napřed do podavače tiskárny.';
 
     switch (scenario) {
       case _AppendScenario.firstPrint:
-        steps.add('Vložte ${a.finalPages} prázdných listů.');
+        steps.add(InstructionStepRow(
+          text: 'Vložte ${a.finalPages} prázdných listů.',
+        ));
         break;
 
       case _AppendScenario.fitsOnLast:
-        // Just the reused page
-        steps.add('Stránka ${a.baselinePages} (existující)');
+        steps.add(InstructionStepRow(
+          text: 'Již potištěný list (strana ${a.baselinePages}) této osoby',
+          tooltip: existingTooltip,
+          isStrong: true,
+        ));
         break;
 
       case _AppendScenario.overflowsNewPages:
       case _AppendScenario.allNewPages:
-        // We print all pages involved
-        // E.g. reused page + new pages OR new pages only
-        final pagesToLoad = <String>[];
+        final pagesToLoad = <Widget>[];
 
-        // If we reuse last page (Scenario 3, 5, 6)
         if (a.reusedLastPage && a.baselinePages > 0) {
-          pagesToLoad.add('Stránka ${a.baselinePages} (existující)');
+          pagesToLoad.add(InstructionStepRow(
+            text: 'Již potištěný list (strana ${a.baselinePages}) této osoby',
+            tooltip: existingTooltip,
+            isStrong: true,
+          ));
         }
 
-        // Add additional blank pages needed
-        final newPagesCount = a.additionalPages;
-        if (newPagesCount > 0) {
-          pagesToLoad.add('$newPagesCount x prázdný list');
-        } else {
-          // Should not happen in overflow scenario
-          // If we fall here, newPagesCount is <= 0 which implies no new pages needed
-          // or logic error. Safest is to add nothing or show error.
-          // For now, we assume if reusedLastPage=false (allNewPages), newPagesCount is finalPages
-          if (scenario == _AppendScenario.allNewPages) {
-            pagesToLoad.add('${a.finalPages} x prázdný list');
-          }
+        final blankPagesCount =
+            a.reusedLastPage ? a.additionalPages : (a.finalPages - a.baselinePages);
+        if (blankPagesCount > 0) {
+          pagesToLoad.add(InstructionStepRow(
+            text: '$blankPagesCount× čistý prázdný papír',
+          ));
         }
 
         // Apply order

@@ -32,7 +32,7 @@ class ModeAndPreviewStage extends StatelessWidget {
               child: ListTile(
                 title:
                     Text('${ctrl.selected!.jmeno} ${ctrl.selected!.prijmeni}'),
-                subtitle: Text('ID: ${ctrl.selected!.id} – databáze'),
+                subtitle: Text('ID: ${ctrl.selected!.id}'),
                 trailing: TextButton.icon(
                   key: const Key('PersonMode_changePerson'),
                   onPressed: () => ctrl.resetFlow(),
@@ -47,7 +47,9 @@ class ModeAndPreviewStage extends StatelessWidget {
             RadioGroup<PrintMode>(
               groupValue: ctrl.mode,
               onChanged: (v) {
-                if (v != null) ctrl.changeMode(v);
+                if (v == null) return;
+                if (v == PrintMode.append && ctrl.appendPossible != true) return;
+                ctrl.changeMode(v);
               },
               child: Column(
                 children: [
@@ -56,17 +58,19 @@ class ModeAndPreviewStage extends StatelessWidget {
                     value: PrintMode.full,
                     title: const Text('Úplný tisk'),
                     subtitle: const Text(
-                        'Vygeneruje celý dokument od začátku (reset).'),
+                        'Vytiskne kompletní kartu od začátku.'),
                   ),
                   RadioListTile<PrintMode>(
                     key: const Key('PersonMode_appendPrint'),
                     value: PrintMode.append,
+                    enabled: ctrl.appendPossible == true,
                     title: Row(
                       children: const [
-                        Text('Dostisk (append)'),
+                        Text('Dostisk'),
                         SizedBox(width: 6),
                         Tooltip(
-                            message: 'Pouze nové záznamy, ostatní průhledně',
+                            message:
+                                'Dotiskne pouze nově přidané záznamy na dříve vytištěný papír.',
                             child: Icon(Icons.info_outline, size: 16)),
                       ],
                     ),
@@ -74,7 +78,7 @@ class ModeAndPreviewStage extends StatelessWidget {
                     secondary: (ctrl.appendPossible == false)
                         ? Tooltip(
                             message:
-                                'Nelze použít – pořadí nebo stav neumožňuje dostisk',
+                                'Nelze použít – nejsou k dispozici žádné nové záznamy k dotištění.',
                             child: Icon(Icons.block,
                                 color: AppColors.greyIcon))
                         : null,
@@ -189,7 +193,7 @@ class ModeAndPreviewStage extends StatelessWidget {
 
   Widget _appendSubtitle(BuildContext context, PrintCenterController ctrl) {
     if (ctrl.appendChecking) {
-      return const Text('Ověřuji podmínky…');
+      return const Text('Ověřuji možnost dostisku…');
     }
     if (ctrl.appendError != null) {
       return Text('Chyba: ${ctrl.appendError}',
@@ -197,10 +201,10 @@ class ModeAndPreviewStage extends StatelessWidget {
     }
     if (ctrl.appendPossible != null) {
       return Text(ctrl.appendPossible!
-          ? 'Append je možný (validováno).'
-          : 'Append není možný.');
+          ? 'Připraveno k dostisku nových záznamů.'
+          : 'Dostisk není k dispozici.');
     }
-    return const Text('Čekám na validaci…');
+    return const Text('Čekám na ověření…');
   }
 
   Future<void> _showConfirmDialog(
@@ -303,7 +307,7 @@ class _AppendHintBox extends StatelessWidget {
         color: AppColors.blueBackground,
         icon: Icons.info_outline,
         text:
-            'Úplný tisk znovu vytiskne vše. Později zde bude možnost resetovat isPrinted příznaky.',
+            'Úplný tisk: vytiskne kompletní kartu osoby od začátku včetně všech záznamů.',
       );
     }
     return ModeFlowInfoBox(
@@ -312,7 +316,7 @@ class _AppendHintBox extends StatelessWidget {
           canAppend ? Icons.check_circle_outline : Icons.warning_amber_outlined,
       text: canAppend
           ? 'Režim Dostisk: Připraveno k tisku nových záznamů.'
-          : 'Režim Dostisk: Podmínky nejsou splněny (viz výše).',
+          : 'Režim Dostisk: Podmínky pro dostisk nejsou splněny.',
     );
   }
 }

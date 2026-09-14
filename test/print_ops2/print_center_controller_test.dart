@@ -199,13 +199,15 @@ void main() {
   });
 
   test('generateCurrentPdf returns valid bytes in append mode', () async {
-    controller.init();
+    final appendController = PrintCenterController(AppendEligibleService());
+    appendController.init();
     await Future.delayed(Duration.zero);
-    await controller.selectParticipant(controller.participants.first);
+    await appendController.selectParticipant(appendController.participants.first);
 
-    controller.changeMode(PrintMode.append);
-    final bytes = await controller.generateCurrentPdf();
+    appendController.changeMode(PrintMode.append);
+    final bytes = await appendController.generateCurrentPdf();
     expect(bytes, isNotEmpty);
+    appendController.dispose();
   });
 
   test('confirmPrintResult reset clears all flags', () async {

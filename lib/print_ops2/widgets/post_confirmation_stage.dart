@@ -23,7 +23,7 @@ class PostConfirmationStage extends StatelessWidget {
                 style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 12),
             Text(
-              'Pokud se tisk zdařil, potvrďte prosím úspěch v dialogu.',
+              'Tisk byl úspěšně zaznamenán a stav osoby byl uložen do databáze.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 13, color: AppColors.greyText),
             ),

@@ -7,11 +7,13 @@ import 'package:denik_zza/design_system/tokens/app_spacing.dart';
 class InstructionStepRow extends StatelessWidget {
   final String text;
   final bool isStrong;
+  final String? tooltip;
 
   const InstructionStepRow({
     super.key,
     required this.text,
     this.isStrong = false,
+    this.tooltip,
   });
 
   @override
@@ -31,11 +33,29 @@ class InstructionStepRow extends StatelessWidget {
           ),
           const SizedBox(width: AppSpacing.s),
           Expanded(
-            child: Text(
-              text,
-              style: isStrong
-                  ? const TextStyle(fontWeight: FontWeight.bold)
-                  : null,
+            child: Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    text,
+                    style: isStrong
+                        ? const TextStyle(fontWeight: FontWeight.bold)
+                        : null,
+                  ),
+                ),
+                if (tooltip != null) ...[
+                  const SizedBox(width: AppSpacing.xs),
+                  Tooltip(
+                    message: tooltip!,
+                    preferBelow: false,
+                    child: Icon(
+                      Icons.help_outline,
+                      size: 16,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
         ],

@@ -274,19 +274,19 @@ class AppendInfoBanner extends StatelessWidget {
                 const SizedBox(height: AppSpacing.xs),
                 if (!appendActive)
                   Text(
-                      'Aktuálně tisknete celý obsah. To je v pořádku – tím vytváříte referenční stav, aby pozdější Dostisk mohl bezpečně vytisknout jen nové záznamy. Přepněte na Dostisk jen pokud nyní opravdu doplňujete předchozí tisk.',
+                      'Tiskl se celý obsah. Všechny záznamy budou označeny jako vytištěné, což umožní budoucí dostisk nově přidaných záznamů.',
                       style: Theme.of(context).textTheme.bodySmall)
                 else if (allowed)
                   Text(
-                      'Režim Dostisk: vytisknou se pouze nové záznamy od posledního plného tisku. Tím zachováte čistou historii a připravíte půdu pro další budoucí dostisky.',
+                      'Režim Dostisk: vytiskly se pouze nové záznamy od posledního tisku.',
                       style: Theme.of(context).textTheme.bodySmall)
                 else if (explicitlyBlocked)
                   Text(
-                      'Dostisk teď nelze – nepřibyly nové záznamy, nebo sledované pořadí už není konzistentní. Pro opětovné využití dostisku udělejte nejprve plný tisk.',
+                      'Dostisk nebyl dostupný (nebyly nalezeny nové záznamy nebo chybí předchozí tisk).',
                       style: Theme.of(context).textTheme.bodySmall)
                 else
                   Text(
-                      'Kontroluji podmínky pro Dostisk (pořadí a nové záznamy)…',
+                      'Ověřuji podmínky pro Dostisk…',
                       style: Theme.of(context).textTheme.bodySmall),
               ],
             ),

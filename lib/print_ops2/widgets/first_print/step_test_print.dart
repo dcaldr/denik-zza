@@ -25,10 +25,17 @@ class FirstPrintStepTestPrint extends StatelessWidget {
         ),
         const StepSpacing.medium(),
         const Text(
-          'Nyní vytiskneme 2 testovací stránky. Je potřeba zvolit skutečnou tiskárnu, která bude na akci používána (i když nejspíše se nabídne tisk do PDF). Pro zvládnutí samotného tisku se spustí nové okno operačního systému nikoli této aplikace.\n'
-          '• Stránka 1 – s nadpisem "TESTOVACÍ STRÁNKA 1"\n'
-          '• Stránka 2 – s nadpisem "TESTOVACÍ STRÁNKA 2"\n'
-          'Obě stránky budou mít ukázkové záznamy podobné skutečným.',
+          'Nyní vytiskneme 2 testovací stránky. V dialogu tisku zvolte skutečnou tiskárnu, která bude na akci používána.\n'
+          '• Stránka 1 – s nadpisem „TESTOVACÍ STRÁNKA 1“\n'
+          '• Stránka 2 – s nadpisem „TESTOVACÍ STRÁNKA 2“',
+        ),
+        const StepSpacing.medium(),
+        const InfoBox(
+          icon: Icons.warning_amber_rounded,
+          title: 'Upozornění před spuštěním tisku',
+          content:
+              'Stisknutím tlačítka se odešle skutečný tisk 2 stran do vybrané tiskárny. '
+              'Ujistěte se, že je tiskárna zapnutá a má v zásobníku připraven čistý papír.',
         ),
         const StepSpacing.large(),
         Center(
@@ -58,7 +65,7 @@ class FirstPrintStepTestPrint extends StatelessWidget {
         ),
         const StepSpacing.large(),
         const InfoBox(
-          icon: Icons.warning_amber,
+          icon: Icons.pan_tool_outlined,
           title: 'Po vytištění:',
           content:
               'Neodebírejte papíry z výstupního zásobníku!\nBudeme je potřebovat pro další kroky.',

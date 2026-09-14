@@ -38,8 +38,8 @@ class FirstPrintStepPreparePaper extends StatelessWidget {
           icon: Icons.visibility_outlined,
           title: 'Na co se zaměřit po tisku:',
           content: 'Po tisku si všimněte, která stránka leží navrchu:\n'
-              '• Stránka s číslem 1? Nebo stránka s číslem 2\n'
-              '• Papíry ponechte v tiskárně tak jak jsou (bez otáčení, převracení, měnění pořadí)',
+              '• Stránka s číslem 1? Nebo stránka s číslem 2?\n'
+              '• Papíry ponechte ve výstupním zásobníku tiskárny tak, jak jsou (bez otáčení, převracení a měnění pořadí).',
         ),
         const StepSpacing.medium(),
         navigation,
