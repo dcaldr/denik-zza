@@ -2,12 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
 import 'package:pdf/pdf.dart';
 import 'package:denik_zza/design_system/tokens/app_colors.dart';
-import 'package:denik_zza/design_system/tokens/app_spacing.dart';
 import 'package:denik_zza/design_system/tokens/app_breakpoints.dart';
 import 'package:denik_zza/services/system/system_interface.dart';
 import 'package:denik_zza/print_ops2/widgets/print_confirm_dialog.dart';
 import 'package:denik_zza/print_ops2/widgets/append_instruction_dialog.dart';
-import 'package:denik_zza/print_ops2/widgets/page_selection_input.dart';
 import 'package:denik_zza/print_ops2/print_center_controller.dart';
 import 'package:denik_zza/print_ops2/person_mode_flow_page.dart';
 import 'package:denik_zza/utils/app_logger.dart';
@@ -87,13 +85,6 @@ class ModeAndPreviewStage extends StatelessWidget {
             const SizedBox(height: 12),
             _AppendHintBox(
                 mode: ctrl.mode, canAppend: ctrl.appendPossible ?? false),
-            if (ctrl.mode == PrintMode.full) ...[
-              const SizedBox(height: AppSpacing.m),
-              PageSelectionInput(
-                controller: ctrl,
-                totalPages: 50,
-              ),
-            ],
             const SizedBox(height: 24),
             Align(
               alignment: Alignment.centerRight,
@@ -119,11 +110,7 @@ class ModeAndPreviewStage extends StatelessWidget {
                             }
 
                             final printed = await SystemInterface.instance.printPdf(
-                              onLayout: (_) => ctrl.generateCurrentPdf(
-                                pageIndices: ctrl.mode == PrintMode.full
-                                    ? ctrl.customPageIndices
-                                    : null,
-                              ),
+                              onLayout: (_) => ctrl.generateCurrentPdf(),
                               name:
                                   'Osoba_${ctrl.selected?.id ?? "export"}_${ctrl.mode == PrintMode.append ? "Dostisk" : "Uplny"}',
                             );
