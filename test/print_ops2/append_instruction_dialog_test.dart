@@ -122,7 +122,7 @@ void main() {
 
     await showDialogInTest(tester);
 
-    expect(find.text('Stránka 3 (existující)*'), findsOneWidget);
+    expect(find.text('Stránka 3 (existující)'), findsOneWidget);
     expect(find.text('Tiskárna není kalibrována! Pořadí stránek nemusí odpovídat.'), findsNothing);
   });
 
@@ -139,7 +139,7 @@ void main() {
     await showDialogInTest(tester);
 
     // Matches fit on last logic
-    expect(find.text('Stránka 3 (existující)*'), findsOneWidget);
+    expect(find.text('Stránka 3 (existující)'), findsOneWidget);
   });
 
   testWidgets('Scenario: Overflows New Pages (Normal Order)', (tester) async {
@@ -155,7 +155,7 @@ void main() {
     await showDialogInTest(tester);
 
     // Expect: Page 2 (existing) THEN 2 x blank
-    final existingFinder = find.text('Stránka 2 (existující)*');
+    final existingFinder = find.text('Stránka 2 (existující)');
     final blankFinder = find.text('2 x prázdný list');
 
     expect(existingFinder, findsOneWidget);
@@ -180,7 +180,7 @@ void main() {
     await showDialogInTest(tester);
 
     // Expect: 2 x blank THEN Page 2 (existing)
-    final existingFinder = find.text('Stránka 2 (existující)*');
+    final existingFinder = find.text('Stránka 2 (existující)');
     final blankFinder = find.text('2 x prázdný list');
 
     expect(existingFinder, findsOneWidget);

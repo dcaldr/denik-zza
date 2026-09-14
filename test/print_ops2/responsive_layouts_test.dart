@@ -99,7 +99,7 @@ class _FakePrintCenterController extends PrintCenterController {
   }
 
   @override
-  Future<Uint8List> generateCurrentPdf() async {
+  Future<Uint8List> generateCurrentPdf({List<int>? pageIndices}) async {
     return Uint8List.fromList(const [1, 2, 3]);
   }
 

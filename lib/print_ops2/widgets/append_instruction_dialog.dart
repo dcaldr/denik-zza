@@ -178,7 +178,7 @@ class _AppendInstructionDialogState extends State<AppendInstructionDialog> {
             const SizedBox(width: AppSpacing.s),
             Expanded(
               child: Text(
-                'Stránky s * obsahují pouze transparentní obsah - můžete použít existující výtisk nebo prázdný papír.',
+                'Tiskárna vytiskne pouze listy s novým obsahem (${analysis.insertionPage}–${analysis.finalPages}). Předchozí listy se netisknou.',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: AppColors.greyText,
                     ),
@@ -207,7 +207,7 @@ class _AppendInstructionDialogState extends State<AppendInstructionDialog> {
 
       case _AppendScenario.fitsOnLast:
         // Just the reused page
-        steps.add('Stránka ${a.baselinePages} (existující)*');
+        steps.add('Stránka ${a.baselinePages} (existující)');
         break;
 
       case _AppendScenario.overflowsNewPages:
@@ -218,7 +218,7 @@ class _AppendInstructionDialogState extends State<AppendInstructionDialog> {
 
         // If we reuse last page (Scenario 3, 5, 6)
         if (a.reusedLastPage && a.baselinePages > 0) {
-          pagesToLoad.add('Stránka ${a.baselinePages} (existující)*');
+          pagesToLoad.add('Stránka ${a.baselinePages} (existující)');
         }
 
         // Add additional blank pages needed

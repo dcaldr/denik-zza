@@ -50,6 +50,13 @@ Future<void> main() async {
 
 ## 📁 Available Dev Entry Points
 
+### PDF Slicing & Sub-PDF Playground
+```bash
+flutter run -t lib/dev/dev_pdf_slicing.dart
+```
+- Visual preview and hardware print verification for PDF page slicing
+- Demonstrates sub-PDF extraction where printer only feeds sliced pages
+
 ### CSV Import Flow - **FIXED!** ✅
 ```bash
 flutter run -t lib/dev/dev_csv_import_flow.dart

@@ -15,6 +15,7 @@ import 'package:denik_zza/database/database_wrapper.dart';
 import 'package:denik_zza/utils/app_logger.dart';
 import 'package:denik_zza/shared/safe_change_notifier.dart';
 import 'package:denik_zza/print_ops2/services/pdf_isolate_runner.dart';
+import 'package:denik_zza/print_ops2/services/pdf_page_slicer.dart';
 
 /// Print mode (UI state).
 enum PrintMode { full, append }
@@ -104,6 +105,15 @@ class PrintCenterController extends SafeChangeNotifier {
   String? get analysisError => _analysisError;
   bool? get printerPage1OnTop => _printerPage1OnTop;
 
+  // Custom page selection state (Full Mode)
+  List<int>? _customPageIndices;
+  List<int>? get customPageIndices => _customPageIndices;
+
+  void setCustomPageIndices(List<int>? indices) {
+    _customPageIndices = indices;
+    notifyListeners();
+  }
+
 
   /// Initialization – subscribe to participants stream.
   void init() {
@@ -141,6 +151,7 @@ class PrintCenterController extends SafeChangeNotifier {
     _simulatedPrinted = false;
     _lastResult = null;
     _mode = PrintMode.full;
+    _customPageIndices = null;
     // NOTE: Keep _selected for potential resume; PersonMode will detect abandoned state
     Future.microtask(() {
       if (!isDisposed) notifyListeners();
@@ -157,6 +168,7 @@ class PrintCenterController extends SafeChangeNotifier {
     _mode = PrintMode.full;
     _simulatedPrinted = false;
     _lastResult = null;
+    _customPageIndices = null;
     // Reset append analysis state
     _appendAnalysis = null;
     _analysisInProgress = false;
@@ -215,10 +227,11 @@ class PrintCenterController extends SafeChangeNotifier {
 
   void changeMode(PrintMode newMode) {
     _mode = newMode;
+    _customPageIndices = null;
     notifyListeners();
   }
 
-  Future<Uint8List> generateCurrentPdf() async {
+  Future<Uint8List> generateCurrentPdf({List<int>? pageIndices}) async {
     if (_selected == null) {
       AppLogger.l.d('generateCurrentPdf: no selected person, returning empty bytes');
       return Uint8List(0);
@@ -245,6 +258,8 @@ class PrintCenterController extends SafeChangeNotifier {
           );
           final actuallyCanAppend = isAppend && canAppendCheck.canAppend();
 
+          Uint8List fullBytes;
+          List<int>? effectiveIndices = pageIndices;
           if (actuallyCanAppend) {
             // Append mode: strict usage of the 3-pass algorithm
             final result = await template.analyzeAndBuildAppend(
@@ -254,7 +269,8 @@ class PrintCenterController extends SafeChangeNotifier {
               lekList: leky,
               zaznamList: records,
             );
-            return Uint8List.fromList(result.pdfBytes);
+            fullBytes = Uint8List.fromList(result.pdfBytes);
+            effectiveIndices ??= result.analysis.zeroBasedPrintIndices;
           } else {
             // Full mode: Standard generation logic
             final pages = await template.getPdfPages(
@@ -269,8 +285,11 @@ class PrintCenterController extends SafeChangeNotifier {
             for (final p in pages) {
               doc.addPage(p);
             }
-            return await doc.save();
+            fullBytes = await doc.save();
           }
+
+          // Seam: Slice full PDF into a sub-PDF if pageIndices or append default specified
+          return PdfPageSlicer.slicePdfBytes(fullBytes, effectiveIndices);
         },
         jobName: _mode == PrintMode.append ? 'pdf_append' : 'pdf_full',
         description: '${_selected?.jmeno} - ${_mode.toString()}',
@@ -478,6 +497,7 @@ class PrintCenterController extends SafeChangeNotifier {
     _mode = PrintMode.full;
     _simulatedPrinted = false;
     _lastResult = null;
+    _customPageIndices = null;
     _appendPossible = null;
     _appendChecking = false;
     _appendError = null;

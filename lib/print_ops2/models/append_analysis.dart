@@ -46,6 +46,13 @@ class AppendAnalysis {
   /// Page number where new content starts (1-indexed).
   int get insertionPage => reusedLastPage ? baselinePages : baselinePages + 1;
 
+  /// 0-based page indices that contain visible ink to be printed.
+  ///
+  /// Baseline pages before [insertionPage] contain only transparent blanked content
+  /// and must NOT be fed through the physical printer.
+  List<int> get zeroBasedPrintIndices =>
+      [for (int p = insertionPage; p <= finalPages; p++) p - 1];
+
   /// Page number where header should be hidden (null if no hiding needed).
   /// For first print (baseline=0), null. For append, the last baseline page.
   int? get hideHeaderOnPage => baselinePages > 0 ? baselinePages : null;

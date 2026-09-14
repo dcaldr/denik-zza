@@ -183,5 +183,91 @@ void main() {
         expect(a.hideHeaderOnPage, 2);
       });
     });
+
+    group('zeroBasedPrintIndices', () {
+      test('S1 first print: all pages printed', () {
+        final a = AppendAnalysis.fromPageCounts(
+          baselinePages: 0,
+          pagesAfterFirst: 0,
+          finalPages: 2,
+        );
+        expect(a.zeroBasedPrintIndices, [0, 1]);
+      });
+
+      test('S2 fits on last page: only last baseline page printed', () {
+        final a = AppendAnalysis.fromPageCounts(
+          baselinePages: 1,
+          pagesAfterFirst: 1,
+          finalPages: 1,
+        );
+        expect(a.reusedLastPage, isTrue);
+        expect(a.insertionPage, 1);
+        expect(a.zeroBasedPrintIndices, [0]);
+      });
+
+      test('S3 overflow: baseline page plus new pages printed', () {
+        final a = AppendAnalysis.fromPageCounts(
+          baselinePages: 1,
+          pagesAfterFirst: 1,
+          finalPages: 2,
+        );
+        expect(a.reusedLastPage, isTrue);
+        expect(a.insertionPage, 1);
+        expect(a.zeroBasedPrintIndices, [0, 1]);
+      });
+
+      test('S4 new page (no reuse): only new page printed', () {
+        final a = AppendAnalysis.fromPageCounts(
+          baselinePages: 1,
+          pagesAfterFirst: 2,
+          finalPages: 2,
+        );
+        expect(a.reusedLastPage, isFalse);
+        expect(a.insertionPage, 2);
+        expect(a.zeroBasedPrintIndices, [1]);
+      });
+
+      test('S5 multi-page fits on last: only last baseline page printed', () {
+        final a = AppendAnalysis.fromPageCounts(
+          baselinePages: 2,
+          pagesAfterFirst: 2,
+          finalPages: 2,
+        );
+        expect(a.reusedLastPage, isTrue);
+        expect(a.insertionPage, 2);
+        expect(a.zeroBasedPrintIndices, [1]);
+      });
+
+      test('S6 multi-page overflow: last baseline page plus new pages', () {
+        final a = AppendAnalysis.fromPageCounts(
+          baselinePages: 2,
+          pagesAfterFirst: 2,
+          finalPages: 3,
+        );
+        expect(a.reusedLastPage, isTrue);
+        expect(a.insertionPage, 2);
+        expect(a.zeroBasedPrintIndices, [1, 2]);
+      });
+
+      test('S7 multi-page new page (no reuse): only new page printed', () {
+        final a = AppendAnalysis.fromPageCounts(
+          baselinePages: 2,
+          pagesAfterFirst: 3,
+          finalPages: 3,
+        );
+        expect(a.reusedLastPage, isFalse);
+        expect(a.insertionPage, 3);
+        expect(a.zeroBasedPrintIndices, [2]);
+      });
+
+      test('empty when finalPages < insertionPage', () {
+        final a = AppendAnalysis.fromPageCounts(
+          baselinePages: 2,
+          pagesAfterFirst: 3,
+          finalPages: 0,
+        );
+        expect(a.zeroBasedPrintIndices, isEmpty);
+      });
+    });
   });
 }
