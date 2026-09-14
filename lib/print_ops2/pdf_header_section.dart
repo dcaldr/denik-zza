@@ -21,9 +21,14 @@ class PersonPdfHeaderSection extends PdfHeaderSection {
   PersonPdfHeaderSection(this.osoba,
       {this.omezeniList, this.lekList, this.textColor});
 
+  /// Builds the complete header section.
+  ///
+  /// Returns a [pw.Column] whose post-layout bounding box ([pw.Widget.box])
+  /// defines the total height of the header (including restrictions if present).
+  /// This measured height is consumed by [GeneratePdfTemplate] to place the
+  /// record-box border without hardcoded height approximations.
   @override
   pw.Widget buildHeader() {
-    // Implementation similar to PrintPdfHeader.buildHeader
     String formatZdravotniPojistovna(String? zdravotniPojistovna) {
       return zdravotniPojistovna != null ? ' ($zdravotniPojistovna)' : '';
     }

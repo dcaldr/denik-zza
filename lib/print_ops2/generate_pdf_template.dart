@@ -155,9 +155,11 @@ class GeneratePdfTemplate {
           final rightX = pageFormat.availableWidth;
           final bottomY = 0.0;
 
-          // Top of record area: on page 1, below header; on page 2+, top of available area
+          // Top of record area: on page 1, immediately below the dynamically measured
+          // header widget box; on page 2+, top of available area.
+          final headerHeight = headerWidget.box?.height ?? 0.0;
           final topY = pageNum == 1
-              ? (pageFormat.availableHeight - 64.0 - kPdfHeaderRecordsGap)
+              ? (pageFormat.availableHeight - headerHeight - kPdfHeaderRecordsGap)
               : pageFormat.availableHeight;
 
           return pw.CustomPaint(
@@ -195,6 +197,7 @@ class GeneratePdfTemplate {
             _buildRecordBox(_spacedRows(recordRows)),
         ];
       },
+      // Empty: page 1 header is rendered inside build() to participate in normal flow layout.
       header: (pw.Context context) => pw.Container(),
       footer: (pw.Context context) {
         final pageNum = _getPageNumber(context);
