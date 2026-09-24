@@ -78,6 +78,7 @@ dev_dependencies:
   build_runner: ^2.4.7
   pdf_graphics: ^2.0.0
   flutter_launcher_icons: ^0.14.4
+  msix: ^3.18.0
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -137,4 +138,16 @@ flutter:
         - asset: fonts/CourierPrime-Italic.ttf
           style: italic
 
-
+msix_config:
+  # Identifiers and branding matching windows/installer/inno_setup.iss
+  display_name: Deník ZZA
+  publisher_display_name: Dan Caldr
+  # MSIX disallows '_' in identity, mapped from inno_setup AppId (com.github.dcaldr.denik_zza)
+  identity_name: com.github.dcaldr.denik-zza
+  logo_path: assets/icon_creation/form_bandage_icon_full_big.png
+  # Matches inno_setup.iss [Languages] czech
+  languages: cs-cz
+  # Do not prompt or install self-signed cert into OS Trusted Root store
+  install_certificate: false
+  # Note: app_installer auto-updates intentionally omitted for camp medic safety
+  # (avoids surprise update prompts, forced restarts, or migrations mid-camp)
