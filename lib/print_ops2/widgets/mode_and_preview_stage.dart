@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
 import 'package:pdf/pdf.dart';
 import 'package:denik_zza/design_system/tokens/app_colors.dart';
+import 'package:denik_zza/design_system/tokens/app_spacing.dart';
 import 'package:denik_zza/design_system/tokens/app_breakpoints.dart';
 import 'package:denik_zza/services/system/system_interface.dart';
 import 'package:denik_zza/print_ops2/widgets/print_confirm_dialog.dart';
@@ -47,9 +48,7 @@ class ModeAndPreviewStage extends StatelessWidget {
             RadioGroup<PrintMode>(
               groupValue: ctrl.mode,
               onChanged: (v) {
-                if (v == null) return;
-                if (v == PrintMode.append && ctrl.appendPossible != true) return;
-                ctrl.changeMode(v);
+                if (v != null) ctrl.changeMode(v);
               },
               child: Column(
                 children: [
@@ -63,7 +62,6 @@ class ModeAndPreviewStage extends StatelessWidget {
                   RadioListTile<PrintMode>(
                     key: const Key('PersonMode_appendPrint'),
                     value: PrintMode.append,
-                    enabled: ctrl.appendPossible == true,
                     title: Row(
                       children: const [
                         Text('Dostisk'),
@@ -271,23 +269,36 @@ class _PersonPdfPreviewPane extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: PdfPreview(
-              build: (format) => controller.generateCurrentPdf(),
-              initialPageFormat: PdfPageFormat.a4,
-              maxPageWidth: 600,
-              canChangeOrientation: false,
-              canChangePageFormat: false,
-              pdfFileName: 'osoba_${controller.selected!.id}.pdf',
-              onError: (context, error) {
-                AppLogger.l.e('PDF Preview error: $error');
-                return Center(
-                  child: Text(
-                    'Chyba náhledu PDF: $error',
-                    style: const TextStyle(color: Colors.red),
+            child: (controller.mode == PrintMode.append &&
+                    controller.appendPossible == false)
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.l),
+                      child: ModeFlowInfoBox(
+                        color: AppColors.orangeBackground,
+                        icon: Icons.warning_amber_outlined,
+                        text:
+                            'Náhled dostisku není k dispozici, protože nejsou k dispozici žádné nové záznamy k dotištění.',
+                      ),
+                    ),
+                  )
+                : PdfPreview(
+                    build: (format) => controller.generateCurrentPdf(),
+                    initialPageFormat: PdfPageFormat.a4,
+                    maxPageWidth: 600,
+                    canChangeOrientation: false,
+                    canChangePageFormat: false,
+                    pdfFileName: 'osoba_${controller.selected!.id}.pdf',
+                    onError: (context, error) {
+                      AppLogger.l.e('PDF Preview error: $error');
+                      return Center(
+                        child: Text(
+                          'Chyba náhledu PDF: $error',
+                          style: const TextStyle(color: Colors.red),
+                        ),
+                      );
+                    },
                   ),
-                );
-              },
-            ),
           ),
         ],
       ),

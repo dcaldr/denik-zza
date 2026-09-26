@@ -24,6 +24,7 @@ class MyApp extends StatelessWidget {
     return RepaintBoundary(
       key: rootRepaintBoundaryKey,
       child: MaterialApp(
+        debugShowCheckedModeBanner: false,
         title: ZzaAppConfig.appTitle,
         theme: ZzaAppConfig.theme,
         builder: ZzaAppConfig.responsiveBuilder,
