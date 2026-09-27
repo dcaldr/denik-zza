@@ -84,6 +84,26 @@ class FakeFilePicker extends SystemInterface {
     await onLayout(format);
     return true;
   }
+
+  String? mockSaveResult;
+  Uint8List? lastSavedBytes;
+  String? lastSavedFileName;
+
+  @override
+  Future<String?> saveFile({
+    String? dialogTitle,
+    required String fileName,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    required Uint8List bytes,
+  }) async {
+    if (_mockError != null) {
+      throw _mockError!;
+    }
+    lastSavedFileName = fileName;
+    lastSavedBytes = bytes;
+    return mockSaveResult ?? fileName;
+  }
 }
 
 /// A concrete test implementation of [PlatformFile] for mocks and fakes.

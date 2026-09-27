@@ -29,6 +29,16 @@ abstract interface class FilePickerInterface {
     String? dialogTitle,
     String? initialDirectory,
   });
+
+  /// Opens save file dialog and writes [bytes] to the chosen location.
+  /// Returns the selected path or URI string, or null if canceled.
+  Future<String?> saveFile({
+    String? dialogTitle,
+    required String fileName,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    required Uint8List bytes,
+  });
 }
 
 /// Segregated interface for Printing interactions
@@ -92,6 +102,15 @@ abstract class SystemInterface implements FilePickerInterface, PrintingInterface
   }) async => null;
 
   @override
+  Future<String?> saveFile({
+    String? dialogTitle,
+    required String fileName,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    required Uint8List bytes,
+  }) async => null;
+
+  @override
   Future<bool> printPdf({
     required String name,
     required Future<Uint8List> Function(PdfPageFormat format) onLayout,
@@ -149,6 +168,27 @@ class RealSystemInterface extends SystemInterface {
   }
 
   @override
+  Future<String?> saveFile({
+    String? dialogTitle,
+    required String fileName,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    required Uint8List bytes,
+  }) async {
+    final Uri? uri = await FilePicker.saveFile(
+      dialogTitle: dialogTitle,
+      fileName: fileName,
+      type: type,
+      allowedExtensions: allowedExtensions,
+      bytes: bytes,
+    );
+    if (uri == null) {
+      return null;
+    }
+    return uri.isScheme('file') ? uri.toFilePath() : uri.toString();
+  }
+
+  @override
   Future<bool> printPdf({
     required String name,
     required Future<Uint8List> Function(PdfPageFormat format) onLayout,
@@ -175,6 +215,9 @@ class TestSystemInterface extends SystemInterface {
   final List<List<PlatformFile>> pickQueue = <List<PlatformFile>>[];
   Object? mockPrintError;
   bool mockPrintResult = true;
+  String? mockSaveResult;
+  Uint8List? lastSavedBytes;
+  String? lastSavedFileName;
 
   void enqueuePickResult(PlatformFile? file) => pickSingleQueue.add(file);
   void enqueuePickFilesResult(List<PlatformFile> files) => pickQueue.add(files);
@@ -244,5 +287,21 @@ class TestSystemInterface extends SystemInterface {
     }
     await onLayout(format);
     return mockPrintResult;
+  }
+
+  @override
+  Future<String?> saveFile({
+    String? dialogTitle,
+    required String fileName,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    required Uint8List bytes,
+  }) async {
+    if (mockPickError != null) {
+      throw mockPickError!;
+    }
+    lastSavedFileName = fileName;
+    lastSavedBytes = bytes;
+    return mockSaveResult ?? fileName;
   }
 }

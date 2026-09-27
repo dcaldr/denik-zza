@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import 'package:file_picker/file_picker.dart';
+
 /// Describes the selected CSV input in a way that supports both offline files
 /// and in-memory uploads.
 ///
@@ -20,9 +22,6 @@ class CsvImportPayload {
     }
     if (bytes == null && path == null) {
       throw ArgumentError('Either bytes or path must be provided');
-    }
-    if (bytes == null && (path == null || path!.isEmpty)) {
-      throw ArgumentError('Must provide either valid bytes or valid path');
     }
   }
 
@@ -62,4 +61,37 @@ class CsvImportPayload {
       bytes: bytes,
     );
   }
+
+  /// Creates a payload from a picked [PlatformFile].
+  static Future<CsvImportPayload> fromPlatformFile(PlatformFile file) async {
+    final String displayName =
+        file.name.trim().isEmpty ? 'import.csv' : file.name.trim();
+
+    final String? existingPath = file.path;
+    if (existingPath != null &&
+        existingPath.isNotEmpty &&
+        !existingPath.startsWith('memory:')) {
+      return CsvImportPayload.fromPath(
+        path: existingPath,
+        displayName: displayName,
+      );
+    }
+
+    final Uint8List bytes = await file.readAsBytes();
+    if (bytes.isEmpty) {
+      throw StateError('No CSV data available for payload.');
+    }
+    return CsvImportPayload.fromBytes(bytes: bytes, displayName: displayName);
+  }
+
+  /// Returns true if the file has a `.csv` extension.
+  static bool hasCsvExtension(PlatformFile file) {
+    final String? explicitExtension = file.extension?.toLowerCase();
+    if (explicitExtension == 'csv') {
+      return true;
+    }
+    final String fileName = file.name.toLowerCase();
+    return fileName.endsWith('.csv');
+  }
 }
+

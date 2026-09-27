@@ -449,13 +449,97 @@ void main() {
       reason: 'Label should be separate Text widget',
     );
   });
+
+  // ═══════════════════════════════════════════════════════════════
+  // CSV TEMPLATE & FORMAT INFO DIALOG TESTS
+  // ═══════════════════════════════════════════════════════════════
+
+  testWidgets('tapping info button opens format info dialog with separators and sample row',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const MaterialApp(home: CsvImportScreen()));
+
+    await tester.tap(find.byKey(const Key('CsvImportScreen_info_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Formát souboru CSV'), findsOneWidget);
+    expect(find.textContaining('středník'), findsWidgets);
+    expect(find.textContaining('UTF-8'), findsOneWidget);
+    expect(find.byKey(const Key('CsvFormatInfoDialog_header_box')), findsOneWidget);
+    expect(find.byKey(const Key('CsvFormatInfoDialog_example_box')), findsOneWidget);
+    expect(find.byKey(const Key('CsvFormatInfoDialog_copy_header_button')), findsOneWidget);
+    expect(find.byKey(const Key('CsvFormatInfoDialog_copy_example_button')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('CsvFormatInfoDialog_close_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Formát souboru CSV'), findsNothing);
+  });
+
+  testWidgets('tapping download template button triggers saveFile and shows snackbar',
+      (WidgetTester tester) async {
+    mockSystem.mockSaveResult = 'test/data/sablona_ucastnici.csv';
+
+    await tester.pumpWidget(const MaterialApp(home: CsvImportScreen()));
+
+    await tester.tap(find.byKey(const Key('CsvImportScreen_download_template_button')));
+    await tester.pumpAndSettle();
+
+    expect(mockSystem.lastSavedFileName, 'sablona_ucastnici.csv');
+    expect(mockSystem.lastSavedBytes, isNotNull);
+    expect(mockSystem.lastSavedBytes!.length, greaterThan(3));
+    expect(find.text('Šablona byla uložena.'), findsOneWidget);
+  });
+
+  testWidgets('cancelling save dialog does not show success snackbar',
+      (WidgetTester tester) async {
+    mockSystem.mockSaveResult = null;
+
+    await tester.pumpWidget(const MaterialApp(home: CsvImportScreen()));
+
+    await tester.tap(find.byKey(const Key('CsvImportScreen_download_template_button')));
+    await tester.pumpAndSettle();
+
+    expect(mockSystem.lastSavedFileName, 'sablona_ucastnici.csv');
+    expect(find.text('Šablona byla uložena.'), findsNothing);
+  });
+
+  testWidgets('download template button inside info dialog triggers saveFile',
+      (WidgetTester tester) async {
+    mockSystem.mockSaveResult = 'test/data/sablona_ucastnici.csv';
+
+    await tester.pumpWidget(const MaterialApp(home: CsvImportScreen()));
+
+    await tester.tap(find.byKey(const Key('CsvImportScreen_info_button')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('CsvFormatInfoDialog_download_button')));
+    await tester.pumpAndSettle();
+
+    expect(mockSystem.lastSavedFileName, 'sablona_ucastnici.csv');
+    expect(find.text('Šablona byla uložena.'), findsOneWidget);
+  });
 }
 
 class MockSystemInterface extends SystemInterface {
   final List<PlatformFile?> _queue = <PlatformFile?>[];
+  String? mockSaveResult;
+  String? lastSavedFileName;
+  Uint8List? lastSavedBytes;
 
   void enqueueResult(PlatformFile? result) {
     _queue.add(result);
+  }
+
+  @override
+  Future<String?> saveFile({
+    String? dialogTitle,
+    required String fileName,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    required Uint8List bytes,
+  }) async {
+    lastSavedFileName = fileName;
+    lastSavedBytes = bytes;
+    return mockSaveResult;
   }
 
   @override

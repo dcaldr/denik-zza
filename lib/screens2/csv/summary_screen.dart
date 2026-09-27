@@ -127,12 +127,12 @@ class CsvImportSummaryScreen extends StatelessWidget {
                       },
                       child: const Text('Zpět na výběr CSV'),
                     ),
-                    SizedBox(height: AppSpacing.s),
-                    OutlinedButton(
-                      key: const Key('CsvSummary_export_placeholder'),
-                      onPressed: null,
-                      child: const Text('Exportovat výsledky (TODO)'),
-                    ),
+                    // SizedBox(height: AppSpacing.s),
+                    // OutlinedButton(
+                    //   key: const Key('CsvSummary_export_placeholder'),
+                    //   onPressed: null,
+                    //   child: const Text('Exportovat výsledky (TODO)'),
+                    // ),
                   ],
                 ),
               ),

@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:denik_zza/input/input_hold.dart';
 
 /// Column definitions for CSV import formats.
@@ -23,12 +26,25 @@ class CsvColumnDefinitions {
   ];
 
   /// Extract column names from a list of InputHold definitions.
-  /// 
-  /// Reserved for future use: Will be used to generate CSV header display
-  /// on the upload/import page to show users the expected column format.
   static List<String> extractColumnNames(List<InputHold> columnsList) {
     return columnsList.map((InputHold item) => item.columnName).toList();
   }
 
-  // NOTE: getColumnNamesAsCsv() was deleted - never used in codebase
-}
+  /// Ordered column names for the standard participant CSV header.
+  static List<String> get headerColumns => extractColumnNames(main);
+
+  /// CSV header row joined by semicolon (;).
+  static String get headerRow => headerColumns.join(';');
+
+  /// A representative, fully valid sample row that passes all validation checks.
+  static const String exampleRow =
+      'Jan;Novák;130610/2567;muž;Polní 12, Praha;10.06.2013;Petr Novák;+420777123456;petr.novak@email.cz;ano;VZP;bez omezení';
+
+  /// Standard template CSV content containing the clean header row.
+  static String get templateCsv => '$headerRow\r\n';
+
+  /// Standard template CSV bytes encoded in UTF-8 with BOM (\uFEFF) for Excel compatibility.
+  static Uint8List get templateCsvBytes => Uint8List.fromList(
+        <int>[0xEF, 0xBB, 0xBF, ...utf8.encode(templateCsv)],
+      );
+}
