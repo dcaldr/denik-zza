@@ -1,0 +1,9 @@
+# Copilot / local tooling stays out of the repo. workflows/ is tracked.
+agents/
+chatmodes/
+instructions/
+prompts/
+TaskPlanning/
+tools/
+unused instructions/
+copilot-instructions.md

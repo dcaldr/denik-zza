@@ -12,16 +12,21 @@ import 'package:denik_zza/utils/app_logger.dart';
 
 /// Development environment configuration and test data generator.
 class DevEnvironment {
-  /// Initializes a completely empty in-memory development database.
+  /// Initializes a completely empty development database.
   ///
   /// Unlike [initialize], this creates no event, participants, or records.
   /// It is useful for testing the first-run experience from a clean state.
+  ///
+  /// [dbPath] - Optional full file path (must end in `.sqlite`/`.db`) to persist
+  /// the database for post-run inspection. If null, uses an in-memory database.
   static Future<AppDatabase> initializeFresh(
-      {bool registerGlobally = true}) async {
+      {bool registerGlobally = true, String? dbPath}) async {
     Intl.defaultLocale = 'cs_CZ';
     await initializeDateFormatting('cs_CZ', null);
 
-    final database = AppDatabase.testInMemory();
+    final database = dbPath == null
+        ? AppDatabase.testInMemory()
+        : AppDatabase(dbPath);
     if (registerGlobally) {
       DatabaseWrapper.setTestMode();
       DatabaseWrapper.useTestDriftDatabase(database);
