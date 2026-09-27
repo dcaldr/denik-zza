@@ -57,21 +57,59 @@ void main() {
       ),
     );
 
-    expect(
-      find.text('Všechny vybrané řádky byly úspěšně uloženy.'),
-      findsOneWidget,
-    );
+    expect(find.text('Všechny vybrané řádky byly úspěšně uloženy.'), findsOneWidget);
     expect(find.byKey(const Key('CsvSummary_failure_1')), findsNothing);
   });
 
-  testWidgets('return button pops routes back to root',
+  testWidgets('renders all three action buttons conforming to M3 hierarchy without emojis',
       (WidgetTester tester) async {
     final CsvFinalizeResult result = CsvFinalizeResult(
-      approvedCount: 1,
+      approvedCount: 2,
       rejectedCount: 0,
-      savedRowIndices: const <int>[1],
+      savedRowIndices: const <int>[1, 2],
       failures: const <CsvFinalizeFailure>[],
     );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CsvImportSummaryScreen(
+          result: result,
+          importFileLabel: 'test.csv',
+        ),
+      ),
+    );
+
+    // Verify button types and semantic keys
+    expect(find.byKey(const Key('CsvSummary_action_view_participants')), findsOneWidget);
+    expect(find.byType(FilledButton), findsOneWidget);
+
+    expect(find.byKey(const Key('CsvSummary_action_check_restrictions')), findsOneWidget);
+    expect(find.byType(OutlinedButton), findsOneWidget);
+
+    expect(find.byKey(const Key('CsvSummary_action_import_another')), findsOneWidget);
+    expect(find.byType(TextButton), findsOneWidget);
+
+    // Verify text labels (clean Czech, no unicode emojis)
+    final textWidgets = tester.widgetList<Text>(find.byType(Text)).map((t) => t.data ?? '').toList();
+    for (final text in textWidgets) {
+      // Ensure no common unicode emojis appear in text
+      expect(text.contains(RegExp(r'[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}]', unicode: true)), isFalse);
+    }
+    expect(find.text('Přejít na seznam účastníků'), findsOneWidget);
+    expect(find.text('Zkontrolovat účastníky a omezení'), findsOneWidget);
+    expect(find.text('Importovat další soubor CSV'), findsOneWidget);
+  });
+
+  testWidgets('view participants button pops with finalize result',
+      (WidgetTester tester) async {
+    final CsvFinalizeResult result = CsvFinalizeResult(
+      approvedCount: 5,
+      rejectedCount: 0,
+      savedRowIndices: const <int>[1, 2, 3, 4, 5],
+      failures: const <CsvFinalizeFailure>[],
+    );
+
+    CsvFinalizeResult? returnedResult;
 
     await tester.pumpWidget(
       MaterialApp(
@@ -80,9 +118,9 @@ void main() {
             return Scaffold(
               body: Center(
                 child: ElevatedButton(
-                  onPressed: () {
-                    Navigator.of(context).push<void>(
-                      MaterialPageRoute<void>(
+                  onPressed: () async {
+                    returnedResult = await Navigator.of(context).push<CsvFinalizeResult?>(
+                      MaterialPageRoute<CsvFinalizeResult?>(
                         builder: (BuildContext context) => CsvImportSummaryScreen(
                           result: result,
                           importFileLabel: 'flow.csv',
@@ -103,9 +141,64 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(CsvImportSummaryScreen), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('CsvSummary_return_button')));
+    await tester.tap(find.byKey(const Key('CsvSummary_action_view_participants')));
     await tester.pumpAndSettle();
 
     expect(find.byType(CsvImportSummaryScreen), findsNothing);
+    expect(returnedResult, equals(result));
+    expect(returnedResult!.savedCount, 5);
+  });
+
+  testWidgets('import another button replaces route with fresh CsvImportScreen',
+      (WidgetTester tester) async {
+    final CsvFinalizeResult result = CsvFinalizeResult(
+      approvedCount: 1,
+      rejectedCount: 0,
+      savedRowIndices: const <int>[1],
+      failures: const <CsvFinalizeFailure>[],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CsvImportSummaryScreen(
+          result: result,
+          importFileLabel: 'flow.csv',
+        ),
+      ),
+    );
+
+    expect(find.byType(CsvImportSummaryScreen), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('CsvSummary_action_import_another')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CsvImportSummaryScreen), findsNothing);
+    expect(find.text('Vyberte soubor CSV pro import účastníků.'), findsOneWidget);
+  });
+
+  testWidgets('check restrictions button pushes ParticipantListScreen',
+      (WidgetTester tester) async {
+    final CsvFinalizeResult result = CsvFinalizeResult(
+      approvedCount: 1,
+      rejectedCount: 0,
+      savedRowIndices: const <int>[1],
+      failures: const <CsvFinalizeFailure>[],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CsvImportSummaryScreen(
+          result: result,
+          importFileLabel: 'flow.csv',
+        ),
+      ),
+    );
+
+    expect(find.byType(CsvImportSummaryScreen), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('CsvSummary_action_check_restrictions')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Seznam účastníků'), findsOneWidget);
   });
 }

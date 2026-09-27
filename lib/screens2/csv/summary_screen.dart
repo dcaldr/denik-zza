@@ -1,12 +1,15 @@
+import 'package:denik_zza/design_system/tokens/app_spacing.dart';
+import 'package:denik_zza/screens2/csv/import_screen.dart';
+import 'package:denik_zza/screens2/participant_list_screen.dart';
 import 'package:denik_zza/screens2/widgets/app_drawer.dart';
 import 'package:denik_zza/services/csv_import_service.dart';
-import 'package:denik_zza/design_system/tokens/app_spacing.dart';
+import 'package:denik_zza/shared/navigation/named_page_route.dart';
 import 'package:flutter/material.dart';
 
 import 'widgets/summary_section.dart';
 
 /// Displays the outcome of a CSV finalize operation and offers a way
-/// back to the import flow.
+/// back to the import flow or participant management.
 class CsvImportSummaryScreen extends StatelessWidget {
   const CsvImportSummaryScreen({
     super.key,
@@ -21,14 +24,14 @@ class CsvImportSummaryScreen extends StatelessWidget {
   final String importFileLabel;
 
   /// Replaces the current route with the summary screen and resolves when the
-  /// user returns to the first route in the stack.
-  static Future<void> openAfterFinalize({
+  /// user returns.
+  static Future<CsvFinalizeResult?> openAfterFinalize({
     required BuildContext context,
     required CsvFinalizeResult result,
     required String importFileLabel,
   }) {
-    return Navigator.of(context).pushReplacement<void, void>(
-      MaterialPageRoute<void>(
+    return Navigator.of(context).pushReplacement<CsvFinalizeResult?, void>(
+      MaterialPageRoute<CsvFinalizeResult?>(
         builder: (BuildContext context) => CsvImportSummaryScreen(
           result: result,
           importFileLabel: importFileLabel,
@@ -118,21 +121,41 @@ class CsvImportSummaryScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    TextButton(
-                      key: const Key('CsvSummary_return_button'),
-                      onPressed: () {
-                        Navigator.of(context).popUntil((Route<dynamic> route) {
-                          return route.isFirst;
-                        });
-                      },
-                      child: const Text('Zpět na výběr CSV'),
+                    FilledButton.icon(
+                      key: const Key('CsvSummary_action_view_participants'),
+                      onPressed: () => Navigator.of(context).pop(result),
+                      icon: const Icon(Icons.people_alt_outlined),
+                      label: const Text('Přejít na seznam účastníků'),
                     ),
-                    // SizedBox(height: AppSpacing.s),
-                    // OutlinedButton(
-                    //   key: const Key('CsvSummary_export_placeholder'),
-                    //   onPressed: null,
-                    //   child: const Text('Exportovat výsledky (TODO)'),
-                    // ),
+                    const SizedBox(height: AppSpacing.s),
+                    OutlinedButton.icon(
+                      key: const Key('CsvSummary_action_check_restrictions'),
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          NamedPageRoute(
+                            routeName: 'ParticipantListScreen',
+                            builder: (BuildContext context) =>
+                                const ParticipantListScreen(),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.health_and_safety_outlined),
+                      label: const Text('Zkontrolovat účastníky a omezení'),
+                    ),
+                    const SizedBox(height: AppSpacing.s),
+                    TextButton.icon(
+                      key: const Key('CsvSummary_action_import_another'),
+                      onPressed: () {
+                        Navigator.of(context).pushReplacement(
+                          MaterialPageRoute<void>(
+                            builder: (BuildContext context) =>
+                                const CsvImportScreen(),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.refresh_outlined),
+                      label: const Text('Importovat další soubor CSV'),
+                    ),
                   ],
                 ),
               ),

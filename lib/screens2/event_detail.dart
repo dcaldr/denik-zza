@@ -18,6 +18,7 @@ import 'package:denik_zza/screens2/widgets/missing_folder_warning_card.dart';
 import 'package:denik_zza/screens2/widgets/participant_list_item.dart';
 import 'package:denik_zza/shared/navigation/app_route_observer.dart';
 import 'package:denik_zza/shared/navigation/named_page_route.dart';
+import 'package:denik_zza/services/csv_import_service.dart';
 import 'package:denik_zza/services/system/system_interface.dart';
 import 'package:denik_zza/utils/app_logger.dart';
 import 'package:flutter/material.dart';
@@ -80,12 +81,9 @@ class _ActionDetailState extends State<ActionDetail> with RouteAware {
     try {
       final actions = await _database.getAllZzaActions();
       final updated = actions.cast<MemoryAction?>().firstWhere(
-            (a) => a?.idAkce == _currentAction.idAkce,
-            orElse: () => null,
-          );
-      if (updated != null && mounted) {
-        setState(() => _currentAction = updated);
-      }
+        (a) => a?.idAkce == _currentAction.idAkce, orElse: () => null,
+      );
+      if (updated != null && mounted) setState(() => _currentAction = updated);
     } catch (e) {
       _logger.w('Failed to reload action details: $e');
     }
@@ -94,8 +92,7 @@ class _ActionDetailState extends State<ActionDetail> with RouteAware {
 
   Future<void> _loadParticipants() async {
     try {
-      final participants =
-          await _database.getParticipantsByEvent(_currentAction.idAkce!);
+      final participants = await _database.getParticipantsByEvent(_currentAction.idAkce!);
       if (!mounted) return;
       setState(() {
         _allParticipants = participants;
@@ -131,8 +128,7 @@ class _ActionDetailState extends State<ActionDetail> with RouteAware {
   Future<void> _updateActionFolder(String newPath) async {
     _currentAction.domovskyAdresarPath = newPath;
     await _database.updateEvent(action: _currentAction);
-    final currentId = await _database.getCurrentEventID();
-    if (currentId == _currentAction.idAkce) {
+    if (await _database.getCurrentEventID() == _currentAction.idAkce) {
       await FileManager().changeEvent(newPath);
     }
     if (mounted) setState(() {});
@@ -146,8 +142,17 @@ class _ActionDetailState extends State<ActionDetail> with RouteAware {
   void _navigateToAddParticipant() => Navigator.push(context,
       NamedPageRoute(routeName: 'ParticipantRegistrationPageScreen', builder: (_) => const ParticipantRegistrationPage()));
 
-  void _navigateToCsvImport() => Navigator.push(context,
-      NamedPageRoute(routeName: 'CsvImportScreen', builder: (_) => const CsvImportScreen()));
+  Future<void> _navigateToCsvImport() async {
+    final result = await Navigator.push<CsvFinalizeResult?>(
+      context,
+      NamedPageRoute(routeName: 'CsvImportScreen', builder: (_) => const CsvImportScreen()),
+    );
+    if (result != null && result.savedCount > 0 && mounted) {
+      await _loadParticipants();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Úspěšně importováno ${result.savedCount} účastníků.')));
+    }
+  }
 
   Future<void> _openEditEvent() async {
     await Navigator.push(context,
@@ -211,12 +216,10 @@ class _ActionDetailState extends State<ActionDetail> with RouteAware {
                             icon: Icons.people_outline,
                             title: 'Žádní účastníci',
                             subtitle: 'Přidejte účastníky pro tento tábor',
-                            actionLabel: 'Přidat ručně',
-                            actionIcon: Icons.person_add_outlined,
+                            actionLabel: 'Přidat ručně', actionIcon: Icons.person_add_outlined,
                             actionKey: const Key('EventDetail_empty_addParticipantButton'),
                             onPressed: _navigateToAddParticipant,
-                            secondaryActionLabel: 'Nahrát z CSV',
-                            secondaryActionIcon: Icons.file_upload_outlined,
+                            secondaryActionLabel: 'Nahrát z CSV', secondaryActionIcon: Icons.file_upload_outlined,
                             secondaryActionKey: const Key('EventDetail_empty_csvImportButton'),
                             onSecondaryPressed: _navigateToCsvImport,
                           )
