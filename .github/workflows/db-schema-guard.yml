@@ -1,0 +1,128 @@
+name: DB schema guard
+
+# Guards the drift database against two accidents:
+#   1. schema changed in tables.dart without bumping schemaVersion
+#   2. schemaVersion bumped without the snapshot/migration artifacts committed
+#
+# Design: one required job, fast checks first (no Flutter) so obvious mistakes
+# fail in seconds; the Flutter tooling only runs when DB files actually changed.
+# See drift_schemas/README.md for the developer workflow.
+#
+# Rollout (do NOT enable branch protection first):
+#   1. Merge this workflow to `main` — its presence on `main` is what makes the
+#      `db-schema-guard` check available to every PR.
+#   2. Open a test PR and confirm the check renders exactly as `db-schema-guard`.
+#   3. THEN apply protection (payload kept local, git-ignored — see
+#      .github/.gitignore):
+#        gh api -X PUT repos/dcaldr/denik-zza/branches/main/protection \
+#          --input .github/protection.json
+#   Enabling protection before step 1 would block every merge, because the
+#   required check would never run.
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-schema-guard-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  db-schema-guard:
+    name: db-schema-guard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect database changes
+        id: detect
+        shell: bash
+        run: |
+          base="${{ github.base_ref }}"
+          base="${base:-main}"
+          ref="origin/$base"
+          git rev-parse --verify --quiet "$ref" >/dev/null || git fetch --no-tags origin "$base"
+          changed=$(git diff --name-only "$ref"...HEAD || git diff --name-only "$ref")
+          if echo "$changed" | grep -qE '^(lib/database/drift_database/|drift_schemas/|test/drift_generated/|build\.yaml)'; then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+            echo "DB-related changes detected"
+          else
+            echo "relevant=false" >> "$GITHUB_OUTPUT"
+            echo "No database changes"
+          fi
+
+      - name: Fast structural checks (no Flutter)
+        if: steps.detect.outputs.relevant == 'true'
+        shell: bash
+        env:
+          BASE: origin/${{ github.base_ref || 'main' }}
+        run: |
+          set -euo pipefail
+          changed=$(git diff --name-only "$BASE"...HEAD || git diff --name-only "$BASE")
+          ver=$(grep -oP 'int get schemaVersion\s*=>\s*\K[0-9]+' lib/database/drift_database/database.dart)
+          echo "schemaVersion=$ver"
+          test -n "$ver" || { echo "::error::could not read schemaVersion from database.dart"; exit 1; }
+
+          # 1) bumped version => a snapshot for it must exist
+          test -f "drift_schemas/app_database/drift_schema_v$ver.json" \
+            || { echo "::error::drift_schemas/app_database/drift_schema_v$ver.json is missing. Bump schemaVersion and run 'dart run drift_dev make-migrations'."; exit 1; }
+
+          # 2) tables changed => schemaVersion must be bumped
+          if echo "$changed" | grep -q 'lib/database/drift_database/tables.dart' && \
+             ! git diff "$BASE"...HEAD -- lib/database/drift_database/database.dart | grep -qE '^\+.*schemaVersion'; then
+            echo "::error::tables.dart changed but schemaVersion was not bumped. Bump it and re-run 'dart run drift_dev make-migrations'."
+            exit 1
+          fi
+
+          # 3) version > 1 => a migration must be wired
+          if [ "$ver" -gt 1 ] && ! grep -qE 'onUpgrade|stepByStep' lib/database/drift_database/database.dart; then
+            echo "::error::schemaVersion=$ver but no onUpgrade/stepByStep migration found in database.dart."
+            exit 1
+          fi
+
+          # 4) released snapshots are immutable
+          tampered=$(git diff --name-only "$BASE"...HEAD -- 'drift_schemas/app_database/drift_schema_v*.json' | grep -vE "drift_schema_v$ver\.json$" || true)
+          if [ -n "$tampered" ]; then
+            echo "::error::an existing schema snapshot was modified: $tampered"
+            exit 1
+          fi
+
+      - uses: subosito/flutter-action@v2
+        if: steps.detect.outputs.relevant == 'true'
+        with:
+          flutter-version: 3.44.8
+          channel: stable
+          cache: true
+
+      - name: Install sqlite3 (drift native tests)
+        if: steps.detect.outputs.relevant == 'true'
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+
+      - name: Resolve dependencies
+        if: steps.detect.outputs.relevant == 'true'
+        run: flutter pub get
+
+      - name: Regenerate drift artifacts
+        if: steps.detect.outputs.relevant == 'true'
+        run: dart run drift_dev make-migrations
+
+      - name: Generated drift artifacts must be committed
+        if: steps.detect.outputs.relevant == 'true'
+        shell: bash
+        run: |
+          P="drift_schemas test/drift_generated lib/database/drift_database/database.steps.dart"
+          if [ -n "$(git status --porcelain -- $P)" ]; then
+            echo "::error::Uncommitted drift artifacts. Run 'dart run drift_dev make-migrations' and commit the result."
+            git status --porcelain -- $P
+            exit 1
+          fi
+
+      - name: Drift schema + migration tests
+        if: steps.detect.outputs.relevant == 'true'
+        run: flutter test test/drift_generated/

@@ -29,20 +29,20 @@ void main() {
 
     test('Latest schema JSON exists matching database version', () {
       final currentVersion = db.schemaVersion;
-      final schemaFile = File('drift_schemas/drift_schema_v$currentVersion.json');
+      final schemaFile = File('drift_schemas/app_database/drift_schema_v$currentVersion.json');
       
       expect(
         schemaFile.existsSync(),
         true,
         reason: 'Missing schema snapshot! The database version is $currentVersion, '
-            'but drift_schemas/drift_schema_v$currentVersion.json was not found. '
-            'Please run: dart run drift_dev schema dump lib/database/drift_database/database.dart drift_schemas/',
+            'but drift_schemas/app_database/drift_schema_v$currentVersion.json was not found. '
+            'Please run: dart run drift_dev make-migrations',
       );
     });
 
     test('Compiled database structure matches schema JSON', () {
       final currentVersion = db.schemaVersion;
-      final schemaFile = File('drift_schemas/drift_schema_v$currentVersion.json');
+      final schemaFile = File('drift_schemas/app_database/drift_schema_v$currentVersion.json');
       if (!schemaFile.existsSync()) return;
 
       final schemaContent = jsonDecode(schemaFile.readAsStringSync()) as Map<String, dynamic>;

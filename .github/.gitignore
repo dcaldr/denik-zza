@@ -7,3 +7,8 @@ TaskPlanning/
 tools/
 unused instructions/
 copilot-instructions.md
+
+# PR-guard local artifacts — kept out of the repo until the guard is live on main.
+# See the "Rollout" comment in workflows/db-schema-guard.yml.
+act/
+protection.json
