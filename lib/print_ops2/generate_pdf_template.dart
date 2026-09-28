@@ -108,7 +108,7 @@ class GeneratePdfTemplate {
     AppLogger.l.d('PDF GEN: getPdfPages START for ${osoba.id}');
     return [
       _buildMultiPage(
-        theme: theme ?? PdfFonts.cachedTheme,
+        theme: theme ?? await PdfFonts.loadTheme(),
         osoba: osoba,
         omezeniList: omezeniList,
         lekList: lekList,
@@ -266,7 +266,7 @@ class GeneratePdfTemplate {
     List<MemoryZaznam>? zaznamList,
     bool validate = true,
   }) async {
-    final effectiveTheme = theme ?? PdfFonts.cachedTheme;
+    final effectiveTheme = theme ?? await PdfFonts.loadTheme();
     _osoba = osoba;
     _zaznamList = zaznamList;
     if (validate && !canAppend(osoba: osoba, zaznamList: zaznamList)) {

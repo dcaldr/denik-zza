@@ -83,7 +83,7 @@ Future<int> pumpAndSettleWithDuration(
   WidgetTester tester, {
   Duration duration = const Duration(milliseconds: 100),
   EnginePhase phase = EnginePhase.sendSemanticsUpdate,
-  Duration timeout = const Duration(minutes: 10),
+  Duration timeout = const Duration(seconds: 5),
 }) async {
   int count = 0;
   final end = DateTime.now().add(timeout);
@@ -100,6 +100,12 @@ Future<int> pumpAndSettleWithDuration(
       AppLogger.l.t('pumpAndSettleWithDuration loop count=$count hasScheduledFrame=${tester.binding.hasScheduledFrame} elapsedMs=${DateTime.now().difference(end).inMilliseconds.abs()}');
     }
   }
+
+  if (tester.binding.hasScheduledFrame) {
+    AppLogger.l.w('pumpAndSettleWithDuration TIMED OUT after ${timeout.inSeconds}s with scheduled frames still pending');
+    throw TestFailure('pumpAndSettleWithDuration timed out after ${timeout.inSeconds}s; frames are still scheduled (active ticker/animation).');
+  }
+
   AppLogger.l.d('pumpAndSettleWithDuration COMPLETE count=$count');
   
   return count;

@@ -56,11 +56,15 @@ class ZzaAppConfig {
     };
   }
 
+  static bool _dateFormattingInitialized = false;
+
   /// Initialize low-level formatting libraries (intl).
   /// Safe to call multiple times (idempotent).
   /// Call this in `main()` and `setUpAll()`.
   static Future<void> initialize() async {
+    if (_dateFormattingInitialized) return;
     await initializeDateFormatting('cs_CZ', null);
+    _dateFormattingInitialized = true;
   }
 
   /// Optional test-provided navigator observer. Integration tests can set this

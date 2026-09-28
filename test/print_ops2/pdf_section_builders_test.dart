@@ -13,10 +13,12 @@ import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_omezeni.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_lek.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_zaznam.dart';
+import 'package:denik_zza/print_ops2/pdf_fonts.dart';
 
 Future<String> _extractText(pw.Widget widget) async {
-  final doc = pw.Document();
-  doc.addPage(pw.Page(build: (_) => widget));
+  final theme = await PdfFonts.loadTheme();
+  final doc = pw.Document(theme: theme);
+  doc.addPage(pw.Page(theme: theme, build: (_) => widget));
   final bytes = await doc.save();
   final pdfDoc = pdoc.PdfDocument.open(bytes);
   final pageText = pgraf.PdfTextExtractor.extract(pdfDoc, 0);
