@@ -162,18 +162,12 @@ class InputParser {
       }
 
       // Log mandatory headers if missing
-      final int jmenoIdx = definition
-          .indexWhere((d) => TextTools.looseCmp(d.columnName, 'jméno'));
-      final int prijmeniIdx = definition
-          .indexWhere((d) => TextTools.looseCmp(d.columnName, 'příjmení'));
-      if (jmenoIdx >= 0) {
-        if ((_defToHeaderIdx[jmenoIdx] ?? -1) == -1) {
-          _logger.w('Mandatory column "jméno" not found in header.');
-        }
-      }
-      if (prijmeniIdx >= 0) {
-        if ((_defToHeaderIdx[prijmeniIdx] ?? -1) == -1) {
-          _logger.w('Mandatory column "příjmení" not found in header.');
+      for (final reqKey in MemoryOsoba.requiredParticipantFields) {
+        final int defIdx = definition.indexWhere(
+            (d) => TextTools.normText(d.columnName) == reqKey);
+        if (defIdx >= 0 && (_defToHeaderIdx[defIdx] ?? -1) == -1) {
+          _logger.w(
+              'Mandatory column "${definition[defIdx].columnName}" not found in header.');
         }
       }
 
@@ -505,17 +499,18 @@ class CsvImportReviewBuilder {
     required _FieldComputation computation,
     required void Function(_FieldComputation?, CsvReviewMessage) pushMessage,
   }) {
-    final bool isMandatory = computation.index == 0 || computation.index == 1;
+    final bool isMandatory =
+        MemoryOsoba.isParticipantFieldRequired(computation.columnKey);
     if (computation.columnMissing) {
       if (isMandatory) {
         final CsvReviewMessage message = CsvReviewMessage(
           severity: CsvReviewMessageSeverity.error,
-          message: computation.index == 0
+          message: computation.columnKey == 'jmeno'
               ? CsvReviewMessageCatalog.missingFirstNameColumn
-              : CsvReviewMessageCatalog.missingSurnameColumn,
-          code: computation.index == 0
-              ? 'missing_column_jmeno'
-              : 'missing_column_prijmeni',
+              : (computation.columnKey == 'prijmeni'
+                  ? CsvReviewMessageCatalog.missingSurnameColumn
+                  : 'Sloupec "${computation.columnName}" chybí v souboru.'),
+          code: 'missing_column_${computation.columnKey}',
         );
         pushMessage(computation, message);
       }
@@ -527,12 +522,12 @@ class CsvImportReviewBuilder {
           computation.status == CsvFieldReviewStatus.empty) {
         final CsvReviewMessage message = CsvReviewMessage(
           severity: CsvReviewMessageSeverity.error,
-          message: computation.index == 0
+          message: computation.columnKey == 'jmeno'
               ? CsvReviewMessageCatalog.missingFirstNameValue
-              : CsvReviewMessageCatalog.missingSurnameValue,
-          code: computation.index == 0
-              ? 'missing_value_jmeno'
-              : 'missing_value_prijmeni',
+              : (computation.columnKey == 'prijmeni'
+                  ? CsvReviewMessageCatalog.missingSurnameValue
+                  : '${computation.columnName} nesmí být prázdné.'),
+          code: 'missing_value_${computation.columnKey}',
         );
         pushMessage(computation, message);
       }
@@ -864,21 +859,22 @@ class Answer {
     if (_dataMap.isEmpty) {
       return;
     }
-    // Required minimum: jméno (0) and příjmení (1)
-    if (!_dataMap.containsKey(0) || !_dataMap.containsKey(1)) {
-      lineStatus = ParseStatus.bad;
-      error.errorMsg += 'chybí povinné pole jméno nebo příjmení';
-      return;
-    }
-
-    final s0 = _dataMap[0]!.status;
-    final s1 = _dataMap[1]!.status;
-
-    // Check if required fields (jméno, příjmení) are OK
-    if (s0 != ParseStatus.ok || s1 != ParseStatus.ok) {
-      error.errorMsg += 'Jméno nebo příjmení chybí,\n';
-      lineStatus = ParseStatus.bad;
-      return;
+    // Required minimum fields from SSOT: jméno and příjmení
+    for (final reqKey in MemoryOsoba.requiredParticipantFields) {
+      final hold = _dataMap.values.cast<InputHold?>().firstWhere(
+            (h) => TextTools.normText(h!.columnName) == reqKey,
+            orElse: () => null,
+          );
+      if (hold == null) {
+        lineStatus = ParseStatus.bad;
+        error.errorMsg += 'chybí povinné pole jméno nebo příjmení';
+        return;
+      }
+      if (hold.status != ParseStatus.ok) {
+        error.errorMsg += 'Jméno nebo příjmení chybí,\n';
+        lineStatus = ParseStatus.bad;
+        return;
+      }
     }
 
     // If rodné číslo is present, check its status

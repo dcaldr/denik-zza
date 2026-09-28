@@ -9,6 +9,7 @@ import 'package:denik_zza/database/database_wrapper.dart';
 import '../input/input_hold.dart';
 import '../input/rodne_cislo.dart';
 import '../input/text_tools.dart';
+import '../input/poistovny.dart';
 import 'package:denik_zza/design_system/tokens/app_spacing.dart';
 import 'package:denik_zza/design_system/tokens/app_colors.dart';
 import 'package:denik_zza/design_system/tokens/app_typography.dart';
@@ -331,13 +332,14 @@ class ParticipantRegistrationFormState
           ? _controllers['jmenoRodice']!.text
           : widget.osoba?.jmenoRodice,
       telefonRodice: _controllers['telefonRodice']!.text.isNotEmpty
-          ? _controllers['telefonRodice']!.text
+          ? (TextTools.normalizePhoneNumber(_controllers['telefonRodice']!.text) ??
+              _controllers['telefonRodice']!.text.trim())
           : widget.osoba?.telefonRodice,
       emailRodice: _controllers['emailRodice']!.text.isNotEmpty
           ? _controllers['emailRodice']!.text
           : widget.osoba?.emailRodice,
       zdravotniPojistovna: _controllers['zdravotniPojistovna']!.text.isNotEmpty
-          ? _controllers['zdravotniPojistovna']!.text
+          ? canonicalizeInsurance(_controllers['zdravotniPojistovna']!.text)
           : widget.osoba?.zdravotniPojistovna,
       poznamka: _controllers['poznamka']!.text.isNotEmpty
           ? _controllers['poznamka']!.text
@@ -622,6 +624,7 @@ class ParticipantRegistrationFormState
 
   Widget _buildTextField(String key, String labelText, String? validatorText,
       {int? maxLines = 1, int? minLines, String? hintText}) {
+    final bool isRequired = MemoryOsoba.isParticipantFieldRequired(key);
     return TextFormField(
       key: Key('ParticipantRegistrationForm_${key}_input'),
       controller: _controllers[key],
@@ -634,6 +637,9 @@ class ParticipantRegistrationFormState
             : null,
       ),
       validator: (value) {
+        if (isRequired && (value == null || value.trim().isEmpty)) {
+          return validatorText ?? '$labelText je povinné pole';
+        }
         if (key == 'poznamka' && (value == null || value.isEmpty)) {
           return null; // Make 'poznamka' optional
         }

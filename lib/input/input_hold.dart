@@ -275,14 +275,74 @@ class DatumNarozeniHold extends InputHold {
 /// Validates telephone number format
 class TelefonHold extends InputHold {
   TelefonHold({String columnName = "telefon rodič"}) : super(columnName);
-  TelefonHold.full(dynamic pureInput, {String columnName = "telefon rodič"}) : super.full(pureInput, columnName);
+  TelefonHold.full(dynamic pureInput, {String columnName = "telefon rodič"})
+      : super(columnName) {
+    addInput(pureInput);
+  }
+
   @override
   InputHold fresh() => TelefonHold(columnName: columnName);
 
   @override
+  dynamic addInput(dynamic intake) {
+    pureInput = intake;
+
+    if (pureInput == null) {
+      status = ParseStatus.empty;
+      output = null;
+      input = "";
+      return output;
+    }
+
+    if (pureInput is int || pureInput is double) {
+      input = pureInput.toString();
+    } else {
+      input = pureInput.toString().trim();
+    }
+
+    if (input.isEmpty) {
+      status = ParseStatus.empty;
+      output = null;
+      return output;
+    }
+
+    try {
+      output = _converter();
+    } catch (e) {
+      _logger.e('Error in converter for $columnName: $e');
+      status = ParseStatus.bad;
+      output = input;
+    }
+    status ??= ParseStatus.empty;
+    return output;
+  }
+
+  @override
   _converter() {
-    status = ParseStatus.ok;
-    return input;
+    if (input.isEmpty) {
+      status = ParseStatus.empty;
+      return null;
+    }
+    final normalized = TextTools.normalizePhoneNumber(input);
+    if (normalized != null) {
+      status = ParseStatus.ok;
+      return normalized;
+    } else {
+      status = ParseStatus.bad;
+      return input;
+    }
+  }
+
+  @override
+  String? validator(String? input) {
+    addInput(input);
+    if (status == ParseStatus.ok || status == ParseStatus.empty) {
+      return null;
+    }
+    if (status == ParseStatus.bad) {
+      return 'Zadejte platné telefonní číslo (např. 777 123 456)';
+    }
+    return 'Unknown error';
   }
 }
 

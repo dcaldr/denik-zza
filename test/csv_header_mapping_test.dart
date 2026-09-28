@@ -45,7 +45,7 @@ void main() {
       expect(jan.adresa, 'Praha 1');
       expect(jan.datumNarozeni, DateTime(2003, 6, 15));
       expect(jan.jmenoRodice, 'Jan Senior');
-      expect(jan.telefonRodice, '111222333');
+      expect(jan.telefonRodice, '+420111222333');
       expect(jan.emailRodice, 'jan.novak@test.com');
       expect(jan.zpusobilost, true);
       expect(jan.zdravotniPojistovna, 'vzp');
@@ -104,7 +104,7 @@ void main() {
       expect(jan.prijmeni, 'Novák', reason: 'Jan should keep his own surname');
       expect(jan.emailRodice, 'jan.novak@test.com',
           reason: 'Jan should keep his own email, not Marie\'s or Petr\'s');
-      expect(jan.telefonRodice, '111222333',
+      expect(jan.telefonRodice, '+420111222333',
           reason: 'Jan should keep his own phone');
       expect(jan.zdravotniPojistovna, 'vzp',
           reason: 'Jan should keep his own insurance');
@@ -168,7 +168,7 @@ void main() {
       final jan = passing[0].person;
       expect(jan.jmeno, 'Jan');
       expect(jan.emailRodice, 'jan.novak@test.com');
-      expect(jan.telefonRodice, '111222333');
+      expect(jan.telefonRodice, '+420111222333');
 
       final marie = passing[1].person;
       expect(marie.jmeno, 'Marie');
@@ -200,7 +200,7 @@ void main() {
       expect(alena.jmeno, 'Alena');
       expect(alena.prijmeni, 'Nováková');
       expect(alena.emailRodice, 'alena.novakova@test.com');
-      expect(alena.telefonRodice, '555777999');
+      expect(alena.telefonRodice, '+420555777999');
       expect(alena.zdravotniPojistovna, 'cpzp');
       expect(alena.poznamka, 'Alena má poznámku');
       expect(alena.pohlavi, 2); // Female
@@ -228,7 +228,7 @@ void main() {
       expect(pavel.jmeno, 'Pavel');
       expect(pavel.prijmeni, 'Svoboda');
       expect(pavel.emailRodice, 'pavel@test.com');
-      expect(pavel.telefonRodice, '333444555');
+      expect(pavel.telefonRodice, '+420333444555');
       expect(pavel.zdravotniPojistovna, 'ozp');
       expect(pavel.poznamka, 'Pavel poznámka');
       expect(pavel.pohlavi, 1); // Male
@@ -242,7 +242,7 @@ void main() {
       expect(katerina.jmeno, 'Kateřina');
       expect(katerina.prijmeni, 'Černá');
       expect(katerina.emailRodice, anyOf('', isNull));
-      expect(katerina.telefonRodice, '111222333');
+      expect(katerina.telefonRodice, '+420111222333');
       expect(katerina.zdravotniPojistovna, anyOf('', isNull)); // No insurance
       expect(katerina.poznamka, anyOf('', isNull));
       expect(katerina.pohlavi, 2); // Female
@@ -261,12 +261,12 @@ void main() {
       expect(katerina.emailRodice,
           anyOf('', isNull)); // Should NOT have anyone else's email
 
-      expect(alena.telefonRodice, '555777999');
+      expect(alena.telefonRodice, '+420555777999');
       expect(tomas.telefonRodice,
           anyOf('', isNull)); // Should NOT have Alena's phone
-      expect(pavel.telefonRodice, '333444555'); // Should NOT have Alena's phone
+      expect(pavel.telefonRodice, '+420333444555'); // Should NOT have Alena's phone
       expect(katerina.telefonRodice,
-          '111222333'); // Should NOT have Alena's or Pavel's phone
+          '+420111222333'); // Should NOT have Alena's or Pavel's phone
     });
 
     /// Minimal CSV should still yield passing entries even when WARNs (e.g. empty

@@ -33,7 +33,7 @@ Future<void> main() async {
 
   runApp(buildDevAppWithBanner(
     title: 'Deník ZZA - Driver Evaluation Mode',
-    bannerMessage: 'Driver Mode (Empty In-Memory DB)',
+    bannerMessage: 'Driver Mode (Sandboxed DB)',
     bannerIcon: Icons.cleaning_services,
     home: const EventList(),
   ));

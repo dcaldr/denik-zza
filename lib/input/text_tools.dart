@@ -206,4 +206,50 @@ class TextTools {
     return _maleTokens.contains(normalized) ||
         _femaleTokens.contains(normalized);
   }
+
+  // =====================================================
+  // Phone Normalization & Validation (SSOT)
+  // =====================================================
+
+  /// Normalizes and validates a phone number string.
+  ///
+  /// - Strips whitespace, dashes, parentheses, slashes, and dots.
+  /// - Converts leading '00' to '+'.
+  /// - If 9 digits without country code, prepends '+420'.
+  /// - If starts with '+', validates digits and ensures total length is between 10 and 13.
+  /// - Returns clean normalized string (e.g. '+420777123456') or null if invalid.
+  static String? normalizePhoneNumber(String? raw) {
+    if (raw == null) return null;
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return null;
+
+    // Strip whitespace, dashes, parentheses, slashes, dots
+    var cleaned = trimmed.replaceAll(RegExp(r'[\s\-\(\)\/\.]'), '');
+    if (cleaned.isEmpty) return null;
+
+    if (cleaned.startsWith('00')) {
+      cleaned = '+${cleaned.substring(2)}';
+    }
+
+    if (cleaned.startsWith('+')) {
+      final digitsPart = cleaned.substring(1);
+      if (!RegExp(r'^\d+$').hasMatch(digitsPart)) return null;
+      // Drift parentPhoneNumber column max length is 13.
+      if (cleaned.length < 10 || cleaned.length > 13) return null;
+      return cleaned;
+    }
+
+    // Standard Czech 9-digit number
+    if (RegExp(r'^\d{9}$').hasMatch(cleaned)) {
+      return '+420$cleaned';
+    }
+
+    // 10 to 12 digits with country code missing '+' (e.g. '420777123456' or '421905123456')
+    if (RegExp(r'^\d{10,12}$').hasMatch(cleaned)) {
+      return '+$cleaned';
+    }
+
+    return null;
+  }
 }
+

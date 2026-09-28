@@ -12,6 +12,14 @@ class MemoryOsoba {
   static const int POHLAVI_MUZ = 1;
   // ignore: constant_identifier_names
   static const int POHLAVI_ZENA = 2;
+
+  /// Centralized Single Source of Truth (SSOT) for required participant fields.
+  static const Set<String> requiredParticipantFields = {'jmeno', 'prijmeni'};
+
+  /// Returns true if the given [fieldKey] is required for a participant.
+  static bool isParticipantFieldRequired(String fieldKey) =>
+      requiredParticipantFields.contains(fieldKey);
+
   
   late int id; // may use -1 means not assigned
   String jmeno;
