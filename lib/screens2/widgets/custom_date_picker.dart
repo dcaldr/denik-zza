@@ -23,7 +23,7 @@ class CustomDatePicker extends StatelessWidget {
     DateTime? pickedDate = await showDatePicker(
       context: context,
       initialDate: initialDate ?? DateTime.now(),
-      firstDate: firstDate ?? DateTime(2020),
+      firstDate: firstDate ?? DateTime(1900),
       lastDate: DateTime(2050),
       selectableDayPredicate: selectableDayPredicate,
     );
@@ -40,6 +40,7 @@ class CustomDatePicker extends StatelessWidget {
       controller: controller,
       decoration: InputDecoration(
         labelText: labelText,
+        hintText: 'DD.MM.RRRR',
         suffixIcon: IconButton(
           icon: const Icon(Icons.calendar_today),
           onPressed: () => _selectDate(context),
@@ -55,7 +56,7 @@ class CustomDatePicker extends StatelessWidget {
               try {
                 DateFormat('dd.MM.yyyy').parseStrict(value);
               } catch (e) {
-                return 'Invalid date format';
+                return 'Neplatný formát data';
               }
               return null;
             }

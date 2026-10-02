@@ -82,7 +82,22 @@ void main() {
         formKey.currentState!.validate();
         await tester.pumpAndSettle();
 
-        expect(find.text('Invalid date format'), findsOneWidget);
+        expect(find.text('Neplatný formát data'), findsOneWidget);
+        controller.dispose();
+      });
+
+      testWidgets('displays hint text DD.MM.RRRR', (tester) async {
+        final controller = TextEditingController();
+        await tester.pumpWidget(
+          BaseTestWidget(
+            child: CustomDatePicker(
+              controller: controller,
+              labelText: 'Datum',
+            ),
+          ),
+        );
+
+        expect(find.text('DD.MM.RRRR'), findsOneWidget);
         controller.dispose();
       });
 

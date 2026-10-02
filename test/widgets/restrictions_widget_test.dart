@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:drift/drift.dart';
 
 import 'package:denik_zza/screens2/widgets/restrictions_widget.dart';
@@ -395,8 +396,56 @@ void main() {
       }
     });
 
-    // reliably in widget tests. The tap-based dropdown test above properly
-    // verifies onSelected behavior. Real Enter key behavior tested manually.
+    testWidgets('typing text + Enter key adds item to list and keeps focus', (tester) async {
+      await tester.pumpWidget(
+        BaseTestWidget(
+          child: RestrictionsWidget(logic: omezeniLogic),
+        ),
+      );
+      await tester.pump();
+
+      final inputFinder =
+          find.byKey(const Key('RestrictionsWidget_Omezení a alergie_input'));
+      await tester.tap(inputFinder);
+      await tester.pump();
+      await tester.enterText(inputFinder, 'Enter Item Test');
+      await tester.pump();
+
+      // Send Enter key
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+
+      expect(omezeniLogic.items, contains('Enter Item Test'));
+      // Text field should be cleared
+      final textField = tester.widget<TextField>(inputFinder);
+      expect(textField.controller?.text, isEmpty);
+      // Focus should remain in input
+      expect(textField.focusNode?.hasFocus, isTrue);
+    });
+
+    testWidgets('typing text + NumpadEnter key adds item to list', (tester) async {
+      await tester.pumpWidget(
+        BaseTestWidget(
+          child: RestrictionsWidget(logic: omezeniLogic),
+        ),
+      );
+      await tester.pump();
+
+      final inputFinder =
+          find.byKey(const Key('RestrictionsWidget_Omezení a alergie_input'));
+      await tester.tap(inputFinder);
+      await tester.pump();
+      await tester.enterText(inputFinder, 'Numpad Item Test');
+      await tester.pump();
+
+      // Send NumpadEnter key
+      await tester.sendKeyEvent(LogicalKeyboardKey.numpadEnter);
+      await tester.pumpAndSettle();
+
+      expect(omezeniLogic.items, contains('Numpad Item Test'));
+      final textField = tester.widget<TextField>(inputFinder);
+      expect(textField.controller?.text, isEmpty);
+    });
   });
 
   group('MemoryOmezeniLogic - Database Persistence (update())', () {

@@ -229,4 +229,20 @@ void main() {
     
     expect(find.text('1× čistý prázdný papír'), findsOneWidget);
   });
+
+  testWidgets('shows paper orientation subtitle cue for append scenario', (tester) async {
+    mockController.setScenario(
+      analysis: AppendAnalysis.fromPageCounts(
+        baselinePages: 1,
+        pagesAfterFirst: 1,
+        finalPages: 1,
+      ),
+      printerPage1OnTop: true,
+    );
+
+    await showDialogInTest(tester);
+
+    expect(find.text('Již potištěný list (strana 1) této osoby'), findsOneWidget);
+    expect(find.text('potiskem nahoru, textem napřed do podavače'), findsOneWidget);
+  });
 }

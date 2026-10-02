@@ -1,91 +1,83 @@
 import 'package:flutter/material.dart';
 
 import 'package:denik_zza/design_system/tokens/app_colors.dart';
+import 'package:denik_zza/design_system/tokens/app_radii.dart';
+import 'package:denik_zza/design_system/tokens/app_spacing.dart';
 import 'package:denik_zza/screens2/new_record/widgets/new_record_health_bottom_sheet.dart';
 
-class NewRecordHealthChipWrap extends StatefulWidget {
+class NewRecordHealthChipWrap extends StatelessWidget {
   final List<NewRecordHealthSectionData> sections;
   final List<Widget> Function(
     NewRecordHealthSectionData section,
     int maxChars,
   ) buildChips;
+  final VoidCallback onShowDetails;
+  final int maxVisibleItems;
 
   const NewRecordHealthChipWrap({
     super.key,
     required this.sections,
     required this.buildChips,
+    required this.onShowDetails,
+    this.maxVisibleItems = 3,
   });
 
   @override
-  State<NewRecordHealthChipWrap> createState() => _NewRecordHealthChipWrapState();
-}
-
-class _NewRecordHealthChipWrapState extends State<NewRecordHealthChipWrap> {
-  bool _expanded = false;
-
-  @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    final maxCollapsedItems = screenWidth < 900 ? 6 : 8;
-
     final allHealthChips = <Widget>[
-      for (final section in widget.sections) ...widget.buildChips(section, 30),
+      for (final section in sections) ...buildChips(section, 25),
     ];
 
     final totalItems = allHealthChips.length;
-    final shouldShowCollapseButton = totalItems > maxCollapsedItems;
-    final visibleChips = (_expanded || !shouldShowCollapseButton)
-        ? allHealthChips
-        : allHealthChips.take(maxCollapsedItems).toList();
+    final shouldShowMoreButton = totalItems > maxVisibleItems;
+    final visibleChips = shouldShowMoreButton
+        ? allHealthChips.take(maxVisibleItems).toList()
+        : allHealthChips;
 
-    return Wrap(
-      spacing: 6,
-      runSpacing: 4,
+    return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        ...visibleChips,
-        if (shouldShowCollapseButton)
-          _buildCompactCollapseButton(
-            hiddenCount: totalItems - maxCollapsedItems,
+        for (final chip in visibleChips) ...[
+          Flexible(child: chip),
+          const SizedBox(width: AppSpacing.xs),
+        ],
+        if (shouldShowMoreButton)
+          _buildMoreButton(
+            hiddenCount: totalItems - maxVisibleItems,
           ),
       ],
     );
   }
 
-  Widget _buildCompactCollapseButton({required int hiddenCount}) {
+  Widget _buildMoreButton({required int hiddenCount}) {
     return InkWell(
       key: const Key('NewRecordPage_health_info_toggle'),
-      onTap: () {
-        setState(() {
-          _expanded = !_expanded;
-        });
-      },
-      borderRadius: BorderRadius.circular(6),
+      onTap: onShowDetails,
+      borderRadius: BorderRadius.circular(AppRadii.small),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
         decoration: BoxDecoration(
           color: AppColors.greyBackgroundMedium,
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(AppRadii.small),
           border: Border.all(color: AppColors.greyBorder),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              _expanded ? Icons.expand_less : Icons.more_horiz,
+              Icons.more_horiz,
               size: 14,
               color: AppColors.greyText,
             ),
-            if (!_expanded) ...[
-              const SizedBox(width: 2),
-              Text(
-                '+$hiddenCount',
-                style: TextStyle(
-                  fontSize: 10,
-                  color: AppColors.greyText,
-                  fontWeight: FontWeight.w600,
-                ),
+            const SizedBox(width: 2),
+            Text(
+              '+$hiddenCount dalších',
+              style: TextStyle(
+                fontSize: 10,
+                color: AppColors.greyText,
+                fontWeight: FontWeight.w600,
               ),
-            ],
+            ),
           ],
         ),
       ),

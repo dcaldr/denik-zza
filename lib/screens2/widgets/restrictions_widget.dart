@@ -31,6 +31,7 @@ class _RestrictionsWidgetState extends State<RestrictionsWidget> {
 
   // References to Autocomplete's internal objects
   TextEditingController? _autocompleteController;
+  FocusNode? _autocompleteFocusNode;
   VoidCallback? _textListener;
 
   // For preventing double-add: onSubmitted defers add, onSelected cancels it
@@ -228,15 +229,17 @@ class _RestrictionsWidgetState extends State<RestrictionsWidget> {
         _suppressNextSubmit = true;
         // Add the selected suggestion
         _addItem(selection);
-        // Clear the autocomplete's text field after frame
+        // Clear the autocomplete's text field after frame and retain focus
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
           _autocompleteController?.clear();
           setState(() => _ghostSuffix = '');
+          _autocompleteFocusNode?.requestFocus();
         });
       },
       fieldViewBuilder:
           (context, textEditingController, focusNode, onFieldSubmitted) {
+        _autocompleteFocusNode = focusNode;
         // Register listener ONLY ONCE (Fix listener accumulation bug)
         if (_autocompleteController != textEditingController) {
           // Remove old listener if controller changed
@@ -257,27 +260,43 @@ class _RestrictionsWidgetState extends State<RestrictionsWidget> {
         }
 
         // Key for E2E testing - allows testing robots to find this field
-        // Wrap in Focus to capture Tab key for autocomplete
+        // Wrap in Focus to capture Enter and Tab keys
         return Focus(
           skipTraversal: true, // Don't include in tab traversal
           onKeyEvent: (node, event) {
-            if (event is KeyDownEvent &&
-                event.logicalKey == LogicalKeyboardKey.tab) {
-              // Tab autocomplete with diacritics support
-              final normalizedInput =
-                  TextTools.normText(textEditingController.text);
-              if (normalizedInput.isEmpty) return KeyEventResult.ignored;
+            if (event is KeyDownEvent) {
+              if (event.logicalKey == LogicalKeyboardKey.enter ||
+                  event.logicalKey == LogicalKeyboardKey.numpadEnter) {
+                final text = textEditingController.text.trim();
+                if (text.isNotEmpty) {
+                  _pendingSubmitValue = null;
+                  _suppressNextSubmit = false;
+                  _addItem(text);
+                  textEditingController.clear();
+                  _autocompleteController?.clear();
+                  setState(() => _ghostSuffix = '');
+                  onFieldSubmitted(); // Close autocomplete dropdown
+                  focusNode.requestFocus(); // Keep focus in input
+                  return KeyEventResult.handled;
+                }
+              }
+              if (event.logicalKey == LogicalKeyboardKey.tab) {
+                // Tab autocomplete with diacritics support
+                final normalizedInput =
+                    TextTools.normText(textEditingController.text);
+                if (normalizedInput.isEmpty) return KeyEventResult.ignored;
 
-              final match = _logic.names.firstWhere(
-                (n) => TextTools.normText(n).contains(normalizedInput),
-                orElse: () => '',
-              );
-              if (match.isNotEmpty) {
-                textEditingController.text = match;
-                textEditingController.selection = TextSelection.collapsed(
-                  offset: match.length,
+                final match = _logic.names.firstWhere(
+                  (n) => TextTools.normText(n).contains(normalizedInput),
+                  orElse: () => '',
                 );
-                return KeyEventResult.handled; // Consume Tab
+                if (match.isNotEmpty) {
+                  textEditingController.text = match;
+                  textEditingController.selection = TextSelection.collapsed(
+                    offset: match.length,
+                  );
+                  return KeyEventResult.handled; // Consume Tab
+                }
               }
             }
             return KeyEventResult.ignored;
@@ -298,18 +317,17 @@ class _RestrictionsWidgetState extends State<RestrictionsWidget> {
                   }
                   // Defer add to next frame - allows onSelected to cancel if it fires
                   _pendingSubmitValue = value;
-                  final hadFocus = focusNode.hasFocus;
                   WidgetsBinding.instance.addPostFrameCallback((_) {
                     if (!mounted) return;
                     // Only add if onSelected didn't cancel it
                     if (_pendingSubmitValue != null) {
                       _addItem(_pendingSubmitValue!);
                       _pendingSubmitValue = null;
+                      textEditingController.clear();
+                      _autocompleteController?.clear();
+                      setState(() => _ghostSuffix = '');
                       onFieldSubmitted(); // Close autocomplete dropdown
-                      // Refocus if was focused
-                      if (hadFocus && mounted) {
-                        focusNode.requestFocus();
-                      }
+                      focusNode.requestFocus();
                     }
                   });
                 },

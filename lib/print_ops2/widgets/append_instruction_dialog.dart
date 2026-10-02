@@ -210,6 +210,7 @@ class _AppendInstructionDialogState extends State<AppendInstructionDialog> {
       case _AppendScenario.fitsOnLast:
         steps.add(InstructionStepRow(
           text: 'Již potištěný list (strana ${a.baselinePages}) této osoby',
+          subtitle: 'potiskem nahoru, textem napřed do podavače',
           tooltip: existingTooltip,
           isStrong: true,
         ));
@@ -222,6 +223,7 @@ class _AppendInstructionDialogState extends State<AppendInstructionDialog> {
         if (a.reusedLastPage && a.baselinePages > 0) {
           pagesToLoad.add(InstructionStepRow(
             text: 'Již potištěný list (strana ${a.baselinePages}) této osoby',
+            subtitle: 'potiskem nahoru, textem napřed do podavače',
             tooltip: existingTooltip,
             isStrong: true,
           ));

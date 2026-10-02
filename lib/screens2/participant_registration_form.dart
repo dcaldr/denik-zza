@@ -630,7 +630,7 @@ class ParticipantRegistrationFormState
       controller: _controllers[key],
       onChanged: key == 'pohlavi' ? _normalizeGenderDisplay : null,
       decoration: InputDecoration(
-        labelText: labelText,
+        labelText: isRequired ? '$labelText *' : labelText,
         hintText: hintText,
         border: (maxLines != null && maxLines > 1) || minLines != null
             ? const OutlineInputBorder()

@@ -9,16 +9,16 @@ void main() {
   group('poistovny canonicalization', () {
     test('known synonyms map to canonical codes', () {
       // VZP variants
-      expect(canonicalizeInsurance('vzp'), equals('vzp'));
-      expect(canonicalizeInsurance('Všeobecná zdravotní pojišťovna'), equals('vzp'));
-      expect(canonicalizeInsurance('111'), equals('vzp'));
+      expect(canonicalizeInsurance('vzp'), equals('VZP'));
+      expect(canonicalizeInsurance('Všeobecná zdravotní pojišťovna'), equals('VZP'));
+      expect(canonicalizeInsurance('111'), equals('VZP'));
 
       // OZP
-      expect(canonicalizeInsurance('ozp'), equals('ozp'));
-      expect(canonicalizeInsurance('Oborová zdravotní pojišťovna'), equals('ozp'));
+      expect(canonicalizeInsurance('ozp'), equals('OZP'));
+      expect(canonicalizeInsurance('Oborová zdravotní pojišťovna'), equals('OZP'));
 
       // CPZP
-      expect(canonicalizeInsurance('česká průmyslová zdravotní pojišťovna'), equals('cpzp'));
+      expect(canonicalizeInsurance('česká průmyslová zdravotní pojišťovna'), equals('ČPZP'));
     });
 
     test('unknown insurer returns original trimmed string', () {

@@ -42,6 +42,21 @@ void main() {
   });
 
   group('Form Validation', () {
+    testWidgets('renders asterisk for required fields (Jméno *, Příjmení *)',
+        (tester) async {
+      await tester.binding.setSurfaceSize(testSurfaceSize);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        const BaseTestWidget(child: ParticipantRegistrationForm()),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Jméno *'), findsOneWidget);
+      expect(find.text('Příjmení *'), findsOneWidget);
+      expect(find.text('Číslo Pojištěnce'), findsOneWidget);
+    });
+
     testWidgets('empty Jméno shows error and prevents submit', (tester) async {
       await tester.binding.setSurfaceSize(testSurfaceSize);
       addTearDown(() => tester.binding.setSurfaceSize(null));

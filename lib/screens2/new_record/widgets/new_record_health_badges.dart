@@ -18,6 +18,7 @@ class NewRecordHealthBadges extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       key: const Key('NewRecordPage_health_badges'),
+      behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Row(
         mainAxisSize: MainAxisSize.min,

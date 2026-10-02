@@ -2,49 +2,36 @@ import 'package:flutter/material.dart';
 
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_lek.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_omezeni.dart';
-import 'package:denik_zza/design_system/tokens/app_breakpoints.dart';
 import 'package:denik_zza/design_system/tokens/app_colors.dart';
-import 'package:denik_zza/screens2/new_record/widgets/new_record_health_bottom_sheet.dart';
+import 'package:denik_zza/design_system/tokens/app_radii.dart';
+import 'package:denik_zza/design_system/tokens/app_spacing.dart';
 import 'package:denik_zza/screens2/new_record/widgets/new_record_health_badges.dart';
+import 'package:denik_zza/screens2/new_record/widgets/new_record_health_bottom_sheet.dart';
 import 'package:denik_zza/screens2/new_record/widgets/new_record_health_chip_wrap.dart';
 
-class NewRecordHealthInfo extends StatefulWidget {
-  final bool isCompact;
+class NewRecordHealthInfo extends StatelessWidget {
+  final bool isNarrow;
   final List<MemoryOmezeni> omezeniList;
   final List<MemoryLek> lekyList;
 
   const NewRecordHealthInfo({
     super.key,
-    required this.isCompact,
+    required this.isNarrow,
     required this.omezeniList,
     required this.lekyList,
+    bool? isCompact,
   });
 
-  @override
-  State<NewRecordHealthInfo> createState() => _NewRecordHealthInfoState();
-}
-
-class _OmezeniSplit {
-  final List<MemoryOmezeni> alergie;
-  final List<MemoryOmezeni> omezeni;
-
-  const _OmezeniSplit({
-    required this.alergie,
-    required this.omezeni,
-  });
-}
-
-class _NewRecordHealthInfoState extends State<NewRecordHealthInfo> {
   @override
   Widget build(BuildContext context) {
     final split = _splitOmezeni();
     final alergieList = split.alergie;
-    final omezeniList = split.omezeni;
+    final omezeniOnlyList = split.omezeni;
     final sections = _buildSections(
       context,
       alergieList: alergieList,
-      omezeniList: omezeniList,
-      lekyList: widget.lekyList,
+      omezeniList: omezeniOnlyList,
+      lekyList: lekyList,
     );
 
     final totalItems = sections.fold<int>(
@@ -53,25 +40,25 @@ class _NewRecordHealthInfoState extends State<NewRecordHealthInfo> {
     );
 
     if (totalItems == 0) {
+      if (isNarrow) {
+        return const SizedBox.shrink();
+      }
       return _buildHealthAllClearIndicator();
     }
 
-    final screenWidth = MediaQuery.of(context).size.width;
-    final useCompactBadges =
-        widget.isCompact || AppBreakpoints.isMobile(screenWidth);
-
-    if (useCompactBadges) {
+    if (isNarrow) {
       return NewRecordHealthBadges(
         criticalCount: sections[0].items.length + sections[1].items.length,
         medCount: sections[2].items.length,
-        onTap: _showHealthDetailsBottomSheet,
+        onTap: () => _showHealthDetailsBottomSheet(context),
       );
     }
 
     return NewRecordHealthChipWrap(
       sections: sections,
+      onShowDetails: () => _showHealthDetailsBottomSheet(context),
       buildChips: (section, maxChars) =>
-          _buildSectionChips(section: section, maxChars: maxChars),
+          _buildSectionChips(context: context, section: section, maxChars: maxChars),
     );
   }
 
@@ -81,14 +68,14 @@ class _NewRecordHealthInfoState extends State<NewRecordHealthInfo> {
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
       decoration: BoxDecoration(
         color: AppColors.greenBackground,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(AppRadii.small),
         border: Border.all(color: AppColors.greenBorder, width: 1),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.check_circle, size: 14, color: AppColors.greenIcon),
-          const SizedBox(width: 4),
+          Icon(Icons.check_circle_outline, size: 14, color: AppColors.greenIcon),
+          const SizedBox(width: AppSpacing.xs),
           Text(
             'Bez omezení',
             style: TextStyle(
@@ -102,24 +89,25 @@ class _NewRecordHealthInfoState extends State<NewRecordHealthInfo> {
     );
   }
 
-  void _showHealthDetailsBottomSheet() {
+  void _showHealthDetailsBottomSheet(BuildContext context) {
     final split = _splitOmezeni();
     final sections = _buildSections(
       context,
       alergieList: split.alergie,
       omezeniList: split.omezeni,
-      lekyList: widget.lekyList,
+      lekyList: lekyList,
     );
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.large)),
       ),
-      builder: (context) => NewRecordHealthBottomSheet(
+      builder: (ctx) => NewRecordHealthBottomSheet(
         sections: sections,
         buildChip: (section, text, maxChars) => _buildHealthChip(
+          context: ctx,
           icon: section.icon,
           iconColor: section.iconColor,
           backgroundColor: section.backgroundColor,
@@ -132,8 +120,8 @@ class _NewRecordHealthInfoState extends State<NewRecordHealthInfo> {
 
   _OmezeniSplit _splitOmezeni() {
     return _OmezeniSplit(
-      alergie: widget.omezeniList.where((o) => o.typOmezeni == 2).toList(),
-      omezeni: widget.omezeniList.where((o) => o.typOmezeni == 1).toList(),
+      alergie: omezeniList.where((o) => o.typOmezeni == 2).toList(),
+      omezeni: omezeniList.where((o) => o.typOmezeni == 1).toList(),
     );
   }
 
@@ -174,12 +162,14 @@ class _NewRecordHealthInfoState extends State<NewRecordHealthInfo> {
   }
 
   List<Widget> _buildSectionChips({
+    required BuildContext context,
     required NewRecordHealthSectionData section,
     required int maxChars,
   }) {
     return section.items
         .map(
           (text) => _buildHealthChip(
+            context: context,
             icon: section.icon,
             iconColor: section.iconColor,
             backgroundColor: section.backgroundColor,
@@ -191,6 +181,7 @@ class _NewRecordHealthInfoState extends State<NewRecordHealthInfo> {
   }
 
   Widget _buildHealthChip({
+    required BuildContext context,
     required IconData icon,
     required Color iconColor,
     required Color backgroundColor,
@@ -204,25 +195,23 @@ class _NewRecordHealthInfoState extends State<NewRecordHealthInfo> {
 
     final truncated = normalized.length > maxChars;
     final displayText =
-      truncated ? '${normalized.substring(0, maxChars)}...' : normalized;
+        truncated ? '${normalized.substring(0, maxChars)}...' : normalized;
 
     return InkWell(
-        onTap: truncated
-          ? () => _showHealthDetailOverlay(normalized, icon, iconColor)
-          : null,
-      borderRadius: BorderRadius.circular(6),
+      onTap: () => _showHealthDetailsBottomSheet(context),
+      borderRadius: BorderRadius.circular(AppRadii.small),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
           color: backgroundColor,
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(AppRadii.small),
           border: Border.all(color: AppColors.greyBorder, width: 1),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, size: 14, color: iconColor),
-            const SizedBox(width: 4),
+            const SizedBox(width: AppSpacing.xs),
             Flexible(
               child: Text(
                 displayText,
@@ -239,33 +228,14 @@ class _NewRecordHealthInfoState extends State<NewRecordHealthInfo> {
       ),
     );
   }
+}
 
-  void _showHealthDetailOverlay(
-      String fullText, IconData icon, Color iconColor) {
-    final safeText = fullText.trim().isEmpty ? 'Neuvedeno' : fullText;
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        content: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, color: iconColor, size: 20),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                safeText,
-                style: const TextStyle(fontSize: 13),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Zavřít'),
-          ),
-        ],
-      ),
-    );
-  }
+class _OmezeniSplit {
+  final List<MemoryOmezeni> alergie;
+  final List<MemoryOmezeni> omezeni;
+
+  const _OmezeniSplit({
+    required this.alergie,
+    required this.omezeni,
+  });
 }

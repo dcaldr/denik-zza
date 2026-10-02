@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:denik_zza/design_system/tokens/app_colors.dart';
 import 'package:denik_zza/design_system/tokens/app_spacing.dart';
 
 /// A single instruction step row (bullet point icon + text).
@@ -8,12 +9,14 @@ class InstructionStepRow extends StatelessWidget {
   final String text;
   final bool isStrong;
   final String? tooltip;
+  final String? subtitle;
 
   const InstructionStepRow({
     super.key,
     required this.text,
     this.isStrong = false,
     this.tooltip,
+    this.subtitle,
   });
 
   @override
@@ -33,26 +36,41 @@ class InstructionStepRow extends StatelessWidget {
           ),
           const SizedBox(width: AppSpacing.s),
           Expanded(
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Flexible(
-                  child: Text(
-                    text,
-                    style: isStrong
-                        ? const TextStyle(fontWeight: FontWeight.bold)
-                        : null,
-                  ),
-                ),
-                if (tooltip != null) ...[
-                  const SizedBox(width: AppSpacing.xs),
-                  Tooltip(
-                    message: tooltip!,
-                    preferBelow: false,
-                    child: Icon(
-                      Icons.help_outline,
-                      size: 16,
-                      color: Theme.of(context).colorScheme.primary,
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        text,
+                        style: isStrong
+                            ? const TextStyle(fontWeight: FontWeight.bold)
+                            : null,
+                      ),
                     ),
+                    if (tooltip != null) ...[
+                      const SizedBox(width: AppSpacing.xs),
+                      Tooltip(
+                        message: tooltip!,
+                        preferBelow: false,
+                        child: Icon(
+                          Icons.help_outline,
+                          size: 16,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle!,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: AppColors.greyText,
+                        ),
                   ),
                 ],
               ],

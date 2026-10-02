@@ -19,31 +19,31 @@ class _InsuranceEntry {
 /// permutation here.
 const List<_InsuranceEntry> _insurers = [
   _InsuranceEntry(
-    canonical: 'vzp',
+    canonical: 'VZP',
     synonyms: ['vzp', '111', 'všeobecná zdravotní pojišťovna', '111 vzp'],
   ),
   _InsuranceEntry(
-    canonical: 'vozp',
+    canonical: 'VOZP',
     synonyms: ['vozp', '201', 'vojenská zdravotní pojišťovna', '201 vozp'],
   ),
   _InsuranceEntry(
-    canonical: 'cpzp',
-    synonyms: ['cpzp', '205', 'česká průmyslová zdravotní pojišťovna', '205 cpzp'],
+    canonical: 'ČPZP',
+    synonyms: ['cpzp', 'čpzp', '205', 'česká průmyslová zdravotní pojišťovna', '205 cpzp', '205 čpzp'],
   ),
   _InsuranceEntry(
-    canonical: 'ozp',
+    canonical: 'OZP',
     synonyms: ['ozp', '207', 'oborová zdravotní pojišťovna', '207 ozp'],
   ),
   _InsuranceEntry(
-    canonical: 'zpmv',
+    canonical: 'ZPMV',
     synonyms: ['zpmv', '211', 'zdravotní pojišťovna ministerstva vnitra české republiky', '211 zpmv'],
   ),
   _InsuranceEntry(
-    canonical: 'rbp',
+    canonical: 'RBP',
     synonyms: ['rbp', '213', 'revírní bratrská pokladna', '213 rbp'],
   ),
   _InsuranceEntry(
-    canonical: 'zps',
+    canonical: 'ZPS',
     synonyms: ['zps', '209', 'zdravotní pojišťovna škoda', '209 zps'],
   ),
 ];

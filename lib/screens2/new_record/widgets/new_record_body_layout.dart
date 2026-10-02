@@ -130,7 +130,7 @@ class NewRecordBodyLayout extends StatelessWidget {
 
     final healthInfo = hasParticipant
         ? NewRecordHealthInfo(
-            isCompact: isCompact,
+            isNarrow: isNarrow,
             omezeniList: omezeniList,
             lekyList: lekyList,
           )
