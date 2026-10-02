@@ -12,6 +12,7 @@ Future<void> fillParticipantInIntakeForm({
   required ParticipantEditorRobot participantEditor,
   required TestParticipant p,
   bool includeMedicationsAndRestrictions = false,
+  bool useEnterForRestrictions = false,
 }) async {
   await participantEditor.fillFromTestData(
     p,
@@ -24,7 +25,12 @@ Future<void> fillParticipantInIntakeForm({
       await participantEditor.addMedication(med);
     }
     for (final r in p.omezeni) {
-      await participantEditor.addRestriction(r);
+      if (useEnterForRestrictions) {
+        // F5 Verification: Submit restriction via Enter key (TextInputAction.done)
+        await participantEditor.addRestrictionViaEnter(r.popis);
+      } else {
+        await participantEditor.addRestriction(r);
+      }
     }
   }
 }
@@ -63,6 +69,7 @@ Future<void> runProcessIntakeScenario({
         participantEditor: participantEditor,
         p: p,
         includeMedicationsAndRestrictions: true,
+        useEnterForRestrictions: true,
       );
       await intake.tapCancel();
       await intake.waitForFormReady();
@@ -75,6 +82,7 @@ Future<void> runProcessIntakeScenario({
         participantEditor: participantEditor,
         p: p,
         includeMedicationsAndRestrictions: true,
+        useEnterForRestrictions: true,
       );
       if (onParticipantLoaded != null) {
         await onParticipantLoaded(p, intake);

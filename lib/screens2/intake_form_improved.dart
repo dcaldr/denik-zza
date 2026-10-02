@@ -4,15 +4,19 @@ import 'package:denik_zza/screens2/widgets/app_drawer.dart';
 import 'package:denik_zza/screens2/widgets/intake_bottom_row.dart';
 import 'package:denik_zza/screens2/widgets/intake_main_content.dart';
 import 'package:denik_zza/screens2/widgets/intake_person_row.dart';
+import 'package:denik_zza/screens2/widgets/intake/intake_dialogs.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
 import 'package:denik_zza/screens2/participant_registration_form.dart';
 import 'package:denik_zza/screens2/controllers/intake_controller.dart';
 import 'package:denik_zza/database/database_wrapper.dart';
-import 'package:denik_zza/design_system/tokens/app_colors.dart';
 import 'package:denik_zza/utils/app_logger.dart';
 
-/// Improved IntakeForm widget using IntakeController for business logic
-/// This version separates UI concerns from business logic
+/// Improved IntakeForm widget using IntakeController for business logic.
+///
+/// Responsibilities:
+/// - Provides app shell (Scaffold, AppBar, AppDrawer, PopScope).
+/// - Coordinates [IntakeController] lifecycle and save operations.
+/// - Presents user feedback toasts for successful arrival check-ins or data saves.
 class NewIntakeFormImproved extends StatefulWidget {
   const NewIntakeFormImproved({super.key});
 
@@ -21,17 +25,11 @@ class NewIntakeFormImproved extends StatefulWidget {
 }
 
 class _NewIntakeFormImprovedState extends State<NewIntakeFormImproved> {
-  // Controller for business logic
   late final IntakeController _controller;
-
-  // Key for accessing form state to sync data before save
   final GlobalKey<ParticipantRegistrationFormState> _participantFormKey =
       GlobalKey<ParticipantRegistrationFormState>();
 
-  // Key for PersonAutocomplete to force rebuild
   Key _personAutocompleteKey = UniqueKey();
-
-  // Loading state - prevents interaction before data is ready
   bool _isLoading = true;
 
   @override
@@ -49,14 +47,9 @@ class _NewIntakeFormImprovedState extends State<NewIntakeFormImproved> {
     super.dispose();
   }
 
-  /// Called when controller state changes
   void _onControllerStateChanged() {
-    if (!mounted) {
-      return;
-    }
+    if (!mounted) return;
     setState(() {
-      // Only regenerate key for actual UI reset (when creating truly new person)
-      // Add null safety check
       if (_controller.isNewPerson &&
           _controller.selectedPerson != null &&
           _controller.selectedPerson!.jmeno.isEmpty &&
@@ -66,25 +59,26 @@ class _NewIntakeFormImprovedState extends State<NewIntakeFormImproved> {
     });
   }
 
+  void _showError(String message) {
+    if (!mounted) return;
+    CenterToast.show(
+      context,
+      message,
+      icon: Icons.error_outline,
+      iconColor: Colors.red.shade600,
+    );
+  }
+
   Future<void> _initializeController() async {
     try {
       await _controller.initialize();
       if (!mounted) return;
-      setState(() {
-        _isLoading = false;
-      });
+      setState(() => _isLoading = false);
     } catch (e, st) {
       AppLogger.l.e('Intake init failed', error: e, stackTrace: st);
       if (!mounted) return;
-      setState(() {
-        _isLoading = false;
-      });
-      CenterToast.show(
-        context,
-        'Nepodařilo se načíst data pro intake.',
-        icon: Icons.error_outline,
-        iconColor: Colors.red.shade600,
-      );
+      setState(() => _isLoading = false);
+      _showError('Nepodařilo se načíst data pro intake.');
     }
   }
 
@@ -95,11 +89,8 @@ class _NewIntakeFormImprovedState extends State<NewIntakeFormImproved> {
       onValidate: (validate) => _controller.setValidationFunction(validate),
       onOsobaEdited: (osoba) => _controller.updatePersonData(osoba),
       onRefresh: _refreshPage,
-      enableStickyFooter:
-          true, // Hide internal button (handled by IntakeBottomRow)
+      enableStickyFooter: true,
       columnsOverride: columnsOverride,
-      // Inject shared logic instances so restrictions added in the UI
-      // are saved when IntakeController.saveData() calls update().
       omezeniLogic: _controller.omezeniLogic,
       lekLogic: _controller.lekLogic,
     );
@@ -107,47 +98,24 @@ class _NewIntakeFormImprovedState extends State<NewIntakeFormImproved> {
 
   void _refreshPage() {
     _controller.reset();
-    // Force rebuild of PersonAutocomplete to clear search field
     _personAutocompleteKey = UniqueKey();
-    // The form will be recreated automatically due to the listener
   }
 
-  void _onPersonSelected(MemoryOsoba person) async {
+  Future<void> _onPersonSelected(MemoryOsoba person) async {
     if (_controller.hasUnsavedChanges) {
-      final discard = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Přepnout účastníka?'),
-          content: const Text('Změnou účastníka se ztratí neuložené změny ve formuláři. Chcete pokračovat?'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Zrušit'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(ctx).pop(true),
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.orangeBackground,
-              ),
-              child: const Text('Přepnout účastníka'),
-            ),
-          ],
-        ),
+      final discard = await IntakeDialogs.showDiscardConfirmationDialog(
+        context,
+        title: 'Přepnout účastníka?',
+        content: 'Změnou účastníka se ztratí neuložené změny ve formuláři. Chcete pokračovat?',
+        confirmLabel: 'Přepnout účastníka',
       );
-      if (discard != true) return;
+      if (!discard) return;
     }
     try {
       await _controller.selectPerson(person);
     } catch (e, st) {
       AppLogger.l.w('Selecting participant in intake failed', error: e, stackTrace: st);
-      if (mounted) {
-        CenterToast.show(
-          context,
-          'Nepodařilo se vybrat účastníka.',
-          icon: Icons.error_outline,
-          iconColor: Colors.red.shade600,
-        );
-      }
+      _showError('Nepodařilo se vybrat účastníka.');
     }
   }
 
@@ -158,77 +126,50 @@ class _NewIntakeFormImprovedState extends State<NewIntakeFormImproved> {
     }
   }
 
-  /// Handles save + toast feedback.
   Future<void> _handleSave(bool markAsArrived) async {
     if (_controller.isSaving) return;
     final currentEventId =
         await DatabaseWrapper.getDatabase().getCurrentEventID();
     if (!mounted) return;
     if (currentEventId == null) {
-      CenterToast.show(
-        context,
-        'Nejprve vytvořte akci',
-        icon: Icons.error_outline,
-        iconColor: Colors.red.shade600,
-      );
+      _showError('Nejprve vytvořte akci');
       return;
     }
 
     if (_controller.selectedPerson == null) {
-      CenterToast.show(
-        context,
-        'Vyberte účastníka',
-        icon: Icons.error_outline,
-        iconColor: Colors.red.shade600,
-      );
+      _showError('Vyberte účastníka');
       return;
     }
 
-    // CRITICAL: Sync form data to controller before save
-    // Form edits are stored in form's controllers, not in selectedPerson
     final formData = _participantFormKey.currentState?.createMemoryOsoba();
     if (formData != null) {
       _controller.updatePersonData(formData);
     }
-    
-    // Capture participant name and gender before save (for toast message)
+
     final participantName = _controller.selectedPerson != null
         ? '${_controller.selectedPerson!.jmeno} ${_controller.selectedPerson!.prijmeni}'.trim()
         : 'Účastník';
-    final isFemale = _controller.selectedPerson?.pohlavi == MemoryOsoba.POHLAVI_ZENA;
-    
-    final success = await _controller.saveData(markAsArrived);
+    final isFemale =
+        _controller.selectedPerson?.pohlavi == MemoryOsoba.POHLAVI_ZENA;
 
+    final success = await _controller.saveData(markAsArrived);
     if (!mounted) return;
-    
+
+    final String message;
+    final IconData icon;
+    final Color iconColor;
     if (success) {
-      if (markAsArrived) {
-        // Green for "přišel/přišla" (arrived)
-        CenterToast.show(
-          context,
-          '$participantName ${isFemale ? 'přišla' : 'přišel'}',
-          icon: Icons.check_circle,
-          iconColor: Colors.green.shade600,
-        );
-      } else {
-        // Blue for "uložen/uložena" (saved only)
-        CenterToast.show(
-          context,
-          '$participantName ${isFemale ? 'uložena' : 'uložen'}',
-          icon: Icons.save,
-          iconColor: Colors.blue.shade600,
-        );
-      }
-      // No need to call _refreshPage() - controller automatically resets state
+      message = markAsArrived
+          ? '$participantName ${isFemale ? 'přišla' : 'přišel'}'
+          : '$participantName ${isFemale ? 'uložena' : 'uložen'}';
+      icon = markAsArrived ? Icons.check_circle : Icons.save;
+      iconColor = markAsArrived ? Colors.green.shade600 : Colors.blue.shade600;
     } else {
-      // Red for error
-      CenterToast.show(
-        context,
-        '$participantName ${isFemale ? 'neuložena' : 'neuložen'}',
-        icon: Icons.error_outline,
-        iconColor: Colors.red.shade600,
-      );
+      message = '$participantName ${isFemale ? 'neuložena' : 'neuložen'}';
+      icon = Icons.error_outline;
+      iconColor = Colors.red.shade600;
     }
+    CenterToast.show(context, message, icon: icon, iconColor: iconColor);
   }
 
   @override
@@ -246,6 +187,8 @@ class _NewIntakeFormImprovedState extends State<NewIntakeFormImproved> {
           onPersonSelected: _onPersonSelected,
           onRefresh: _refreshPage,
           availablePersons: _controller.availablePersons,
+          arrivedCount: _controller.arrivedParticipantsCount,
+          totalCount: _controller.totalParticipantsCount,
         );
       },
     );
@@ -254,27 +197,13 @@ class _NewIntakeFormImprovedState extends State<NewIntakeFormImproved> {
       canPop: !_controller.hasUnsavedChanges,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
-        final shouldPop = await showDialog<bool>(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            title: const Text('Neuložené změny'),
-            content: const Text('Máte neuložené změny. Opravdu chcete odejít?'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(false),
-                child: const Text('Zrušit'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.of(ctx).pop(true),
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.orangeBackground,
-                ),
-                child: const Text('Odejít'),
-              ),
-            ],
-          ),
+        final shouldPop = await IntakeDialogs.showDiscardConfirmationDialog(
+          context,
+          title: 'Neuložené změny',
+          content: 'Máte neuložené změny. Opravdu chcete odejít?',
+          confirmLabel: 'Odejít',
         );
-        if (shouldPop == true && context.mounted) {
+        if (shouldPop && context.mounted) {
           Navigator.of(context).pop();
         }
       },
@@ -289,29 +218,27 @@ class _NewIntakeFormImprovedState extends State<NewIntakeFormImproved> {
                 child: CircularProgressIndicator(),
               )
             : Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1600),
-            child: Column(
-              children: [
-                // Always show the form since we always have a person (even if new)
-                Expanded(
-                  child: IntakeMainContent(
-                    selectedPerson: _controller.selectedPerson,
-                    onFileUploaded: _onFileUploaded,
-                    participantRegistrationForm: formWidget,
-                    personRow: personRow,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1600),
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: IntakeMainContent(
+                          selectedPerson: _controller.selectedPerson,
+                          onFileUploaded: _onFileUploaded,
+                          participantRegistrationForm: formWidget,
+                          personRow: personRow,
+                        ),
+                      ),
+                      IntakeBottomRow(
+                        selectedPerson: _controller.selectedPerson,
+                        handleSave: _handleSave,
+                        onCancel: _refreshPage,
+                      ),
+                    ],
                   ),
                 ),
-                // Always show the bottom row since we always have a form
-                IntakeBottomRow(
-                  selectedPerson: _controller.selectedPerson,
-                  handleSave: _handleSave,
-                  onCancel: _refreshPage,
-                ),
-              ],
-            ),
-          ),
-        ),
+              ),
       ),
     );
   }

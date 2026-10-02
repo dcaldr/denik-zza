@@ -285,5 +285,34 @@ void main() {
       expect(find.text('Pyl'), findsOneWidget);
       expect(find.text('Paralen'), findsOneWidget);
     });
+
+    testWidgets('Scenario 8: long health item renders tooltip with full text while chip text is truncated',
+        (tester) async {
+      const fullText = 'Alergie na včelí bodnutí - nosí EpiPen v batohu';
+      final omezeni = [
+        MemoryOmezeni(id: 1, typOmezeni: 2, omezeni: fullText),
+      ];
+
+      await tester.pumpWidget(
+        buildTestWidget(
+          child: NewRecordHealthInfo(
+            isNarrow: false,
+            omezeniList: omezeni,
+            lekyList: const [],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Chip text is truncated with ...
+      expect(find.textContaining('...'), findsOneWidget);
+      expect(find.text(fullText), findsNothing);
+
+      // Tooltip contains full untruncated text
+      final tooltipFinder = find.byWidgetPredicate(
+        (widget) => widget is Tooltip && widget.message == fullText,
+      );
+      expect(tooltipFinder, findsOneWidget);
+    });
   });
 }

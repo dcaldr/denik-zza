@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
 import 'package:denik_zza/design_system/tokens/app_radii.dart';
 import '../shared/intake_types.dart';
@@ -34,39 +35,69 @@ class _PersonAutocompleteState extends State<PersonAutocomplete> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Autocomplete<MemoryOsoba>(
-          displayStringForOption: _displayStringForOption,
-          optionsViewBuilder: (context, onSelected, options) {
-            return Align(
-              alignment: Alignment.topLeft,
-              child: Material(
-                elevation: 4.0,
-                child: SizedBox(
-                  width: (MediaQuery.of(context).size.width * 0.95).clamp(200.0, 600.0),
-                  child: ListView.builder(
-                    padding: EdgeInsets.zero,
-                    shrinkWrap: true,
-                    itemCount: options.length,
-                    itemBuilder: (context, index) {
-                      final option = options.elementAt(index);
-                      return InkWell(
-                        onTap: () => onSelected(option),
-                        child: ListTile(
-                          title: Text('${option.jmeno} ${option.prijmeni}'),
-                          trailing: Text(
-                            '${option.datumNarozeni != null ? "${option.datumNarozeni!.day.toString().padLeft(2, '0')}.${option.datumNarozeni!.month.toString().padLeft(2, '0')}.${option.datumNarozeni!.year} | " : ""}ID: ${option.id}',
-                            style: TextStyle(color: Colors.grey, fontSize: 12),
-                          ),
+    return Autocomplete<MemoryOsoba>(
+      displayStringForOption: _displayStringForOption,
+      optionsViewBuilder: (context, onSelected, options) {
+        final dropdownWidth =
+            (MediaQuery.sizeOf(context).width * 0.95).clamp(200.0, 600.0);
+        return Align(
+          alignment: Alignment.topLeft,
+          child: Material(
+            elevation: 4.0,
+            child: SizedBox(
+              width: dropdownWidth,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxHeight: 250.0,
+                ),
+                child: ListView.builder(
+                  padding: EdgeInsets.zero,
+                  shrinkWrap: true,
+                  itemCount: options.length,
+                  itemBuilder: (context, index) {
+                    final option = options.elementAt(index);
+                    final birthDateStr = option.datumNarozeni != null
+                        ? DateFormat('dd.MM.yyyy').format(option.datumNarozeni!)
+                        : null;
+                    return InkWell(
+                      onTap: () => onSelected(option),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16.0,
+                          vertical: 8.0,
                         ),
-                      );
-                    },
-                  ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '${option.jmeno} ${option.prijmeni}',
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '${birthDateStr != null ? "$birthDateStr | " : ""}ID: ${option.id}',
+                              style: const TextStyle(
+                                color: Colors.grey,
+                                fontSize: 11,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ),
-            );
-          },
+            ),
+          ),
+        );
+      },
           optionsBuilder: (TextEditingValue textEditingValue) {
             // If the field is focused and empty, show all available persons
             // so the user can pick without typing.
@@ -130,9 +161,7 @@ class _PersonAutocompleteState extends State<PersonAutocomplete> {
               ),
             );
           },
-        ),
-      ],
-    );
+        );
   }
 
   @override

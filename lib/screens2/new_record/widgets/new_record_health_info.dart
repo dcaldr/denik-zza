@@ -113,6 +113,7 @@ class NewRecordHealthInfo extends StatelessWidget {
           backgroundColor: section.backgroundColor,
           text: text,
           maxChars: maxChars,
+          onTap: null,
         ),
       ),
     );
@@ -180,6 +181,8 @@ class NewRecordHealthInfo extends StatelessWidget {
         .toList();
   }
 
+  static void _defaultTapAction() {}
+
   Widget _buildHealthChip({
     required BuildContext context,
     required IconData icon,
@@ -187,6 +190,7 @@ class NewRecordHealthInfo extends StatelessWidget {
     required Color backgroundColor,
     required String text,
     required int maxChars,
+    VoidCallback? onTap = _defaultTapAction,
   }) {
     final normalized = text.trim();
     if (normalized.isEmpty) {
@@ -196,34 +200,41 @@ class NewRecordHealthInfo extends StatelessWidget {
     final truncated = normalized.length > maxChars;
     final displayText =
         truncated ? '${normalized.substring(0, maxChars)}...' : normalized;
+    final handleTap = identical(onTap, _defaultTapAction)
+        ? () => _showHealthDetailsBottomSheet(context)
+        : onTap;
 
-    return InkWell(
-      onTap: () => _showHealthDetailsBottomSheet(context),
-      borderRadius: BorderRadius.circular(AppRadii.small),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(
-          color: backgroundColor,
-          borderRadius: BorderRadius.circular(AppRadii.small),
-          border: Border.all(color: AppColors.greyBorder, width: 1),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 14, color: iconColor),
-            const SizedBox(width: AppSpacing.xs),
-            Flexible(
-              child: Text(
-                displayText,
-                style: TextStyle(
-                  fontSize: 11,
-                  color: AppColors.greyIcon,
-                  fontWeight: FontWeight.w500,
+    return Tooltip(
+      message: normalized,
+      waitDuration: const Duration(milliseconds: 300),
+      child: InkWell(
+        onTap: handleTap,
+        borderRadius: BorderRadius.circular(AppRadii.small),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: backgroundColor,
+            borderRadius: BorderRadius.circular(AppRadii.small),
+            border: Border.all(color: AppColors.greyBorder, width: 1),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 14, color: iconColor),
+              const SizedBox(width: AppSpacing.xs),
+              Flexible(
+                child: Text(
+                  displayText,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: AppColors.greyIcon,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  overflow: TextOverflow.ellipsis,
                 ),
-                overflow: TextOverflow.ellipsis,
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -234,8 +245,5 @@ class _OmezeniSplit {
   final List<MemoryOmezeni> alergie;
   final List<MemoryOmezeni> omezeni;
 
-  const _OmezeniSplit({
-    required this.alergie,
-    required this.omezeni,
-  });
+  const _OmezeniSplit({required this.alergie, required this.omezeni});
 }

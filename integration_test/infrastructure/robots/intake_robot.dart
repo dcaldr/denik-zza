@@ -3,16 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'base_robot.dart';
 
 /// Robot for interacting with [NewIntakeFormImproved].
-///
-/// This robot provides methods to:
-/// - Mark participant as arrived
-/// - Save intake data
-/// - Cancel intake
-///
-/// ## Keys Used (from `intake_action_buttons.dart`):
-/// - `IntakeForm_saveAndArrived_button`
-/// - `IntakeBottomRow_save_button`
-/// - `IntakeForm_cancel_button`
 class IntakeRobot extends BaseRobot {
   IntakeRobot(super.tester);
 
@@ -38,6 +28,25 @@ class IntakeRobot extends BaseRobot {
   /// Verifies the page is shown with action buttons.
   Future<void> verifyPageShown() async {
     await verifyScreenContract(reason: 'expected IntakeForm screen');
+  }
+
+  // Arrival progress badge
+  Finder get arrivalProgressBadge =>
+      findKey('IntakePersonRow_arrival_progress_badge');
+
+  /// Verifies the arrival progress badge shows expected [arrived] / [total] count.
+  Future<void> verifyArrivalProgress(int arrived, int total) async {
+    expect(arrivalProgressBadge, findsOneWidget,
+        reason: 'Arrival progress badge should be visible on intake form');
+    expect(
+      find.descendant(
+        of: arrivalProgressBadge,
+        matching: find.textContaining('$arrived / $total'),
+      ),
+      findsOneWidget,
+      reason:
+          'Arrival counter should show $arrived / $total arrived participants',
+    );
   }
 
   /// Taps "uložit a přišel" button (save and mark as arrived).

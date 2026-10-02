@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:denik_zza/database/database_wrapper.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
@@ -370,6 +371,101 @@ void main() {
         find.byKey(const Key('ParticipantRegistrationForm_poznamka_input')),
       );
       expect(poznamkaField.controller?.text, isEmpty);
+    });
+
+    testWidgets(
+        'F5 Verification: Typing restriction in intake form and submitting via Enter adds chip and persists to DB',
+        (WidgetTester tester) async {
+      final db = DatabaseWrapper.getDatabase();
+
+      await tester.pumpWidget(const MaterialApp(
+        home: Scaffold(body: NewIntakeFormImproved()),
+      ));
+      await tester.pumpAndSettle();
+
+      // Enter participant details
+      await tester.enterText(
+        find.byKey(const Key('ParticipantRegistrationForm_jmeno_input')),
+        'Petr',
+      );
+      await tester.enterText(
+        find.byKey(const Key('ParticipantRegistrationForm_prijmeni_input')),
+        'Testovaci',
+      );
+      await tester.enterText(
+        find.byKey(const Key('ParticipantRegistrationForm_cisloPojisteni_input')),
+        '990105/1234',
+      );
+
+      // Find restrictions input
+      final restrictionInput =
+          find.byKey(const Key('RestrictionsWidget_Omezení a alergie_input'));
+      expect(restrictionInput, findsOneWidget);
+
+      // Enter restriction text
+      await tester.enterText(restrictionInput, 'Alergie na pyl');
+      // Submit via Enter key
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+
+      // Verify chip is visible in the form
+      expect(find.text('Alergie na pyl'), findsOneWidget);
+
+      // Save participant
+      final saveButton = find.byKey(const Key('IntakeBottomRow_save_button'));
+      await tester.tap(saveButton);
+      await tester.pumpAndSettle();
+
+      // Verify restriction is persisted in SQLite
+      final allOsoby = await db.getParticipantsByCurrentEvent();
+      final savedOsoba = allOsoby.firstWhere(
+        (o) => o.jmeno == 'Petr' && o.prijmeni == 'Testovaci',
+      );
+      final savedRestrictions =
+          await db.getOmezeniByParticipantID(savedOsoba.id);
+      expect(
+        savedRestrictions.any((r) => r.omezeni == 'Alergie na pyl'),
+        isTrue,
+        reason: 'Restriction added via Enter must persist to database on save.',
+      );
+    });
+
+    testWidgets(
+        'IntakeDialogs: PopScope intercepts pop with unsaved changes and shows discard confirmation dialog',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(const MaterialApp(
+        home: Scaffold(body: NewIntakeFormImproved()),
+      ));
+      await tester.pumpAndSettle();
+
+      // Select participant "Karel Čapek" from autocomplete dropdown to establish selectedPerson
+      final searchField =
+          find.byKey(const Key('IntakeForm_personSearch_input'));
+      await tester.enterText(searchField, 'Karel');
+      await tester.pumpAndSettle();
+
+      final karelOption = find.text('Karel Čapek');
+      await tester.tap(karelOption);
+      await tester.pumpAndSettle();
+
+      // Attempt to pop
+      final navigatorState = Navigator.of(
+        tester.element(find.byType(NewIntakeFormImproved)),
+      );
+      navigatorState.maybePop();
+      await tester.pumpAndSettle();
+
+      // Verify discard confirmation dialog is shown
+      expect(find.text('Neuložené změny'), findsOneWidget);
+      expect(find.text('Máte neuložené změny. Opravdu chcete odejít?'), findsOneWidget);
+
+      // Tap 'Zrušit' to dismiss
+      await tester.tap(find.text('Zrušit'));
+      await tester.pumpAndSettle();
+
+      // Verify dialog is gone and form is still present
+      expect(find.text('Neuložené změny'), findsNothing);
+      expect(find.byType(NewIntakeFormImproved), findsOneWidget);
     });
   });
 }

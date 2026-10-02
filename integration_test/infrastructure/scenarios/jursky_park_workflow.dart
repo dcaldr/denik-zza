@@ -287,6 +287,9 @@ Future<void> runJurskyParkWorkflow({
     await dashboard.navigateToIntakeForm();
     await intake.waitForKey('IntakeForm_saveAndArrived_button');
 
+    // F1 Verification: Expediční počítadlo hlásí klid před bouří (0 / 15 přítomných hladových krků)
+    await intake.verifyArrivalProgress(0, 15);
+
     if (screenshotCallback != null) {
       await screenshotCallback('09_intake_form_empty', 'NewIntakeFormImprovedScreen');
     }
@@ -322,6 +325,9 @@ Future<void> runJurskyParkWorkflow({
         await dbHelpers
             .verifyCompleteParticipant(p.copyWith(prisel: true));
         await verifyIntakeSave(p, true);
+
+        // F1 Verification: Po příchodu mistra Cimrmana stav povýšen na 8 přítomných ze 16
+        await intake.verifyArrivalProgress(8, 16);
 
         // Verify document path persistence for Jára Cimrman
         final participantId = await dbHelpers.getParticipantId(p.jmeno, p.prijmeni);
@@ -625,6 +631,13 @@ Future<void> runJurskyParkWorkflow({
     await newRecord.selectParticipant('Jára Cimrman');
     await boundedSettle(tester);
 
+    // F6 Verification: Polní ambulance kontroluje varovný štítek alergie na diletantství
+    final tooltipFinder =
+        find.byTooltip('Alergie na neúspěch a diletantství');
+    expect(tooltipFinder, findsOneWidget,
+        reason:
+            'Long restriction chip should provide a descriptive Tooltip on hover/touch');
+
     // Realistic check: open birthdate info and dismiss
     await newRecord.tapBirthdateInfo();
     await boundedSettle(tester);
@@ -697,9 +710,13 @@ Future<void> runJurskyParkWorkflow({
     await createRecordBatch(batch1, isFirstBatch: true);
   });
 
-  await logger.step('Navigation Interlude: Intake Form visit', () async {
+  await logger.step(
+      'Navigation Interlude: Intake Form visit & finální kontrola stavu příchodů',
+      () async {
     await dashboard.navigateToIntakeForm();
     await dashboard.waitForKey('IntakeForm_personSearch_input');
+    // F1 Verification: 15 přítomných ze 16 (Tomáš Masaryk byl uložen bez příchodu)
+    await intake.verifyArrivalProgress(15, 16);
     await dashboard.navigateToNewRecordPage();
     await newRecord.waitForKey('NewRecordPage_participantAutocomplete');
   });

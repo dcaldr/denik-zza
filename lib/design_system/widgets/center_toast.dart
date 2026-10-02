@@ -15,7 +15,7 @@ import '../tokens/app_spacing.dart';
 ///
 /// ## Customization
 /// - [icon]: Defaults to a green checkmark for success.
-/// - [duration]: Defaults to 800ms (fast enough for queue-critical intake flow).
+/// - [duration]: Defaults to 1800ms (fast enough for queue-critical intake flow).
 /// - [backgroundColor]: Defaults to semi-transparent white.
 class CenterToast {
   CenterToast._();
@@ -30,14 +30,14 @@ class CenterToast {
   /// Shows a center-screen toast with the given [message].
   ///
   /// - [icon]: The icon to display. Defaults to a green check circle.
-  /// - [duration]: How long the toast is visible. Defaults to 800ms.
+  /// - [duration]: How long the toast is visible. Defaults to 1800ms.
   /// - [backgroundColor]: Background color of the toast.
   static void show(
     BuildContext context,
     String message, {
     IconData icon = Icons.check_circle,
     Color? iconColor,
-    Duration duration = const Duration(milliseconds: 800),
+    Duration duration = const Duration(milliseconds: 1800),
     Color? backgroundColor,
   }) {
     final overlay = Overlay.of(context);

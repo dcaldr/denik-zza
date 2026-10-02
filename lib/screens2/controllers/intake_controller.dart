@@ -205,6 +205,13 @@ class IntakeController extends SafeChangeNotifier {
   MemoryLekLogic get lekLogic => _lekLogic;
   List<MemoryOsoba> get availablePersons => _availablePersons;
   
+  /// Total number of participants registered in the current event
+  int get totalParticipantsCount => _availablePersons.length;
+
+  /// Number of participants who have already arrived (prisel == true)
+  int get arrivedParticipantsCount =>
+      _availablePersons.where((p) => p.prisel).length;
+  
   // Convenience getters for UI state
   bool get hasSelectedPerson => selectedPerson != null;
   bool get hasValidationFunction => _validateParticipantForm != null;

@@ -1,0 +1,145 @@
+import 'dart:ui';
+import 'package:flutter/material.dart';
+import 'package:denik_zza/design_system/tokens/app_colors.dart';
+import 'package:denik_zza/design_system/tokens/app_spacing.dart';
+import 'intake_file_status_bar.dart';
+import 'intake_page_indicator.dart';
+
+/// Enables mouse and trackpad dragging for PageView on desktop or simulator.
+class MouseDragScrollBehavior extends MaterialScrollBehavior {
+  @override
+  Set<PointerDeviceKind> get dragDevices => {
+    ...super.dragDevices,
+    PointerDeviceKind.mouse,
+    PointerDeviceKind.trackpad,
+  };
+}
+
+/// Mobile layout for the Intake screen.
+///
+/// Uses a horizontal [PageView] to give both the participant registration form
+/// and the medical file viewer 100% of the screen height, eliminating pinch-zoom
+/// and scroll conflicts.
+class IntakeMobileView extends StatelessWidget {
+  final PageController pageController;
+  final Widget personRow;
+  final Widget formWidget;
+  final Widget fileViewerWidget;
+  final bool hasUploadedFile;
+
+  const IntakeMobileView({
+    super.key,
+    required this.pageController,
+    required this.personRow,
+    required this.formWidget,
+    required this.fileViewerWidget,
+    required this.hasUploadedFile,
+  });
+
+  void _goToPreviousPage() {
+    pageController.previousPage(
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeInOut,
+    );
+  }
+
+  void _goToNextPage() {
+    pageController.nextPage(
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeInOut,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        IntakeFileStatusBar(hasUploadedFile: hasUploadedFile),
+        Expanded(
+          child: Stack(
+            children: [
+              ScrollConfiguration(
+                behavior: MouseDragScrollBehavior(),
+                child: PageView(
+                  controller: pageController,
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    // Page 1: Form (vertically scrollable)
+                    SingleChildScrollView(
+                      padding: const EdgeInsets.only(top: AppSpacing.s),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          personRow,
+                          formWidget,
+                        ],
+                      ),
+                    ),
+                    // Page 2: File Viewer (full height)
+                    Column(
+                      children: [
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: AppSpacing.s),
+                            child: fileViewerWidget,
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: AppSpacing.s,
+                          ),
+                          child: Text(
+                            'Přejeďte zpět pro uložení',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.greyText,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              // Left arrow button
+              Positioned(
+                left: 4,
+                top: 0,
+                bottom: 40,
+                child: Center(
+                  child: IntakeArrowNavButton(
+                    icon: Icons.chevron_left,
+                    onPressed: _goToPreviousPage,
+                    tooltip: 'Předchozí stránka',
+                  ),
+                ),
+              ),
+              // Right arrow button
+              Positioned(
+                right: 4,
+                top: 0,
+                bottom: 40,
+                child: Center(
+                  child: IntakeArrowNavButton(
+                    icon: Icons.chevron_right,
+                    onPressed: _goToNextPage,
+                    tooltip: 'Další stránka',
+                  ),
+                ),
+              ),
+              // Bottom clickable dots
+              Positioned(
+                bottom: 12,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: IntakePageIndicator(pageController: pageController),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
