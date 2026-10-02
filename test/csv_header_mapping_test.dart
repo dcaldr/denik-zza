@@ -20,7 +20,7 @@ void main() {
       expect(person.datumNarozeni, DateTime(2013, 6, 10));
       expect(person.emailRodice, 'hello@proble.com');
       expect(person.telefonRodice, '123456');
-      expect(person.zdravotniPojistovna, 'ozp');
+      expect(person.zdravotniPojistovna, 'OZP');
     });
 
     /// Multi-person CSV should keep WARN entries visible via `passingPersons` to
@@ -48,7 +48,7 @@ void main() {
       expect(jan.telefonRodice, '+420111222333');
       expect(jan.emailRodice, 'jan.novak@test.com');
       expect(jan.zpusobilost, true);
-      expect(jan.zdravotniPojistovna, 'vzp');
+      expect(jan.zdravotniPojistovna, 'VZP');
       expect(jan.poznamka, 'Jan poznámka');
 
       // Person 2: Marie Svoboda (missing some optional fields)
@@ -63,7 +63,7 @@ void main() {
       expect(marie.telefonRodice, anyOf('', isNull)); // Empty or null
       expect(marie.emailRodice, 'marie.svoboda@test.com'); // Has email
       expect(marie.zpusobilost, true);
-      expect(marie.zdravotniPojistovna, 'ozp');
+      expect(marie.zdravotniPojistovna, 'OZP');
       expect(marie.poznamka, anyOf('', isNull)); // Empty or null
 
       // Person 3: Petr Dvořák (minimal fields only)
@@ -78,7 +78,7 @@ void main() {
       expect(petr.telefonRodice, anyOf('', isNull)); // Empty or null
       expect(petr.emailRodice, anyOf('', isNull)); // Empty or null
       expect(petr.zpusobilost, true);
-      expect(petr.zdravotniPojistovna, 'cpzp');
+      expect(petr.zdravotniPojistovna, 'ČPZP');
       expect(petr.poznamka, anyOf('', isNull)); // Empty or null
     });
 
@@ -106,7 +106,7 @@ void main() {
           reason: 'Jan should keep his own email, not Marie\'s or Petr\'s');
       expect(jan.telefonRodice, '+420111222333',
           reason: 'Jan should keep his own phone');
-      expect(jan.zdravotniPojistovna, 'vzp',
+      expect(jan.zdravotniPojistovna, 'VZP',
           reason: 'Jan should keep his own insurance');
       expect(jan.poznamka, 'Jan poznámka',
           reason: 'Jan should keep his own note');
@@ -123,7 +123,7 @@ void main() {
           reason: 'Marie should keep her own email, not Jan\'s or Petr\'s');
       expect(marie.telefonRodice, anyOf('', isNull),
           reason: 'Marie should have empty phone, not Jan\'s');
-      expect(marie.zdravotniPojistovna, 'ozp',
+      expect(marie.zdravotniPojistovna, 'OZP',
           reason: 'Marie should keep her own insurance');
       expect(marie.poznamka, anyOf('', isNull),
           reason: 'Marie should have empty note, not Jan\'s');
@@ -141,7 +141,7 @@ void main() {
           reason: 'Petr should have empty email, not Jan\'s or Marie\'s');
       expect(petr.telefonRodice, anyOf('', isNull),
           reason: 'Petr should have empty phone, not Jan\'s');
-      expect(petr.zdravotniPojistovna, 'cpzp',
+      expect(petr.zdravotniPojistovna, 'ČPZP',
           reason: 'Petr should keep his own insurance');
       expect(petr.poznamka, anyOf('', isNull),
           reason: 'Petr should have empty note, not Jan\'s');
@@ -201,7 +201,7 @@ void main() {
       expect(alena.prijmeni, 'Nováková');
       expect(alena.emailRodice, 'alena.novakova@test.com');
       expect(alena.telefonRodice, '+420555777999');
-      expect(alena.zdravotniPojistovna, 'cpzp');
+      expect(alena.zdravotniPojistovna, 'ČPZP');
       expect(alena.poznamka, 'Alena má poznámku');
       expect(alena.pohlavi, 2); // Female
       expect(alena.adresa, 'Plzeň');
@@ -215,7 +215,7 @@ void main() {
       expect(tomas.prijmeni, 'Procházka');
       expect(tomas.emailRodice, anyOf('', isNull));
       expect(tomas.telefonRodice, anyOf('', isNull));
-      expect(tomas.zdravotniPojistovna, 'vzp');
+      expect(tomas.zdravotniPojistovna, 'VZP');
       expect(tomas.poznamka, anyOf('', isNull));
       expect(tomas.pohlavi, 1); // Male
       expect(tomas.adresa, 'České Budějovice');
@@ -229,7 +229,7 @@ void main() {
       expect(pavel.prijmeni, 'Svoboda');
       expect(pavel.emailRodice, 'pavel@test.com');
       expect(pavel.telefonRodice, '+420333444555');
-      expect(pavel.zdravotniPojistovna, 'ozp');
+      expect(pavel.zdravotniPojistovna, 'OZP');
       expect(pavel.poznamka, 'Pavel poznámka');
       expect(pavel.pohlavi, 1); // Male
       expect(pavel.adresa, anyOf('', isNull)); // Empty address
@@ -291,7 +291,7 @@ void main() {
           false); // Should default to false when empty in CSV
       expect(testPerson.datumNarozeni, DateTime(2001, 1, 1)); // Has birth date
       expect(testPerson.cisloPojisteni, '010101/0123'); // Valid rodné číslo
-      expect(testPerson.zdravotniPojistovna, 'vzp');
+      expect(testPerson.zdravotniPojistovna, 'VZP');
       expect(testPerson.adresa, 'Praha');
       expect(testPerson.jmenoRodice, 'Test Rodič');
 
@@ -303,7 +303,7 @@ void main() {
           false); // Should default to false when empty in CSV
       expect(druhy.cisloPojisteni, '020202/0123'); // Valid rodné číslo
       expect(druhy.datumNarozeni, isNull); // Empty birth date should be null
-      expect(druhy.zdravotniPojistovna, 'ozp');
+      expect(druhy.zdravotniPojistovna, 'OZP');
       expect(druhy.adresa, 'Brno');
       expect(druhy.jmenoRodice, 'Jiný Rodič');
     });

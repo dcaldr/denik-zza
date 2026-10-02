@@ -230,10 +230,10 @@ void main() {
       await tester.pump();
 
       var osoba = formKey.currentState!.createMemoryOsoba();
-      expect(osoba.zdravotniPojistovna, 'vzp');
+      expect(osoba.zdravotniPojistovna, 'VZP');
       expect(osoba.telefonRodice, '+420777123456');
 
-      // Test OZP full name -> 'ozp'
+      // Test OZP full name -> 'OZP'
       await tester.enterText(
         find.byKey(const Key('ParticipantRegistrationForm_zdravotniPojistovna_input')),
         'oborová zdravotní pojišťovna',
@@ -241,9 +241,9 @@ void main() {
       await tester.pump();
 
       osoba = formKey.currentState!.createMemoryOsoba();
-      expect(osoba.zdravotniPojistovna, 'ozp');
+      expect(osoba.zdravotniPojistovna, 'OZP');
 
-      // Test VoZP code '201' -> 'vozp'
+      // Test VoZP code '201' -> 'VOZP'
       await tester.enterText(
         find.byKey(const Key('ParticipantRegistrationForm_zdravotniPojistovna_input')),
         '201',
@@ -251,7 +251,7 @@ void main() {
       await tester.pump();
 
       osoba = formKey.currentState!.createMemoryOsoba();
-      expect(osoba.zdravotniPojistovna, 'vozp');
+      expect(osoba.zdravotniPojistovna, 'VOZP');
 
       // Test unknown insurer preserved as-is
       await tester.enterText(

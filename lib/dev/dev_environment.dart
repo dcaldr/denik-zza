@@ -186,4 +186,91 @@ class DevEnvironment {
       await dbInterface.addLek(lek);
     }
   }
+
+  /// Seeds a lightweight 2-participant mini-roster for multi-person UX evaluation.
+  ///
+  /// Participant 1: Eliška Malá (healthy, unprinted, not arrived).
+  /// Participant 2: Tomáš Kučera (allergic to wasp stings, on Ventolin,
+  ///   with a previously printed day-1 arrival record so append mode is active).
+  static Future<void> seedMiniRoster(
+      AppDatabase database, int eventId) async {
+    final insuranceId = await database.getInsuranceCompanyIDbyName('VZP') ??
+        await database.addInsuranceCompany(
+            const InsuranceCompaniesCompanion(name: Value('VZP')));
+
+    // 1. Eliška Malá
+    await database.addParticipant(ParticipantsCompanion(
+      firstName: const Value('Eliška'),
+      lastName: const Value('Malá'),
+      birthDate: Value(DateTime(2014, 3, 15)),
+      address: const Value('Sluneční 15, Brno'),
+      insuranceCompanyFK: Value(insuranceId),
+      zzaActionFK: Value(eventId),
+      eligibleConfirmation: const Value(true),
+      nonInfectiousConfirmation: const Value(false),
+      arrivedConfirmation: const Value(false),
+      wasPrinted: const Value(false),
+    ));
+
+    // 2. Tomáš Kučera
+    final tomasId = await database.addParticipant(ParticipantsCompanion(
+      firstName: const Value('Tomáš'),
+      lastName: const Value('Kučera'),
+      birthDate: Value(DateTime(2011, 6, 20)),
+      address: const Value('Lipová 8, Praha'),
+      parentName: const Value('Petr Kučera'),
+      parentPhoneNumber: const Value('+420608111222'),
+      insuranceCompanyFK: Value(insuranceId),
+      zzaActionFK: Value(eventId),
+      eligibleConfirmation: const Value(true),
+      nonInfectiousConfirmation: const Value(false),
+      arrivedConfirmation: const Value(false),
+      wasPrinted: const Value(true),
+    ));
+
+    final dbInterface = DriftDatabaseConnector.withDatabase(database);
+
+    await dbInterface.addOmezeni(MemoryOmezeni.fullNamed(
+      id: null,
+      omezeni: 'Silná alergie na vosí bodnutí',
+      typOmezeni: 2, // 2 = Alergie
+      idOsoby: tomasId,
+      wasPrinted: true,
+    ));
+
+    await dbInterface.addLek(MemoryLek.fullNamed(
+      id: null,
+      nazev: 'Ventolin inhalátor',
+      popisDavkovani: '1 vstřik při dušnosti',
+      idOsoby: tomasId,
+      wasPrinted: true,
+    ));
+
+    // Ensure default paramedic exists for foreign key
+    int paramedicId = 1;
+    final existingParamedics = await database.getAllParamedics();
+    if (existingParamedics.isEmpty) {
+      paramedicId = await database.addParamedic(ParamedicsCompanion(
+        firstName: const Value('Hlavní'),
+        lastName: const Value('Zdravotník'),
+        username: const Value('zdravotnik'),
+        address: const Value('Ošetřovna'),
+        birthDate: Value(DateTime(1990, 1, 1)),
+        phoneNumber: const Value('+420777000111'),
+      ));
+    } else {
+      paramedicId = existingParamedics.first.id;
+    }
+
+    // Baseline record from camp arrival (already printed)
+    await database.addRecord(RecordsCompanion(
+      title: const Value('Vstupní zdravotní prohlídka'),
+      description: const Value('Dítě zdrávo, bez obtíží, odevzdán inhalační sprej.'),
+      dateAndTime: Value(DateTime(2024, 7, 1, 14, 30)),
+      participantFK: Value(tomasId),
+      paramedicFK: Value(paramedicId),
+      wasPrinted: const Value(true),
+    ));
+  }
 }
+
