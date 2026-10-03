@@ -3,7 +3,9 @@
 // See docs/testing-database-setup.md for rationale.
 
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:leak_tracker_flutter_testing/leak_tracker_flutter_testing.dart';
 import 'package:drift/drift.dart';
 import 'package:logger/logger.dart';
 import 'package:denik_zza/utils/app_logger.dart';
@@ -24,6 +26,36 @@ final TestRouteObserver testRouteObserver = TestRouteObserver();
 FutureOr<void> testExecutable(FutureOr<void> Function() testMain) async {
   // Ensure binding is initialized for plugins
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  // ===========================================================================
+  // MEMORY LEAK TRACKING (package:leak_tracker_flutter_testing)
+  // ===========================================================================
+  // Opt-in memory leak tracking for widget tests.
+  //
+  // Supported flags:
+  // - `LEAK_TRACKING=true`: Enables leak detection across all widget tests.
+  //   Monitors undisposed FocusNode, TextEditingController, ChangeNotifier, etc.
+  //   Runs in lightweight detection-only mode by default for maximum test speed.
+  // - `LEAK_STACK_TRACE=true`: Captures full allocation stack traces
+  //   (`withCreationStackTrace`). Recommended only when troubleshooting a specific
+  //   failing test, as stringifying call stacks on every allocation incurs overhead.
+  //
+  // CLI Usage:
+  //   flutter test --dart-define=LEAK_TRACKING=true
+  //   flutter test --dart-define=LEAK_TRACKING=true --dart-define=LEAK_STACK_TRACE=true path/to/test.dart
+  final enableLeakTracking =
+      const bool.fromEnvironment('LEAK_TRACKING', defaultValue: false) ||
+      Platform.environment['LEAK_TRACKING'] == 'true';
+  if (enableLeakTracking) {
+    LeakTesting.enable();
+
+    final enableStackTrace =
+        const bool.fromEnvironment('LEAK_STACK_TRACE', defaultValue: false) ||
+        Platform.environment['LEAK_STACK_TRACE'] == 'true';
+    if (enableStackTrace) {
+      LeakTesting.settings = LeakTesting.settings.withCreationStackTrace();
+    }
+  }
 
   // Register test route observer so widget tests using robots can verify routes
   ZzaAppConfig.testNavigatorObserver = testRouteObserver;

@@ -78,6 +78,20 @@ flutter test --coverage
 flutter test --reporter expanded
 ```
 
+### Memory Leak Tracking
+Memory leak tracking is powered by `package:leak_tracker_flutter_testing` and configured in `test/flutter_test_config.dart`. It monitors un-disposed `FocusNode`, `TextEditingController`, `ChangeNotifier`, and `ScrollController` instances across widget tests.
+
+- **Fast Leak Detection Audit (All tests or specific file):**
+  ```bash
+  flutter test --dart-define=LEAK_TRACKING=true
+  ```
+
+- **Deep Troubleshooting (Includes full allocation stack traces for leaks):**
+  ```bash
+  flutter test --dart-define=LEAK_TRACKING=true --dart-define=LEAK_STACK_TRACE=true test/widgets/custom_date_picker_test.dart
+  ```
+  *(Note: Keeping `LEAK_STACK_TRACE` off during full suite runs avoids the performance overhead of stringifying allocation call stacks on every object).*
+
 ## ⚠️ Known Testing Limitations
 
 **CRITICAL:** See [fixme.md](./fixme.md) for known issues with widget testing that affect ALL interactive tests.
