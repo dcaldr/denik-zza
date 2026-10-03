@@ -106,12 +106,13 @@ class NewRecordHealthInfo extends StatelessWidget {
       ),
       builder: (ctx) => NewRecordHealthBottomSheet(
         sections: sections,
-        buildChip: (section, text, _) => _buildHealthChip(
+        buildChip: (section, text, maxChars) => _buildHealthChip(
           context: ctx,
           icon: section.icon,
           iconColor: section.iconColor,
           backgroundColor: section.backgroundColor,
           text: text,
+          maxChars: maxChars,
           onTap: null,
         ),
       ),
@@ -186,6 +187,7 @@ class NewRecordHealthInfo extends StatelessWidget {
     required Color iconColor,
     required Color backgroundColor,
     required String text,
+    int maxChars = 25,
     VoidCallback? onTap = _defaultTapAction,
   }) {
     final normalized = text.trim();
@@ -193,7 +195,9 @@ class NewRecordHealthInfo extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
-    final displayText = normalized;
+    final truncated = normalized.length > maxChars;
+    final displayText =
+        truncated ? '${normalized.substring(0, maxChars)}...' : normalized;
     final handleTap = identical(onTap, _defaultTapAction)
         ? () => _showHealthDetailsBottomSheet(context)
         : onTap;

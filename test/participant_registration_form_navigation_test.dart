@@ -7,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   setUp(() {
-    DatabaseWrapper.setTestMode();
     DatabaseWrapper.useTestDriftDatabase(AppDatabase.testInMemory());
     FileManager(isTesting: true);
   });
@@ -18,7 +17,7 @@ void main() {
         MaterialApp(
           home: Builder(
             builder: (context) => Scaffold(
-              body: ElevatedButton(
+              body: FilledButton(
                 onPressed: () {
                   Navigator.push(
                     context,
