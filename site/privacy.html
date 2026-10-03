@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ochrana soukromí – Deník ZZA</title>
+<meta name="description" content="Zásady ochrany soukromí a nakládání s daty pro aplikaci Deník ZZA.">
+<link rel="icon" href="assets/icon.png">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header class="appbar">
+  <div class="appbar__inner">
+    <img class="appbar__logo" src="assets/icon.png" alt="" width="32" height="32">
+    <a href="index.html" class="appbar__title" style="color: inherit; text-decoration: none;">Deník ZZA</a>
+  </div>
+</header>
+
+<main class="page">
+  <article class="card" style="max-width: 800px; margin: 0 auto;">
+    <h1 style="margin-top: 0; font-size: clamp(1.4rem, 1rem + 1.5vw, 1.875rem);">Zásady ochrany soukromí</h1>
+
+    <h2 class="card__title" style="margin-top: 24px;">1. Neshromažďování dat</h2>
+    <p class="card__text" style="margin-bottom: 12px;">
+      Aplikace <strong>Deník ZZA neshromažďuje, neodesílá ani nesdílí žádné osobní údaje</strong>.
+    </p>
+    <p class="card__text" style="margin-bottom: 12px;">
+      Veškerá data vložená do aplikace (záznamy ze zdravotnického deníku, údaje o účastnících akce) jsou uložena <strong>výhradně lokálně v zařízení uživatele</strong> v lokální databázi. Vývojář aplikace k těmto datům nemá přístup.
+    </p>
+    <p class="card__text">
+      Aplikace nevyžaduje ani nevyužívá připojení k internetu a neobsahuje analytické nástroje, telemetrii, reklamní systémy ani sledovací knihovny třetích stran.
+    </p>
+
+    <h2 class="card__title" style="margin-top: 24px;">2. Bezpečnost zařízení a generovaná data</h2>
+    <p class="card__text" style="margin-bottom: 12px;">
+      Jelikož jsou veškerá data uložena přímo na koncovém zařízení, je zabezpečení dat v plné odpovědnosti uživatele:
+    </p>
+    <ul class="card__text" style="padding-left: 20px; margin-bottom: 12px;">
+      <li style="margin-bottom: 8px;">
+        <strong>Zabezpečení zařízení:</strong> Je doporučeno chránit přístup k zařízení silným heslem, PINem či biometrikou, nenechávat zařízení odemčené bez dozoru a využívat systémové šifrování disku/úložiště.
+      </li>
+      <li>
+        <strong>Tiskové výstupy a exportované soubory:</strong> Při generování dokumentů (PDF soubory, exporty) a tisku dochází k předávání dat systémovým službám a externímu hardwaru. Data mohou být dočasně či trvale uchována v systémovém tiskovém spooleru nebo vyrovnávací paměti tiskárny. Tyto toky a externí hardware probíhají mimo dosah aplikace a vývojář je nemůže ovlivnit ani monitorovat. Za zabezpečení a likvidaci exportovaných souborů i fyzických papírových listů odpovídá uživatel.
+      </li>
+    </ul>
+
+    <h2 class="card__title" style="margin-top: 24px;">3. Systémové zálohy a synchronizace třetích stran</h2>
+    <p class="card__text" style="margin-bottom: 12px;">
+      Aplikace sama neposkytuje žádné cloudové zálohování ani vzdálenou synchronizaci dat.
+    </p>
+    <p class="card__text">
+      Pokud jsou v operačním systému aktivní systémové zálohovací mechanismy (například automatické zálohování zařízení při přechodu na nový telefon, cloudové zálohování operačního systému nebo synchronizace uživatelských složek službami třetích stran), probíhá takový přenos výhradně na úrovni operačního systému mimo kontrolu aplikace. Vývojář za funkčnost, zabezpečení ani zásady zpracování těchto externích systémových nástrojů nenese odpovědnost.
+    </p>
+
+    <h2 class="card__title" style="margin-top: 24px;">4. Plánovaná lokální synchronizace (P2P)</h2>
+    <p class="card__text" style="margin-bottom: 12px;">
+      V budoucích verzích může být představena volitelná možnost přímé synchronizace dat mezi více zařízeními uživatele v rámci lokální sítě.
+    </p>
+    <p class="card__text" style="margin-bottom: 12px;">
+      Tato funkce bude:
+    </p>
+    <ul class="card__text" style="padding-left: 20px;">
+      <li style="margin-bottom: 6px;"><strong>Ve výchozím stavu vypnutá (opt-in)</strong> – aktivuje ji pouze uživatel na vlastní žádost.</li>
+      <li><strong>Výhradně přímá (Peer-to-Peer)</strong> – komunikace bude probíhat napřímo mezi zařízeními v lokální síti. V současných plánech není plánován žádný centrální server ani cloud, přes který by data procházela.</li>
+    </ul>
+
+    <h2 class="card__title" style="margin-top: 24px;">5. Odstranění dat</h2>
+    <p class="card__text" style="margin-bottom: 12px;">
+      Veškerá data jsou uložena výhradně lokálně v zařízení uživatele.
+    </p>
+    <p class="card__text">
+      V závislosti na typu operačního systému (Android, Windows, Linux), zvoleném způsobu instalace a v negarantované závislosti na případných třetích stranách mohou a nemusí být data při odinstalaci aplikace automaticky odstraněna. Pro úplné smazání všech záznamů je po odinstalaci doporučeno zkontrolovat úložiště zařízení (případně složku dokumentů) a zbylá data odstranit ručně.
+    </p>
+  </article>
+</main>
+
+<footer class="footer">
+  <span>© 2026 Deník ZZA</span>
+  <a class="footer__link" href="index.html">Hlavní stránka</a>
+  <a class="footer__link" href="https://github.com/dcaldr/denik-zza">GitHub</a>
+</footer>
+
+</body>
+</html>
