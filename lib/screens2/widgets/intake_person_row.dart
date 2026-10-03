@@ -42,15 +42,13 @@ class IntakePersonRow extends StatelessWidget {
               vertical: AppSpacing.s,
             ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(
-            child: Container(
-              padding: EdgeInsets.all(isMobile ? 2 : AppSpacing.xs),
-              child: PersonAutocomplete(
-                onPersonSelected: onPersonSelected,
-                onRefresh: onRefresh,
-                availablePersons: availablePersons,
-              ),
+            child: PersonAutocomplete(
+              onPersonSelected: onPersonSelected,
+              onRefresh: onRefresh,
+              availablePersons: availablePersons,
             ),
           ),
           if (_total > 0) ...[
@@ -80,39 +78,48 @@ class _ArrivalProgressBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final isCompleted = arrived >= total;
-    final backgroundColor =
-        isCompleted ? AppColors.greenBackground : AppColors.blueBackground;
-    final borderColor =
-        isCompleted ? AppColors.greenBorder : AppColors.blueBorder;
-    final textColor = isCompleted ? AppColors.greenText : AppColors.blueText;
+
+    final backgroundColor = isCompleted
+        ? AppColors.greenBackground
+        : colorScheme.surfaceContainerHighest;
+    final borderColor = isCompleted
+        ? AppColors.greenBorder
+        : colorScheme.outlineVariant;
+    final textColor = isCompleted
+        ? AppColors.greenText
+        : colorScheme.onSurfaceVariant;
 
     final label = isMobile ? '$arrived / $total' : 'Přišlo: $arrived / $total';
 
     return Container(
       key: const Key('IntakePersonRow_arrival_progress_badge'),
+      height: 48,
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.m,
-        vertical: AppSpacing.xs,
       ),
       decoration: BoxDecoration(
         color: backgroundColor,
-        borderRadius: AppRadii.pillRadius,
+        borderRadius: AppRadii.inputRadius,
         border: Border.all(color: borderColor),
       ),
+      alignment: Alignment.center,
       child: Row(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Icon(
             isCompleted ? Icons.check_circle_outline : Icons.people_outline,
-            size: 16,
+            size: 18,
             color: textColor,
           ),
           const SizedBox(width: AppSpacing.xs),
           Text(
             label,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 13,
               fontWeight: FontWeight.w600,
               color: textColor,
             ),

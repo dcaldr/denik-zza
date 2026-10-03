@@ -132,6 +132,15 @@ class ParticipantRegistrationFormState
     widget.onValidate?.call(validateForm);
   }
 
+  /// Whether user has entered any unsaved participant data into text fields.
+  bool get hasUnsavedChanges {
+    final jmeno = _controllers['jmeno']?.text.trim() ?? '';
+    final prijmeni = _controllers['prijmeni']?.text.trim() ?? '';
+    final rC = _controllers['cisloPojisteni']?.text.trim() ?? '';
+    final telefon = _controllers['telefonRodice']?.text.trim() ?? '';
+    return jmeno.isNotEmpty || prijmeni.isNotEmpty || rC.isNotEmpty || telefon.isNotEmpty;
+  }
+
   void clearFields() {
     _controllers.forEach((key, controller) {
       controller.clear();

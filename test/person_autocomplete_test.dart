@@ -308,6 +308,34 @@ void main() {
         expect(find.text('Milada Horakova'), findsOneWidget,
             reason: 'Searching without slash must find person registered with slash');
       });
+
+      testWidgets('must show clear button when text is entered and clear on tap', (WidgetTester tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: PersonAutocomplete(
+                availablePersons: testPersons,
+                onPersonSelected: (person) {},
+                onRefresh: () {},
+              ),
+            ),
+          ),
+        );
+
+        final searchField = find.byType(TextField);
+        expect(find.byKey(const Key('IntakeForm_personSearch_clearButton')), findsNothing);
+
+        await tester.enterText(searchField, 'John');
+        await tester.pump();
+
+        expect(find.byKey(const Key('IntakeForm_personSearch_clearButton')), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('IntakeForm_personSearch_clearButton')));
+        await tester.pump();
+
+        expect(find.text('John'), findsNothing);
+        expect(find.byKey(const Key('IntakeForm_personSearch_clearButton')), findsNothing);
+      });
     });
   });
 }

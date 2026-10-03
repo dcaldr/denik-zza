@@ -9,7 +9,6 @@ class NewRecordHealthChipWrap extends StatelessWidget {
   final List<NewRecordHealthSectionData> sections;
   final List<Widget> Function(
     NewRecordHealthSectionData section,
-    int maxChars,
   ) buildChips;
   final VoidCallback onShowDetails;
   final int maxVisibleItems;
@@ -25,7 +24,7 @@ class NewRecordHealthChipWrap extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final allHealthChips = <Widget>[
-      for (final section in sections) ...buildChips(section, 25),
+      for (final section in sections) ...buildChips(section),
     ];
 
     final totalItems = allHealthChips.length;

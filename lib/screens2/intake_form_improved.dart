@@ -102,7 +102,11 @@ class _NewIntakeFormImprovedState extends State<NewIntakeFormImproved> {
   }
 
   Future<void> _onPersonSelected(MemoryOsoba person) async {
-    if (_controller.hasUnsavedChanges) {
+    final formHasChanges =
+        _participantFormKey.currentState?.hasUnsavedChanges ?? false;
+    final controllerHasChanges = _controller.hasUnsavedChanges;
+
+    if (formHasChanges || controllerHasChanges) {
       final discard = await IntakeDialogs.showDiscardConfirmationDialog(
         context,
         title: 'Přepnout účastníka?',
@@ -194,9 +198,18 @@ class _NewIntakeFormImprovedState extends State<NewIntakeFormImproved> {
     );
 
     return PopScope(
-      canPop: !_controller.hasUnsavedChanges,
+      canPop: false,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
+        final formHasChanges =
+            _participantFormKey.currentState?.hasUnsavedChanges ?? false;
+        final hasChanges = formHasChanges || _controller.hasUnsavedChanges;
+        if (!hasChanges) {
+          if (context.mounted) {
+            Navigator.of(context).pop();
+          }
+          return;
+        }
         final shouldPop = await IntakeDialogs.showDiscardConfirmationDialog(
           context,
           title: 'Neuložené změny',

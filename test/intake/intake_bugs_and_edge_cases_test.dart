@@ -467,5 +467,40 @@ void main() {
       expect(find.text('Neuložené změny'), findsNothing);
       expect(find.byType(NewIntakeFormImproved), findsOneWidget);
     });
+
+    testWidgets(
+        'IntakeDialogs: Unsaved text field changes in participant form intercept pop with discard dialog',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(const MaterialApp(
+        home: Scaffold(body: NewIntakeFormImproved()),
+      ));
+      await tester.pumpAndSettle();
+
+      // Type name into the participant registration form without selecting any person
+      final jmenoField =
+          find.byKey(const Key('ParticipantRegistrationForm_jmeno_input'));
+      expect(jmenoField, findsOneWidget);
+      await tester.enterText(jmenoField, 'Neznámý');
+      await tester.pumpAndSettle();
+
+      // Attempt to pop
+      final navigatorState = Navigator.of(
+        tester.element(find.byType(NewIntakeFormImproved)),
+      );
+      navigatorState.maybePop();
+      await tester.pumpAndSettle();
+
+      // Verify discard confirmation dialog is shown
+      expect(find.text('Neuložené změny'), findsOneWidget);
+      expect(find.text('Máte neuložené změny. Opravdu chcete odejít?'),
+          findsOneWidget);
+
+      // Tap 'Zrušit' to dismiss
+      await tester.tap(find.text('Zrušit'));
+      await tester.pumpAndSettle();
+
+      // Form is still present with typed text
+      expect(find.text('Neznámý'), findsOneWidget);
+    });
   });
 }

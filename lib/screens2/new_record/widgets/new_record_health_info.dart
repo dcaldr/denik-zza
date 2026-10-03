@@ -57,8 +57,8 @@ class NewRecordHealthInfo extends StatelessWidget {
     return NewRecordHealthChipWrap(
       sections: sections,
       onShowDetails: () => _showHealthDetailsBottomSheet(context),
-      buildChips: (section, maxChars) =>
-          _buildSectionChips(context: context, section: section, maxChars: maxChars),
+      buildChips: (section) =>
+          _buildSectionChips(context: context, section: section),
     );
   }
 
@@ -106,13 +106,12 @@ class NewRecordHealthInfo extends StatelessWidget {
       ),
       builder: (ctx) => NewRecordHealthBottomSheet(
         sections: sections,
-        buildChip: (section, text, maxChars) => _buildHealthChip(
+        buildChip: (section, text, _) => _buildHealthChip(
           context: ctx,
           icon: section.icon,
           iconColor: section.iconColor,
           backgroundColor: section.backgroundColor,
           text: text,
-          maxChars: maxChars,
           onTap: null,
         ),
       ),
@@ -165,7 +164,6 @@ class NewRecordHealthInfo extends StatelessWidget {
   List<Widget> _buildSectionChips({
     required BuildContext context,
     required NewRecordHealthSectionData section,
-    required int maxChars,
   }) {
     return section.items
         .map(
@@ -175,7 +173,6 @@ class NewRecordHealthInfo extends StatelessWidget {
             iconColor: section.iconColor,
             backgroundColor: section.backgroundColor,
             text: text,
-            maxChars: maxChars,
           ),
         )
         .toList();
@@ -189,7 +186,6 @@ class NewRecordHealthInfo extends StatelessWidget {
     required Color iconColor,
     required Color backgroundColor,
     required String text,
-    required int maxChars,
     VoidCallback? onTap = _defaultTapAction,
   }) {
     final normalized = text.trim();
@@ -197,9 +193,7 @@ class NewRecordHealthInfo extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
-    final truncated = normalized.length > maxChars;
-    final displayText =
-        truncated ? '${normalized.substring(0, maxChars)}...' : normalized;
+    final displayText = normalized;
     final handleTap = identical(onTap, _defaultTapAction)
         ? () => _showHealthDetailsBottomSheet(context)
         : onTap;

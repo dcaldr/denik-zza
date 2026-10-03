@@ -135,22 +135,38 @@ class _PersonAutocompleteState extends State<PersonAutocomplete> {
               _autocompleteFocusNode?.addListener(_focusListener!);
             }
 
-            return TextField(
-              key: widget.textFieldKey ?? const Key('IntakeForm_personSearch_input'),
-              controller: textEditingController,
-              focusNode: focusNode,
-              decoration: InputDecoration(
-                isDense: true,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-                prefixIcon: const Icon(Icons.search),
-                hintText: 'Vyhledat osobu',
-                border: OutlineInputBorder(
-                  borderRadius: AppRadii.inputRadius,
-                ),
-              ),
+            return ValueListenableBuilder<TextEditingValue>(
+              valueListenable: textEditingController,
+              builder: (context, value, _) {
+                return TextField(
+                  key: widget.textFieldKey ??
+                      const Key('IntakeForm_personSearch_input'),
+                  controller: textEditingController,
+                  focusNode: focusNode,
+                  decoration: InputDecoration(
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: value.text.isNotEmpty
+                        ? IconButton(
+                            key: const Key('IntakeForm_personSearch_clearButton'),
+                            icon: const Icon(Icons.clear, size: 18),
+                            tooltip: 'Vymazat',
+                            onPressed: () {
+                              textEditingController.clear();
+                            },
+                          )
+                        : null,
+                    hintText: 'Vyhledat osobu',
+                    border: OutlineInputBorder(
+                      borderRadius: AppRadii.inputRadius,
+                    ),
+                  ),
+                );
+              },
             );
           },
         );
