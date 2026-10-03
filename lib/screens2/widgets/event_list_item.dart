@@ -1,5 +1,5 @@
-import 'package:denik_zza/database/database_interface.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_akce.dart';
+import 'package:denik_zza/screens2/services/event_service.dart';
 import 'package:denik_zza/screens2/widgets/event_list_constants.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -8,24 +8,24 @@ import 'package:intl/intl.dart';
 class EventListItem extends StatelessWidget {
   final MemoryAction action;
   final bool isPinned;
-  final DatabaseInterface database;
+  final EventService _eventService;
   final VoidCallback onPinToggled;
   final VoidCallback onTap;
 
-  const EventListItem({
+  EventListItem({
     super.key,
     required this.action,
     required this.isPinned,
-    required this.database,
+    EventService? eventService,
     required this.onPinToggled,
     required this.onTap,
-  });
+  }) : _eventService = eventService ?? EventService();
 
   @override
   Widget build(BuildContext context) {
     final dateFormat = DateFormat('dd.MM.yyyy', 'cs_CZ');
     return FutureBuilder<int>(
-      future: database.getParticipantCountInAction(action.idAkce ?? -1),
+      future: _eventService.getParticipantCount(action.idAkce ?? -1),
       builder: (context, participantSnapshot) {
         if (participantSnapshot.connectionState == ConnectionState.waiting) {
           return const Center(

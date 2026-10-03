@@ -1,4 +1,5 @@
-import 'package:denik_zza/database/database_wrapper.dart';
+import 'package:denik_zza/screens2/services/event_service.dart';
+import 'package:denik_zza/screens2/services/participant_service.dart';
 import 'package:denik_zza/screens2/csv/import_screen.dart';
 import 'package:denik_zza/screens2/event_list.dart';
 import 'package:denik_zza/screens2/event_registration_form.dart';
@@ -34,16 +35,14 @@ class _AppDrawerState extends State<AppDrawer> {
 
   /// Check if current event is selected
   Future<bool> _hasCurrentEvent() async {
-    final db = DatabaseWrapper.getDatabase();
-    final currentAction = await db.getCurrentAction();
+    final currentAction = await EventService().getCurrentAction();
     return currentAction != null;
   }
 
   /// Check if current event has participants
   Future<bool> _hasParticipants() async {
-    final db = DatabaseWrapper.getDatabase();
     try {
-      final participants = await db.getParticipantsByCurrentEvent();
+      final participants = await ParticipantService().getParticipantsByCurrentEvent();
       return participants.isNotEmpty;
     } catch (e) {
       return false; // If no event or error, no participants

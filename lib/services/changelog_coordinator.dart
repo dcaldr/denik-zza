@@ -6,6 +6,8 @@ import 'package:denik_zza/database/database_interface.dart';
 import 'package:denik_zza/design_system/widgets/changelog_dialog.dart';
 import 'package:denik_zza/utils/app_logger.dart';
 
+import 'package:denik_zza/database/database_wrapper.dart';
+
 /// Coordinates checking and presenting the changelog dialog when app version changes.
 class ChangelogCoordinator {
   final DatabaseInterface _database;
@@ -13,10 +15,10 @@ class ChangelogCoordinator {
   final Future<String> Function(String assetKey) _assetLoader;
 
   ChangelogCoordinator({
-    required DatabaseInterface database,
+    DatabaseInterface? database,
     Future<String> Function()? versionProvider,
     Future<String> Function(String assetKey)? assetLoader,
-  })  : _database = database,
+  })  : _database = database ?? DatabaseWrapper.getDatabase(),
         _versionProvider = versionProvider ?? _defaultVersionProvider,
         _assetLoader = assetLoader ?? rootBundle.loadString;
 

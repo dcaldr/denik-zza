@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import 'package:denik_zza/database/database_wrapper.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_lek.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_omezeni.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
@@ -44,8 +43,7 @@ class _ParticipantDetailPageState extends State<ParticipantDetailPage> {
 
   Future<void> _validateAndLoad() async {
     try {
-      final db = DatabaseWrapper.getDatabase();
-      final participants = await db.getParticipantsByCurrentEvent();
+      final participants = await _participantService.getParticipantsByCurrentEvent();
       final isValid = participants.any((p) => p.id == _currentParticipant.id);
       if (!mounted) return;
       setState(() => _isParticipantValid = isValid);
@@ -60,8 +58,7 @@ class _ParticipantDetailPageState extends State<ParticipantDetailPage> {
 
   Future<void> _fetchDetails() async {
     try {
-      final db = DatabaseWrapper.getDatabase();
-      final fresh = await db.getOsobaById(_currentParticipant.id);
+      final fresh = await _participantService.getParticipantById(_currentParticipant.id);
       final omezeni = await _participantService.getParticipantOmezeni(_currentParticipant.id);
       final leky = await _participantService.getParticipantLeky(_currentParticipant.id);
       if (!mounted) return;

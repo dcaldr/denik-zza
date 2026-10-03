@@ -72,7 +72,7 @@ void main(){
   expect(person.telefonRodice, '123456');
   expect(person.emailRodice,'hello@proble.com');
   expect(person.zpusobilost, true);
-  expect(person.zdravotniPojistovna, 'ozp');
+  expect(person.zdravotniPojistovna, 'OZP');
   expect(person.poznamka, 'není');
 
 

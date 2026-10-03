@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:denik_zza/database/database_interface.dart';
-import 'package:denik_zza/database/database_wrapper.dart';
+import 'package:denik_zza/screens2/services/event_service.dart';
+import 'package:denik_zza/screens2/services/participant_service.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_akce.dart';
 import 'package:denik_zza/screens2/widgets/app_drawer.dart';
@@ -29,7 +29,8 @@ class ParticipantListScreen extends StatefulWidget {
 
 class _ParticipantListScreenState extends State<ParticipantListScreen>
     with RouteAware {
-  final DatabaseInterface _database = DatabaseWrapper.getDatabase();
+  final EventService _eventService = EventService();
+  final ParticipantService _participantService = ParticipantService();
   List<MemoryOsoba> _allParticipants = [];
   List<MemoryOsoba> _displayedParticipants = [];
   MemoryAction? _currentAction;
@@ -64,7 +65,7 @@ class _ParticipantListScreenState extends State<ParticipantListScreen>
 
   Future<void> _loadCurrentAction() async {
     try {
-      final action = await _database.getCurrentAction();
+      final action = await _eventService.getCurrentAction();
       if (!mounted) return;
       setState(() {
         _currentAction = action;
@@ -82,7 +83,7 @@ class _ParticipantListScreenState extends State<ParticipantListScreen>
 
   Future<void> _loadParticipants() async {
     try {
-      final participants = await _database.getParticipantsByCurrentEvent();
+      final participants = await _participantService.getParticipantsByCurrentEvent();
       AppLogger.l.i('LOADED PARTICIPANTS IN LIST: ${participants.map((p) => "${p.jmeno} ${p.prijmeni}").toList()}');
       if (!mounted) return;
       setState(() {

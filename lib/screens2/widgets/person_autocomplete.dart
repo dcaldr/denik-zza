@@ -59,36 +59,28 @@ class _PersonAutocompleteState extends State<PersonAutocomplete> {
                     final birthDateStr = option.datumNarozeni != null
                         ? DateFormat('dd.MM.yyyy').format(option.datumNarozeni!)
                         : null;
-                    return InkWell(
+                    return ListTile(
+                      dense: true,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16.0,
+                        vertical: 0.0,
+                      ),
                       onTap: () => onSelected(option),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16.0,
-                          vertical: 8.0,
+                      title: Text(
+                        '${option.jmeno} ${option.prijmeni}',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              '${option.jmeno} ${option.prijmeni}',
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w500,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              '${birthDateStr != null ? "$birthDateStr | " : ""}ID: ${option.id}',
-                              style: const TextStyle(
-                                color: Colors.grey,
-                                fontSize: 11,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: Text(
+                        '${birthDateStr != null ? "$birthDateStr | " : ""}ID: ${option.id}',
+                        style: const TextStyle(
+                          color: Colors.grey,
+                          fontSize: 11,
                         ),
+                        overflow: TextOverflow.ellipsis,
                       ),
                     );
                   },

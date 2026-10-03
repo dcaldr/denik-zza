@@ -1,7 +1,6 @@
 import 'dart:io';
 
-import 'package:denik_zza/database/database_interface.dart';
-import 'package:denik_zza/database/database_wrapper.dart';
+import 'package:denik_zza/screens2/services/event_service.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_akce.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
 import 'package:denik_zza/design_system/tokens/app_spacing.dart';
@@ -35,7 +34,7 @@ class ActionDetail extends StatefulWidget {
 }
 
 class _ActionDetailState extends State<ActionDetail> with RouteAware {
-  late final DatabaseInterface _database;
+  final EventService _eventService = EventService();
   final Logger _logger = AppLogger.l;
 
   final TextEditingController _searchController = TextEditingController();
@@ -50,7 +49,6 @@ class _ActionDetailState extends State<ActionDetail> with RouteAware {
   @override
   void initState() {
     super.initState();
-    _database = DatabaseWrapper.getDatabase();
     _currentAction = widget.action;
     _loadParticipants();
   }
@@ -79,7 +77,7 @@ class _ActionDetailState extends State<ActionDetail> with RouteAware {
 
   Future<void> _refreshEvent() async {
     try {
-      final actions = await _database.getAllZzaActions();
+      final actions = await _eventService.getAllEvents();
       final updated = actions.cast<MemoryAction?>().firstWhere(
         (a) => a?.idAkce == _currentAction.idAkce, orElse: () => null,
       );
@@ -92,7 +90,7 @@ class _ActionDetailState extends State<ActionDetail> with RouteAware {
 
   Future<void> _loadParticipants() async {
     try {
-      final participants = await _database.getParticipantsByEvent(_currentAction.idAkce!);
+      final participants = await _eventService.getParticipantsForEvent(_currentAction.idAkce!);
       if (!mounted) return;
       setState(() {
         _allParticipants = participants;
@@ -126,11 +124,7 @@ class _ActionDetailState extends State<ActionDetail> with RouteAware {
   }
 
   Future<void> _updateActionFolder(String newPath) async {
-    _currentAction.domovskyAdresarPath = newPath;
-    await _database.updateEvent(action: _currentAction);
-    if (await _database.getCurrentEventID() == _currentAction.idAkce) {
-      await FileManager().changeEvent(newPath);
-    }
+    await _eventService.updateEventAndSyncFolder(_currentAction, newPath);
     if (mounted) setState(() {});
   }
 

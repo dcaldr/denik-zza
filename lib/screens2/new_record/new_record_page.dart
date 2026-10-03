@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import 'package:denik_zza/database/database_wrapper.dart';
+import 'package:denik_zza/screens2/services/participant_service.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_lek.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_omezeni.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
@@ -66,6 +66,7 @@ class NewRecordPageState extends State<NewRecordPage> {
   final _descriptionController = TextEditingController();
   final _poznamkaController = TextEditingController();
   final _recordService = RecordService();
+  final _participantService = ParticipantService();
   final _headerKey = GlobalKey();
   final _historyHeaderKey = GlobalKey();
   final _formContainerKey = GlobalKey();
@@ -121,10 +122,8 @@ class NewRecordPageState extends State<NewRecordPage> {
 
   Future<void> _loadAvailableParticipants() async {
     try {
-      // Always resolve DB via the wrapper so tests/dev can inject memory DB
-      final database = DatabaseWrapper.getDatabase();
       final participants =
-          await database.watchParticipantsByCurrentEvent().first;
+          await _participantService.watchParticipantsByCurrentEvent().first;
       if (!mounted) return;
       setState(() {
         _availableParticipants = participants;
@@ -210,10 +209,9 @@ class NewRecordPageState extends State<NewRecordPage> {
   /// Loads health data for selected participant
   Future<void> _loadParticipantHealthData(int participantId) async {
     try {
-      final database = DatabaseWrapper.getDatabase();
       final results = await Future.wait([
-        database.getOmezeniByParticipantID(participantId),
-        database.getLekyByParticipantID(participantId),
+        _participantService.getParticipantOmezeni(participantId),
+        _participantService.getParticipantLeky(participantId),
       ]);
       
       if (!mounted) return;
@@ -441,22 +439,16 @@ class NewRecordPageState extends State<NewRecordPage> {
       );
 
       try {
-        final db = DatabaseWrapper.getDatabase();
-        await db.transaction(() async {
-          await _recordService.addRecord(newRecord);
+        await _recordService.addRecordWithParticipantNote(
+          record: newRecord,
+          participantId: _selectedParticipant!.id,
+          currentNote: _selectedParticipant!.poznamka,
+          newNote: _poznamkaController.text.trim(),
+        );
 
-          // Update participant's poznámka if it changed
-          if (_selectedParticipant!.poznamka != _poznamkaController.text.trim()) {
-            _selectedParticipant!.poznamka = _poznamkaController.text.trim();
-            final updateResult = await db.setNoteValue(
-              _selectedParticipant!.id,
-              _poznamkaController.text.trim(),
-            );
-            if (!updateResult) {
-              throw Exception('Failed to update participant note in transaction');
-            }
-          }
-        });
+        if (_selectedParticipant!.poznamka != _poznamkaController.text.trim()) {
+          _selectedParticipant!.poznamka = _poznamkaController.text.trim();
+        }
 
         if (!mounted) {
           return;
@@ -742,8 +734,7 @@ class NewRecordPageState extends State<NewRecordPage> {
 
   Future<void> _refreshParticipantData() async {
     if (_selectedParticipant != null) {
-      final db = DatabaseWrapper.getDatabase();
-      final fresh = await db.getOsobaById(_selectedParticipant!.id);
+      final fresh = await _participantService.getParticipantById(_selectedParticipant!.id);
       if (mounted) {
         setState(() {
           _selectedParticipant = fresh;

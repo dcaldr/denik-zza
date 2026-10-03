@@ -8,7 +8,7 @@ import 'package:denik_zza/screens2/widgets/intake/intake_dialogs.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
 import 'package:denik_zza/screens2/participant_registration_form.dart';
 import 'package:denik_zza/screens2/controllers/intake_controller.dart';
-import 'package:denik_zza/database/database_wrapper.dart';
+import 'package:denik_zza/screens2/services/event_service.dart';
 import 'package:denik_zza/utils/app_logger.dart';
 
 /// Improved IntakeForm widget using IntakeController for business logic.
@@ -129,7 +129,7 @@ class _NewIntakeFormImprovedState extends State<NewIntakeFormImproved> {
   Future<void> _handleSave(bool markAsArrived) async {
     if (_controller.isSaving) return;
     final currentEventId =
-        await DatabaseWrapper.getDatabase().getCurrentEventID();
+        await EventService().getCurrentEventId();
     if (!mounted) return;
     if (currentEventId == null) {
       _showError('Nejprve vytvořte akci');

@@ -5,7 +5,7 @@ import 'package:denik_zza/screens2/services/participant_registration_service.dar
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
-import 'package:denik_zza/database/database_wrapper.dart';
+import 'package:denik_zza/screens2/services/event_service.dart';
 import '../input/input_hold.dart';
 import '../input/rodne_cislo.dart';
 import '../input/text_tools.dart';
@@ -240,7 +240,7 @@ class ParticipantRegistrationFormState
     if (_isSaving) return;
     try {
       final currentEventId =
-          await DatabaseWrapper.getDatabase().getCurrentEventID();
+          await EventService().getCurrentEventId();
       if (!mounted) {
         return;
       }

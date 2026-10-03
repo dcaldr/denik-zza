@@ -8,7 +8,7 @@ import 'package:denik_zza/screens2/event_detail.dart';
 import 'package:denik_zza/services/changelog_coordinator.dart';
 import 'package:denik_zza/shared/navigation/app_route_observer.dart';
 import 'package:denik_zza/shared/navigation/named_page_route.dart';
-import '../../database/database_interface.dart';
+import 'package:denik_zza/screens2/services/event_service.dart';
 import '../../database/database_wrapper.dart';
 import '../../database/in_memory_structures_tmp/memory_akce.dart';
 import 'package:denik_zza/design_system/widgets/empty_state_card.dart';
@@ -21,7 +21,7 @@ class EventList extends StatefulWidget {
 }
 
 class _EventListState extends State<EventList> with RouteAware {
-  late final DatabaseInterface database;
+  final EventService _eventService = EventService();
   int? _currentEventID;
   late Future<List<MemoryAction>> _actionsFuture;
   bool _isSearching = false;
@@ -31,8 +31,7 @@ class _EventListState extends State<EventList> with RouteAware {
   @override
   void initState() {
     super.initState();
-    database = DatabaseWrapper.getDatabase();
-    _actionsFuture = database.getAllZzaActions();
+    _actionsFuture = _eventService.getAllEvents();
     _fetchCurrentEventID();
     _checkAndShowChangelog();
 
@@ -53,13 +52,13 @@ class _EventListState extends State<EventList> with RouteAware {
   }
 
   void _fetchCurrentEventID() async {
-    _currentEventID = await database.getCurrentEventID();
+    _currentEventID = await _eventService.getCurrentEventId();
     if (!mounted) return;
     setState(() {});
   }
 
   void _checkAndShowChangelog() {
-    ChangelogCoordinator(database: database).checkAndShowChangelog(context);
+    ChangelogCoordinator().checkAndShowChangelog(context);
   }
 
   @override
@@ -86,7 +85,7 @@ class _EventListState extends State<EventList> with RouteAware {
   /// Refresh cached data (e.g. after pinning an event)
   void _refreshData() {
     setState(() {
-      _actionsFuture = database.getAllZzaActions();
+      _actionsFuture = _eventService.getAllEvents();
     });
     _fetchCurrentEventID();
   }
@@ -198,7 +197,7 @@ class _EventListState extends State<EventList> with RouteAware {
               return EventListItem(
                 action: action,
                 isPinned: action.idAkce == _currentEventID,
-                database: database,
+                eventService: _eventService,
                 onPinToggled: () => _handlePinnedChanged(action),
                 onTap: () => _navigateToActionDetail(context, action),
               );
@@ -210,7 +209,7 @@ class _EventListState extends State<EventList> with RouteAware {
   }
 
   Future<void> _handlePinnedChanged(MemoryAction event) async {
-    await database.updateCurrentEvent(event.idAkce == _currentEventID ? null : event.idAkce);
+    await _eventService.setCurrentEvent(event.idAkce == _currentEventID ? null : event.idAkce);
     if (!mounted) return;
     _refreshData();
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(

@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:denik_zza/utils/app_logger.dart';
 import 'package:logger/logger.dart';
-import '../database/database_wrapper.dart';
+import 'package:denik_zza/screens2/services/event_service.dart';
 import '../database/in_memory_structures_tmp/memory_akce.dart';
 import 'package:denik_zza/screens2/event_detail.dart';
 import 'package:denik_zza/design_system/tokens/app_spacing.dart';
@@ -21,6 +21,7 @@ class EventRegistrationForm extends StatefulWidget {
 }
 
 class _EventRegistrationFormState extends State<EventRegistrationForm> {
+  final EventService _eventService = EventService();
   final Logger _logger = AppLogger.l;
   final _formKey = GlobalKey<FormState>();
   final Map<String, TextEditingController> _controllers = {
@@ -110,42 +111,30 @@ class _EventRegistrationFormState extends State<EventRegistrationForm> {
         );
 
         if (widget.action == null) {
-          final success = await DatabaseWrapper.getDatabase().addEvent(newAction);
+          final createdAction = await _eventService.createEvent(newAction);
           if (!mounted) return;
 
+          final success = createdAction != null;
           final message =
               success ? 'Akce úspěšně přidána' : 'Přidání Akce se nezdařilo';
           ScaffoldMessenger.of(context)
               .showSnackBar(SnackBar(content: Text(message)));
 
           if (success) {
-            final actions =
-                await DatabaseWrapper.getDatabase().getAllZzaActions();
-            if (!mounted) return;
-
-            final lastAction = actions.last;
-            if (lastAction.nadpis == _controllers['nadpis']!.text &&
-                DateFormat('dd.MM.yyyy').format(lastAction.odkdy) ==
-                    _controllers['odkdy']!.text &&
-                DateFormat('dd.MM.yyyy').format(lastAction.dokdy) ==
-                    _controllers['dokdy']!.text) {
-              await DatabaseWrapper.getDatabase()
-                  .updateCurrentEvent(lastAction.idAkce!);
-            } else {
-              _logger.e(
-                  'Sanity check failed: Last action details do not match the form input.');
+            if (createdAction.idAkce != null) {
+              await _eventService.setCurrentEvent(createdAction.idAkce!);
             }
             if (!mounted) return;
             Navigator.pushReplacement(
               context, NamedPageRoute(
                 routeName: 'ActionDetailScreen',
-                builder: (context) => ActionDetail(action: lastAction),
+                builder: (context) => ActionDetail(action: createdAction),
               ),
             );
           }
         } else {
           final updateResult =
-              await DatabaseWrapper.getDatabase().updateEvent(action: newAction);
+              await _eventService.updateEvent(newAction);
           if (!mounted) return;
 
           final message = updateResult > 0
@@ -156,7 +145,7 @@ class _EventRegistrationFormState extends State<EventRegistrationForm> {
 
           if (updateResult > 0) {
             final currentActionId =
-                await DatabaseWrapper.getDatabase().getCurrentEventID();
+                await _eventService.getCurrentEventId();
             if (currentActionId == newAction.idAkce) {
               await FileManager().changeEvent(finalPath);
             }
