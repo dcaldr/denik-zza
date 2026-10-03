@@ -56,14 +56,20 @@ class CenterToast {
 
     if (_disableTimers) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        entry.remove();
+        if (entry.mounted) {
+          entry.remove();
+        }
+        entry.dispose();
       });
       return;
     }
 
     // Auto-remove after animation completes
     Future.delayed(duration + const Duration(milliseconds: 200), () {
-      entry.remove();
+      if (entry.mounted) {
+        entry.remove();
+      }
+      entry.dispose();
     });
   }
 }
@@ -92,6 +98,8 @@ class _CenterToastWidget extends StatefulWidget {
 class _CenterToastWidgetState extends State<_CenterToastWidget>
     with SingleTickerProviderStateMixin {
   late AnimationController _controller;
+  late CurvedAnimation _fadeCurve;
+  late CurvedAnimation _scaleCurve;
   late Animation<double> _fadeAnimation;
   late Animation<double> _scaleAnimation;
 
@@ -104,13 +112,11 @@ class _CenterToastWidgetState extends State<_CenterToastWidget>
       vsync: this,
     );
 
-    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOut),
-    );
+    _fadeCurve = CurvedAnimation(parent: _controller, curve: Curves.easeOut);
+    _scaleCurve = CurvedAnimation(parent: _controller, curve: Curves.easeOut);
 
-    _scaleAnimation = Tween<double>(begin: 0.8, end: 1.0).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOut),
-    );
+    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(_fadeCurve);
+    _scaleAnimation = Tween<double>(begin: 0.8, end: 1.0).animate(_scaleCurve);
 
     // Start fade-in
     _controller.forward();
@@ -127,6 +133,8 @@ class _CenterToastWidgetState extends State<_CenterToastWidget>
 
   @override
   void dispose() {
+    _fadeCurve.dispose();
+    _scaleCurve.dispose();
     _controller.dispose();
     super.dispose();
   }

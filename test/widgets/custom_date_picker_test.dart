@@ -19,6 +19,7 @@ void main() {
 
         expect(find.text('Datum'), findsOneWidget);
         expect(find.byIcon(Icons.calendar_today), findsOneWidget);
+        controller.dispose();
       });
 
       testWidgets('pre-fills controller text', (tester) async {

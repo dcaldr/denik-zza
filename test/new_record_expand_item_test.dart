@@ -24,6 +24,8 @@ void main() {
     testWidgets(
       'expanded record item is fully visible on desktop viewport',
       (tester) async {
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
         tester.view.physicalSize = const Size(1280, 720);
         tester.view.devicePixelRatio = 1.0;
 
@@ -44,8 +46,6 @@ void main() {
 
         if (inkWellsInHistory.evaluate().isEmpty) {
           // No records for this participant — skip
-          tester.view.resetPhysicalSize();
-          tester.view.resetDevicePixelRatio();
           return;
         }
 
@@ -71,9 +71,6 @@ void main() {
         );
 
         expect(tester.takeException(), isNull);
-
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
       },
       timeout: const Timeout(Duration(seconds: 30)),
     );
@@ -81,6 +78,8 @@ void main() {
     testWidgets(
       'accordion: expanding second item collapses the first item and keeps single item expanded',
       (tester) async {
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
         tester.view.physicalSize = const Size(1280, 720);
         tester.view.devicePixelRatio = 1.0;
 
@@ -112,9 +111,6 @@ void main() {
         }
 
         expect(tester.takeException(), isNull);
-
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
       },
       timeout: const Timeout(Duration(seconds: 30)),
     );

@@ -49,6 +49,11 @@ FutureOr<void> testExecutable(FutureOr<void> Function() testMain) async {
   if (enableLeakTracking) {
     LeakTesting.enable();
 
+    // Ignore Flutter framework's global image cache handles (documented in leak_tracker repo: DETECT.md)
+    LeakTesting.settings = LeakTesting.settings.withIgnored(
+      classes: ['_LiveImage', 'ImageStreamCompleterHandle'],
+    );
+
     final enableStackTrace =
         const bool.fromEnvironment('LEAK_STACK_TRACE', defaultValue: false) ||
         Platform.environment['LEAK_STACK_TRACE'] == 'true';
