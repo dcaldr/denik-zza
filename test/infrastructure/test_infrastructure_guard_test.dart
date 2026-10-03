@@ -152,5 +152,54 @@ void main() {
               'Global tearDown in flutter_test_config.dart handles it.\n'
               'Violations:\n${violations.join('\n')}');
     });
+
+    test('PDF text generation in tests must use PdfFonts (no un-themed pw.Text)',
+        () {
+      final violations = <String>[];
+
+      for (final file in testFiles) {
+        final content = file.readAsStringSync();
+        final basename = p.basename(file.path);
+
+        final usesPdfText = RegExp(r'\bpw\.Text\s*\(').hasMatch(content);
+        if (!usesPdfText) continue;
+
+        final hasUnicodeFonts = content.contains('PdfFonts') ||
+            content.contains('GeneratePdfTemplate');
+
+        if (!hasUnicodeFonts) {
+          violations.add(
+            '$basename: uses pw.Text without PdfFonts — this falls back to '
+            'Helvetica which lacks Unicode support.',
+          );
+        }
+      }
+
+      expect(violations, isEmpty,
+          reason: 'All PDF generation with text must use PdfFonts (CourierPrime) '
+              'to support Czech Unicode characters.\n'
+              'Violations:\n${violations.join('\n')}');
+    });
+
+    test('no banned non-Unicode standard PDF fonts in tests (Font.helvetica, etc.)',
+        () {
+      final violations = <String>[];
+
+      for (final file in testFiles) {
+        final content = file.readAsStringSync();
+        final basename = p.basename(file.path);
+
+        if (RegExp(r'\b(pw\.)?Font\.(helvetica|times|courier|zapfDingbats|symbol)\b')
+            .hasMatch(content)) {
+          violations.add(
+            '$basename: references non-Unicode standard PDF font',
+          );
+        }
+      }
+
+      expect(violations, isEmpty,
+          reason: 'Standard 14 PDF fonts lack Czech character support. Use PdfFonts.\n'
+              'Violations:\n${violations.join('\n')}');
+    });
   });
 }
