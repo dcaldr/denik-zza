@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:leak_tracker_flutter_testing/leak_tracker_flutter_testing.dart';
 
 import 'package:denik_zza/print_ops2/person_mode_flow_page.dart';
 import 'package:denik_zza/print_ops2/print_center_controller.dart';
@@ -14,6 +15,12 @@ void main() {
   late PrintCenterController controller;
 
   setUp(() async {
+    // Ignored: upstream package:printing PdfPreviewCustomState ScrollController leak
+    // See docs/todos/out-of-project-printing-scrollcontroller-leak.md
+    final previousSettings = LeakTesting.settings;
+    LeakTesting.settings = LeakTesting.settings.withIgnored(classes: ['ScrollController']);
+    addTearDown(() => LeakTesting.settings = previousSettings);
+
     // INITIALIZE REAL DRIFT DB TEST DATA (User Rule: Real over mocks for workflows)
     await HardcodedTestSetup.setupTestData();
     service = PrintCenterService();

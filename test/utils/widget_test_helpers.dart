@@ -122,6 +122,10 @@ Future<int> pumpAndSettleWithDuration(
 /// loops when rendered in headless test zones without explicit geometric bounds.
 /// DO NOT use this to fix generic layout overflows.
 Future<void> applyPdfPreviewSurfaceWorkaround(WidgetTester tester) async {
+  addTearDown(() async {
+    await tester.binding.setSurfaceSize(null);
+  });
+
   // 1280x720 is the standard Flutter desktop `run` default. We define it once 
   // here to prevent scattering magic numbers across the codebase.
   await tester.binding.setSurfaceSize(const Size(1280, 720));
@@ -171,4 +175,18 @@ Future<void> dragUntilVisibleRobustly(
   if (finder.evaluate().isEmpty) {
     throw TestFailure('Failed to find ${finder.toString()} after $maxIterations drags.');
   }
+}
+
+/// Sets test viewport dimensions and automatically registers clean teardown.
+///
+/// Uses Flutter's official [tester.view.reset] in [addTearDown] to restore
+/// physicalSize, devicePixelRatio, and view constraints to default values.
+void setTestViewport(
+  WidgetTester tester, {
+  required Size size,
+  double devicePixelRatio = 1.0,
+}) {
+  addTearDown(tester.view.reset);
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = devicePixelRatio;
 }

@@ -10,6 +10,7 @@ import 'package:denik_zza/screens2/widgets/record_list_widget.dart';
 import 'package:denik_zza/utils/app_logger.dart';
 
 import 'setup_templates/hardcoded_setup.dart';
+import 'utils/widget_test_helpers.dart';
 
 void main() {
   group('NewRecordPage responsive viewport tests', () {
@@ -27,8 +28,7 @@ void main() {
       Size size, {
       MemoryOsoba? participant,
     }) async {
-      tester.view.physicalSize = size;
-      tester.view.devicePixelRatio = 1.0;
+      setTestViewport(tester, size: size);
       await tester.pumpWidget(
         MaterialApp(
           home: NewRecordPage(participant: participant),
@@ -37,10 +37,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    Future<void> resetSurface(WidgetTester tester) async {
-      tester.view.resetPhysicalSize();
-      tester.view.resetDevicePixelRatio();
-    }
+    Future<void> resetSurface(WidgetTester tester) async {}
 
     testWidgets('renders on narrow phone size', (tester) async {
       await pumpWithSize(

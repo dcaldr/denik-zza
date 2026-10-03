@@ -270,9 +270,20 @@ void main() {
   });
 
   group('PrintStateManagementPage', () {
+    Future<void> pumpManagementPage(
+      WidgetTester tester,
+      PrintStateController controller,
+    ) async {
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        BaseTestWidget(
+          child: PrintStateManagementPage(controller: controller),
+        ),
+      );
+    }
+
     testWidgets('shows loading indicator while waiting for data',
         (tester) async {
-
       final controllerStream = StreamController<List<MemoryOsoba>>();
       addTearDown(() async {
         await controllerStream.close();
@@ -283,22 +294,13 @@ void main() {
       );
       final controller = PrintStateController(service);
 
-      await tester.pumpWidget(
-        BaseTestWidget(
-          child: PrintStateManagementPage(controller: controller),
-        ),
-      );
-
-
+      await pumpManagementPage(tester, controller);
       await tester.pump();
 
-
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
-
     });
 
     testWidgets('shows error state with retry button', (tester) async {
-
       final person = PdfTestHelper.makePerson(id: 1, jmeno: 'Test', prijmeni: 'One');
       final service = FakePrintCenterService(
         streamFactory: () => Stream.value([person]),
@@ -307,57 +309,33 @@ void main() {
       );
       final controller = PrintStateController(service);
 
-      await tester.pumpWidget(
-        BaseTestWidget(
-          child: PrintStateManagementPage(controller: controller),
-        ),
-      );
-
-
+      await pumpManagementPage(tester, controller);
       await tester.pumpAndSettle();
 
-
       expect(find.text('Zkusit znovu'), findsOneWidget);
-
     });
 
     testWidgets('shows empty state when no participants', (tester) async {
-
       final service = FakePrintCenterService(
         streamFactory: () => Stream.value(const <MemoryOsoba>[]),
         recordsByPerson: const {},
       );
       final controller = PrintStateController(service);
 
-      await tester.pumpWidget(
-        BaseTestWidget(
-          child: PrintStateManagementPage(controller: controller),
-        ),
-      );
-
-
+      await pumpManagementPage(tester, controller);
       await tester.pumpAndSettle();
 
-
       expect(find.text('Žádní účastníci'), findsOneWidget);
-
     });
 
     testWidgets('refresh button triggers reload', (tester) async {
-
       final service = FakePrintCenterService(
         streamFactory: () => Stream.value(const <MemoryOsoba>[]),
         recordsByPerson: const {},
       );
       final controller = PrintStateController(service);
 
-      await tester.pumpWidget(
-        BaseTestWidget(
-          child: PrintStateManagementPage(controller: controller),
-        ),
-      );
-
-
+      await pumpManagementPage(tester, controller);
       await tester.pumpAndSettle();
 
       expect(service.watchCalls, 1);
@@ -365,9 +343,7 @@ void main() {
       await tester
           .tap(find.byKey(const Key('PrintStateManagement_refresh')));
 
-
       expect(service.watchCalls, 2);
-
     });
   });
 }

@@ -6,6 +6,7 @@ import 'package:denik_zza/screens2/new_record/new_record_page.dart';
 
 import '../antigravity_tools_tdd/failing_db_wrapper.dart';
 import '../setup_templates/hardcoded_setup.dart';
+import '../utils/widget_test_helpers.dart';
 
 void main() {
   setUp(() async {
@@ -19,6 +20,9 @@ void main() {
   });
 
   testWidgets('Bug #2: Non-Transactional Partial-Success Duplication (New Record) Scenario 2a & 2b', (WidgetTester tester) async {
+    // Set a large screen size to ensure desktop layout (no bottom sheets for notes)
+    setTestViewport(tester, size: const Size(1920, 1080));
+
     // Arrange
     final originalDb = DatabaseWrapper.getDatabase();
     final participants = await originalDb.getParticipantsByCurrentEvent();
@@ -41,9 +45,6 @@ void main() {
     await tester.pumpAndSettle();
 
     // Act
-    // Set a large screen size to ensure desktop layout (no bottom sheets for notes)
-    tester.view.physicalSize = const Size(1920, 1080);
-    tester.view.devicePixelRatio = 1.0;
     
     // Title
     final titleField = find.byKey(const Key('NewRecordPage_title_input'));

@@ -916,7 +916,9 @@ class _TableOverviewScaffoldState extends State<_TableOverviewScaffold> {
         maxLines: 1,
         textDirection: TextDirection.ltr,
       )..layout();
-      return painter.width;
+      final double width = painter.width;
+      painter.dispose();
+      return width;
     }
     return 128.0;
   }

@@ -60,6 +60,10 @@ MemoryOsoba _p(int id, String jmeno, String prijmeni) {
 }
 
 Future<void> _pumpPage(WidgetTester tester, _FakeAggregatedController ctrl) async {
+  addTearDown(ctrl.dispose);
+  addTearDown(() async {
+    await tester.binding.setSurfaceSize(null);
+  });
   await tester.binding.setSurfaceSize(const Size(1600, 1000));
   await tester.pumpWidget(
     ChangeNotifierProvider<PrintCenterController>.value(

@@ -11,8 +11,10 @@ import 'package:denik_zza/print_ops2/print_center_controller.dart';
 import 'package:denik_zza/print_ops2/print_center_service.dart';
 import 'package:denik_zza/services/system/system_interface.dart';
 import 'package:pdf/pdf.dart';
+import 'package:leak_tracker_flutter_testing/leak_tracker_flutter_testing.dart';
 
 import '../utils/base_test_widget.dart';
+import '../utils/widget_test_helpers.dart';
 
 class _NoopDb implements DatabaseInterface {
   @override
@@ -151,19 +153,23 @@ void main() {
   });
 
   group('PersonAndModeFlowPage Responsiveness', () {
+    setUp(() {
+      // Ignored: upstream package:printing PdfPreviewCustomState ScrollController leak
+      // See docs/todos/out-of-project-printing-scrollcontroller-leak.md
+      final previousSettings = LeakTesting.settings;
+      LeakTesting.settings = LeakTesting.settings.withIgnored(classes: ['ScrollController']);
+      addTearDown(() => LeakTesting.settings = previousSettings);
+    });
+
     testWidgets('Desktop View (1200x800) lays out settings and preview horizontally', (tester) async {
-      tester.view.physicalSize = const Size(1200, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
+      setTestViewport(tester, size: const Size(1200, 800));
 
       final person = _p(1, 'Karel', 'Capek');
       final ctrl = _FakePrintCenterController(
         participants: [person],
         selected: person,
       );
+      addTearDown(ctrl.dispose);
 
       await tester.pumpWidget(
         ChangeNotifierProvider<PrintCenterController>.value(
@@ -191,18 +197,14 @@ void main() {
     });
 
     testWidgets('Mobile View (500x800) lays out settings and preview vertically', (tester) async {
-      tester.view.physicalSize = const Size(500, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
+      setTestViewport(tester, size: const Size(500, 800));
 
       final person = _p(1, 'Karel', 'Capek');
       final ctrl = _FakePrintCenterController(
         participants: [person],
         selected: person,
       );
+      addTearDown(ctrl.dispose);
 
       await tester.pumpWidget(
         ChangeNotifierProvider<PrintCenterController>.value(
@@ -230,12 +232,7 @@ void main() {
     });
 
     testWidgets('when OS print is cancelled (printPdf returns false), confirm dialog is NOT shown', (tester) async {
-      tester.view.physicalSize = const Size(1200, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
+      setTestViewport(tester, size: const Size(1200, 800));
 
       // Set up mock system interface to return false (user cancelled)
       final fakeSystem = _CancelledSystemInterface();
@@ -246,6 +243,7 @@ void main() {
         participants: [person],
         selected: person,
       );
+      addTearDown(ctrl.dispose);
 
       await tester.pumpWidget(
         ChangeNotifierProvider<PrintCenterController>.value(
@@ -277,12 +275,7 @@ void main() {
 
   group('SelectedAggregatedPrintPage Responsiveness', () {
     testWidgets('Desktop View (1200x800) bottom bar elements are laid out horizontally', (tester) async {
-      tester.view.physicalSize = const Size(1200, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
+      setTestViewport(tester, size: const Size(1200, 800));
 
       final ctrl = _FakePrintCenterController(
         participants: [
@@ -290,6 +283,7 @@ void main() {
           _p(2, 'Franz', 'Kafka'),
         ],
       );
+      addTearDown(ctrl.dispose);
 
       await tester.pumpWidget(
         ChangeNotifierProvider<PrintCenterController>.value(
@@ -320,12 +314,7 @@ void main() {
     });
 
     testWidgets('Mobile View (500x800) bottom bar elements are laid out vertically', (tester) async {
-      tester.view.physicalSize = const Size(500, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
+      setTestViewport(tester, size: const Size(500, 800));
 
       final ctrl = _FakePrintCenterController(
         participants: [
@@ -333,6 +322,7 @@ void main() {
           _p(2, 'Franz', 'Kafka'),
         ],
       );
+      addTearDown(ctrl.dispose);
 
       await tester.pumpWidget(
         ChangeNotifierProvider<PrintCenterController>.value(

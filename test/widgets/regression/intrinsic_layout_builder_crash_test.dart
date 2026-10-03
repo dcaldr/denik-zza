@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 // removed unused imports: app_drawer, participant_registration_service, database_wrapper
 import '../../setup_templates/hardcoded_setup.dart';
+import '../../utils/widget_test_helpers.dart';
 
 void main() {
   setUp(() async {
@@ -22,8 +23,7 @@ void main() {
   testWidgets('ParticipantRegistrationPage should pump without intrinsic crash',
       (WidgetTester tester) async {
     // 1. Set Safe Size (avoid unrelated overflows)
-    tester.view.physicalSize = const Size(1200, 2000);
-    tester.view.devicePixelRatio = 1.0;
+    setTestViewport(tester, size: const Size(1200, 2000));
 
     // 2. Pump the widget
     await tester.pumpWidget(

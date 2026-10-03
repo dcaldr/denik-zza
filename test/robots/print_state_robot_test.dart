@@ -19,6 +19,7 @@ void main() {
       // database handle not needed in this test
 
       final controller = PrintStateController(PrintCenterService());
+      addTearDown(controller.dispose);
 
       await tester.pumpWidget(
         BaseTestWidget(

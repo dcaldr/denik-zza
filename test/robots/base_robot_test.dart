@@ -5,6 +5,7 @@ import '../../integration_test/infrastructure/robots/base_robot.dart';
 void main() {
   testWidgets('BaseRobot drawer navigation triggers targets', (tester) async {
     final selected = ValueNotifier<String?>(null);
+    addTearDown(selected.dispose);
 
     await tester.pumpWidget(
       MaterialApp(

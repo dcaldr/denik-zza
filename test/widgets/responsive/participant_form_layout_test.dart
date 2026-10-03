@@ -9,6 +9,7 @@ import 'package:denik_zza/screens2/participant_registration_form.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import '../../setup_templates/hardcoded_setup.dart';
+import '../../utils/widget_test_helpers.dart';
 
 
 void main() {
@@ -20,8 +21,7 @@ void main() {
     testWidgets('Desktop (900px): Button is visible and page is pumped',
         (WidgetTester tester) async {
       // 1. Set Desktop Size
-      tester.view.physicalSize = const Size(1200, 900);
-      tester.view.devicePixelRatio = 1.0;
+      setTestViewport(tester, size: const Size(1200, 900));
 
       await tester
           .pumpWidget(const MaterialApp(home: ParticipantRegistrationPage()));
@@ -44,8 +44,7 @@ void main() {
         (WidgetTester tester) async {
       // 1. Set Critical "dead zone" Size (just at the limit or below)
       // Breakpoint is 600. So 599 should trigger scroll.
-      tester.view.physicalSize = const Size(1200, 599);
-      tester.view.devicePixelRatio = 1.0;
+      setTestViewport(tester, size: const Size(1200, 599));
 
       await tester
           .pumpWidget(const MaterialApp(home: ParticipantRegistrationPage()));
@@ -75,8 +74,7 @@ void main() {
         'Default Windows Size (1280x720): Fits Without Scrolling',
         (WidgetTester tester) async {
       // 1. Set Default Windows Size
-      tester.view.physicalSize = const Size(1280, 720);
-      tester.view.devicePixelRatio = 1.0;
+      setTestViewport(tester, size: const Size(1280, 720));
 
       await tester
           .pumpWidget(const MaterialApp(home: ParticipantRegistrationPage()));
@@ -92,8 +90,7 @@ void main() {
         'Tall Windows Size (1280x900): Uses Standard Mode (No Scroll)',
         (WidgetTester tester) async {
       // 1. Set Tall Windows Size
-      tester.view.physicalSize = const Size(1280, 900);
-      tester.view.devicePixelRatio = 1.0;
+      setTestViewport(tester, size: const Size(1280, 900));
 
       await tester
           .pumpWidget(const MaterialApp(home: ParticipantRegistrationPage()));
@@ -109,8 +106,7 @@ void main() {
         'Laptop Size (1366x768): Fits Without Scrolling',
         (WidgetTester tester) async {
       // 1. Set Laptop Size
-      tester.view.physicalSize = const Size(1366, 768);
-      tester.view.devicePixelRatio = 1.0;
+      setTestViewport(tester, size: const Size(1366, 768));
 
       await tester
           .pumpWidget(const MaterialApp(home: ParticipantRegistrationPage()));

@@ -11,6 +11,7 @@ import 'package:pdf/pdf.dart';
 import 'package:provider/provider.dart';
 
 import '../utils/base_test_widget.dart';
+import '../utils/widget_test_helpers.dart';
 
 class _NoopDb implements DatabaseInterface {
   @override
@@ -83,9 +84,13 @@ MemoryOsoba _p(int id, String jmeno, String prijmeni) {
   );
 }
 
-Future<void> _pumpPage(WidgetTester tester, PrintCenterController ctrl) async {
-  tester.view.physicalSize = const Size(1200, 800);
-  tester.view.devicePixelRatio = 1.0;
+Future<void> _pumpPage(
+  WidgetTester tester,
+  PrintCenterController ctrl, {
+  Size size = const Size(1200, 800),
+}) async {
+  addTearDown(ctrl.dispose);
+  setTestViewport(tester, size: size);
   await tester.pumpWidget(
     ChangeNotifierProvider<PrintCenterController>.value(
       value: ctrl,
@@ -160,11 +165,7 @@ void main() {
 
     testWidgets(
         'catches generic exception gracefully on mobile layout', (tester) async {
-      tester.view.physicalSize = const Size(500, 800);
-      tester.view.devicePixelRatio = 1.0;
       addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
         SystemInterface.registerWith(TestSystemInterface());
       });
 
@@ -178,15 +179,7 @@ void main() {
         ],
       );
 
-      await tester.pumpWidget(
-        ChangeNotifierProvider<PrintCenterController>.value(
-          value: ctrl,
-          child: const BaseTestWidget(
-            child: AggregatedPrintPage(),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
+      await _pumpPage(tester, ctrl, size: const Size(500, 800));
 
       // Select participant 1
       await tester.tap(find.byKey(const Key('Aggregated_participant_1')));
