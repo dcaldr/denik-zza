@@ -840,8 +840,18 @@ class _ParticipantRegistrationPageState
 
   @override
   Widget build(BuildContext context) {
+    final canPop = Navigator.of(context).canPop();
+
     return Scaffold(
       appBar: AppBar(
+        leading: canPop
+            ? IconButton(
+                key: const Key('ParticipantRegistrationPage_back_button'),
+                icon: const Icon(Icons.arrow_back),
+                tooltip: 'Zpět',
+                onPressed: () => Navigator.of(context).maybePop(),
+              )
+            : null,
         title: const Text('Registrace Účastníka'),
         actions: [
           IconButton(
@@ -855,7 +865,7 @@ class _ParticipantRegistrationPageState
           ),
         ],
       ),
-      drawer: const AppDrawer(),
+      drawer: canPop ? null : const AppDrawer(),
       body: LayoutBuilder(
         builder: (context, constraints) {
           final _ = constraints.maxWidth; // Reserved for future responsive use

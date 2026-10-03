@@ -114,5 +114,87 @@ void main() {
         findsOneWidget,
       );
     });
+
+    testWidgets(
+        'Tapping arrival progress badge when some participants have not arrived opens not-arrived dialog with list of missing persons',
+        (tester) async {
+      final p1 = MemoryOsoba.basic('Jan', 'Novak')..prisel = true;
+      final p2 = MemoryOsoba.basic('Eva', 'Dvorakova')
+        ..id = 42
+        ..prisel = false;
+
+      await tester.pumpWidget(
+        BaseTestWidget(
+          child: IntakePersonRow(
+            onPersonSelected: (_) {},
+            onRefresh: () {},
+            availablePersons: [p1, p2],
+          ),
+        ),
+      );
+
+      final badgeFinder =
+          find.byKey(const Key('IntakePersonRow_arrival_progress_badge'));
+      await tester.tap(badgeFinder);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('IntakePersonRow_notArrivedDialog')), findsOneWidget);
+      expect(find.text('Kdo ještě nepřišel (1)'), findsOneWidget);
+      expect(find.text('Eva Dvorakova'), findsOneWidget);
+      expect(find.byKey(const Key('IntakePersonRow_notArrivedItem_42')), findsOneWidget);
+    });
+
+    testWidgets(
+        'Tapping a person in not-arrived dialog selects person and closes dialog',
+        (tester) async {
+      MemoryOsoba? selectedPerson;
+      final p1 = MemoryOsoba.basic('Jan', 'Novak')..prisel = true;
+      final p2 = MemoryOsoba.basic('Eva', 'Dvorakova')
+        ..id = 42
+        ..prisel = false;
+
+      await tester.pumpWidget(
+        BaseTestWidget(
+          child: IntakePersonRow(
+            onPersonSelected: (p) => selectedPerson = p,
+            onRefresh: () {},
+            availablePersons: [p1, p2],
+          ),
+        ),
+      );
+
+      await tester.tap(find.byKey(const Key('IntakePersonRow_arrival_progress_badge')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('IntakePersonRow_notArrivedItem_42')));
+      await tester.pumpAndSettle();
+
+      expect(selectedPerson, isNotNull);
+      expect(selectedPerson?.id, equals(42));
+      expect(selectedPerson?.jmeno, equals('Eva'));
+      expect(find.byKey(const Key('IntakePersonRow_notArrivedDialog')), findsNothing);
+    });
+
+    testWidgets(
+        'Tapping arrival progress badge when all participants arrived shows SnackBar and no dialog',
+        (tester) async {
+      final p1 = MemoryOsoba.basic('Jan', 'Novak')..prisel = true;
+
+      await tester.pumpWidget(
+        BaseTestWidget(
+          child: IntakePersonRow(
+            onPersonSelected: (_) {},
+            onRefresh: () {},
+            availablePersons: [p1],
+          ),
+        ),
+      );
+
+      await tester.tap(find.byKey(const Key('IntakePersonRow_arrival_progress_badge')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('IntakePersonRow_notArrivedDialog')), findsNothing);
+      expect(find.text('Všichni účastníci již dorazili.'), findsOneWidget);
+    });
   });
 }
