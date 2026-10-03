@@ -122,9 +122,7 @@ Future<int> pumpAndSettleWithDuration(
 /// loops when rendered in headless test zones without explicit geometric bounds.
 /// DO NOT use this to fix generic layout overflows.
 Future<void> applyPdfPreviewSurfaceWorkaround(WidgetTester tester) async {
-  addTearDown(() async {
-    await tester.binding.setSurfaceSize(null);
-  });
+  addTearDown(() => tester.binding.setSurfaceSize(null));
 
   // 1280x720 is the standard Flutter desktop `run` default. We define it once 
   // here to prevent scattering magic numbers across the codebase.

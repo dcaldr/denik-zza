@@ -37,8 +37,6 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    Future<void> resetSurface(WidgetTester tester) async {}
-
     testWidgets('renders on narrow phone size', (tester) async {
       await pumpWithSize(
         tester,
@@ -48,8 +46,6 @@ void main() {
 
       expect(find.text('Nový záznam úrazu'), findsOneWidget);
       expect(tester.takeException(), isNull);
-
-      await resetSurface(tester);
     });
 
     testWidgets('keeps title and temperature on same row in narrow viewport',
@@ -73,8 +69,6 @@ void main() {
       // They should remain in one row block on narrow layouts.
       expect((titleTopLeft.dy - temperatureTopLeft.dy).abs(), lessThan(2.0));
       expect(temperatureTopLeft.dx, greaterThan(titleTopLeft.dx));
-
-      await resetSurface(tester);
     });
 
     testWidgets('title and temperature fields have matching heights and styling elements',
@@ -109,8 +103,6 @@ void main() {
 
       // Verify that temperature field has the thermostat icon.
       expect(find.byIcon(Icons.thermostat), findsOneWidget);
-
-      await resetSurface(tester);
     });
 
     testWidgets('keeps date chip and print buttons on the same horizontal row in narrow layout',
@@ -132,8 +124,6 @@ void main() {
 
       // They should sit on the same horizontal row (vertical differences less than 15px).
       expect((dateChipTopLeft.dy - printButtonTopLeft.dy).abs(), lessThan(15.0));
-
-      await resetSurface(tester);
     });
 
     testWidgets('renders on short height window', (tester) async {
@@ -146,7 +136,6 @@ void main() {
       expect(find.text('Nový záznam úrazu'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
-      await resetSurface(tester);
     });
 
     testWidgets('renders on wide tablet size', (tester) async {
@@ -159,7 +148,6 @@ void main() {
       expect(find.text('Nový záznam úrazu'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
-      await resetSurface(tester);
     });
 
     testWidgets('desktop viewport (1280x720) layout characteristics',
@@ -180,7 +168,6 @@ void main() {
       final ListView listView = tester.widget<ListView>(listViewFinder);
       expect(listView.physics, isA<ClampingScrollPhysics>());
 
-      await resetSurface(tester);
     });
 
     testWidgets('desktop viewport (1280x720) empty state uses a Card',
@@ -209,7 +196,6 @@ void main() {
       );
       expect(find.text('Zatím žádné zdravotní záznamy.'), findsOneWidget);
 
-      await resetSurface(tester);
     });
 
     testWidgets('mobile viewport (360x640) layout characteristics',
@@ -232,7 +218,6 @@ void main() {
       final ListView listView = tester.widget<ListView>(listViewFinder);
       expect(listView.physics, isA<NeverScrollableScrollPhysics>());
 
-      await resetSurface(tester);
     });
 
     testWidgets('mobile viewport (360x640) empty state uses compact text',
@@ -261,7 +246,6 @@ void main() {
       );
       expect(find.text('Zatím žádné zdravotní záznamy.'), findsOneWidget);
 
-      await resetSurface(tester);
     });
   });
 }

@@ -161,16 +161,11 @@ void main() {
       addTearDown(() => LeakTesting.settings = previousSettings);
     });
 
-    testWidgets('Desktop View (1200x800) lays out settings and preview horizontally', (tester) async {
-      setTestViewport(tester, size: const Size(1200, 800));
-
-      final person = _p(1, 'Karel', 'Capek');
-      final ctrl = _FakePrintCenterController(
-        participants: [person],
-        selected: person,
-      );
+    Future<void> pumpFlowPage(
+      WidgetTester tester,
+      PrintCenterController ctrl,
+    ) async {
       addTearDown(ctrl.dispose);
-
       await tester.pumpWidget(
         ChangeNotifierProvider<PrintCenterController>.value(
           value: ctrl,
@@ -179,9 +174,20 @@ void main() {
           ),
         ),
       );
-
       // timed pump to let PdfPreview build and avoid infinite animation timeout
       await tester.pump(const Duration(seconds: 1));
+    }
+
+    testWidgets('Desktop View (1200x800) lays out settings and preview horizontally', (tester) async {
+      setTestViewport(tester, size: const Size(1200, 800));
+
+      final person = _p(1, 'Karel', 'Capek');
+      final ctrl = _FakePrintCenterController(
+        participants: [person],
+        selected: person,
+      );
+
+      await pumpFlowPage(tester, ctrl);
 
       final leftFinder = find.text('Osoba');
       final rightFinder = find.text('Náhled PDF');
@@ -204,19 +210,8 @@ void main() {
         participants: [person],
         selected: person,
       );
-      addTearDown(ctrl.dispose);
 
-      await tester.pumpWidget(
-        ChangeNotifierProvider<PrintCenterController>.value(
-          value: ctrl,
-          child: const BaseTestWidget(
-            child: PersonAndModeFlowPage(),
-          ),
-        ),
-      );
-
-      // timed pump to let PdfPreview build and avoid infinite animation timeout
-      await tester.pump(const Duration(seconds: 1));
+      await pumpFlowPage(tester, ctrl);
 
       final leftFinder = find.text('Osoba');
       final rightFinder = find.text('Náhled PDF');
@@ -243,18 +238,8 @@ void main() {
         participants: [person],
         selected: person,
       );
-      addTearDown(ctrl.dispose);
 
-      await tester.pumpWidget(
-        ChangeNotifierProvider<PrintCenterController>.value(
-          value: ctrl,
-          child: const BaseTestWidget(
-            child: PersonAndModeFlowPage(),
-          ),
-        ),
-      );
-
-      await tester.pump(const Duration(seconds: 1));
+      await pumpFlowPage(tester, ctrl);
 
       // Tap print button
       final printBtn = find.byKey(const Key('PersonMode_printButton'));
@@ -274,6 +259,22 @@ void main() {
   });
 
   group('SelectedAggregatedPrintPage Responsiveness', () {
+    Future<void> pumpAggregatedPage(
+      WidgetTester tester,
+      PrintCenterController ctrl,
+    ) async {
+      addTearDown(ctrl.dispose);
+      await tester.pumpWidget(
+        ChangeNotifierProvider<PrintCenterController>.value(
+          value: ctrl,
+          child: const BaseTestWidget(
+            child: SelectedAggregatedPrintPage(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
     testWidgets('Desktop View (1200x800) bottom bar elements are laid out horizontally', (tester) async {
       setTestViewport(tester, size: const Size(1200, 800));
 
@@ -283,18 +284,8 @@ void main() {
           _p(2, 'Franz', 'Kafka'),
         ],
       );
-      addTearDown(ctrl.dispose);
 
-      await tester.pumpWidget(
-        ChangeNotifierProvider<PrintCenterController>.value(
-          value: ctrl,
-          child: const BaseTestWidget(
-            child: SelectedAggregatedPrintPage(),
-          ),
-        ),
-      );
-
-      await tester.pumpAndSettle();
+      await pumpAggregatedPage(tester, ctrl);
 
       // Select a participant to enable the print button
       await tester.tap(find.byKey(const Key('Aggregated_participant_1')));
@@ -322,18 +313,8 @@ void main() {
           _p(2, 'Franz', 'Kafka'),
         ],
       );
-      addTearDown(ctrl.dispose);
 
-      await tester.pumpWidget(
-        ChangeNotifierProvider<PrintCenterController>.value(
-          value: ctrl,
-          child: const BaseTestWidget(
-            child: SelectedAggregatedPrintPage(),
-          ),
-        ),
-      );
-
-      await tester.pumpAndSettle();
+      await pumpAggregatedPage(tester, ctrl);
 
       // Select a participant to enable the print button
       await tester.tap(find.byKey(const Key('Aggregated_participant_1')));
