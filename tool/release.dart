@@ -1,0 +1,619 @@
+import 'dart:convert';
+import 'dart:io';
+
+/// Deník ZZA - Consolidated Release Tool
+/// Single file for version validation, packaging, E2E canary metrics, and manifest generation.
+Future<void> main(List<String> args) async {
+  final command = args.isNotEmpty ? args[0] : 'help';
+  final pubspec = File('pubspec.yaml');
+  final version = _AppVersion.fromPubspec(pubspec);
+
+  final subArg = args.length > 1 ? args[1] : null;
+
+  switch (command) {
+    case 'version-check':
+      stdout.writeln('Version validated: ${version.raw} (SemVer: ${version.semver}, Quad: ${version.quadPart})');
+      break;
+
+    case 'bench-e2e':
+      await _runE2eBenchmark(version, target: subArg);
+      break;
+
+    case 'package-inno':
+      await _packageInno(version);
+      break;
+
+    case 'package-msix':
+      await _packageMsix(version);
+      break;
+
+    case 'package-zip':
+      await _packageZip(version);
+      break;
+
+    case 'package-apk':
+      await _packageApk(version);
+      break;
+
+    case 'package-aab':
+      await _packageAab(version);
+      break;
+
+    case 'package-web':
+      await _packageWeb(version);
+      break;
+
+    case 'package-linux-native':
+      await _packageLinuxNative(version);
+      break;
+
+    case 'package-linux-wsl':
+      await _packageLinuxWsl(version);
+      break;
+
+    case 'check-available':
+      await _checkAvailable(version);
+      break;
+
+    case 'manifest':
+      await _generateManifest(version);
+      break;
+
+    default:
+      stdout.writeln('Použití: dart run tool/release.dart <command> [arg]');
+      stdout.writeln('Příkazy: check-available, version-check, bench-e2e [windows|android|linux], package-inno, package-msix, package-zip, package-apk, package-aab, package-web, package-linux-wsl, manifest');
+      exit(1);
+  }
+}
+
+// =============================================================================
+// 1. VERSION VALIDATION (Strict Fail-Fast)
+// =============================================================================
+
+class _AppVersion {
+  final int major, minor, patch, build;
+  final String raw;
+
+  _AppVersion({required this.major, required this.minor, required this.patch, required this.build, required this.raw});
+
+  String get semver => '$major.$minor.$patch';
+  String get quadPart => '$major.$minor.$patch.$build';
+
+  static _AppVersion fromPubspec(File file) {
+    if (!file.existsSync()) throw FileSystemException('pubspec.yaml nebyl nalezen.');
+    final match = RegExp(r'^version:\s*([^\r\n]+)', multiLine: true).firstMatch(file.readAsStringSync());
+    if (match == null) throw const FormatException('V pubspec.yaml chybí řádek version:');
+
+    final raw = match.group(1)!.trim();
+    final parts = RegExp(r'^(\d+)\.(\d+)\.(\d+)\+(\d+)$').firstMatch(raw);
+    if (parts == null) {
+      throw FormatException(
+        'Neplatný formát verze: "$raw". Vyžadován je formát "X.Y.Z+B" (např. 0.99.0+1).',
+      );
+    }
+
+    final buildNum = int.parse(parts.group(4)!);
+    if (buildNum < 1 || buildNum > 65535) {
+      throw FormatException('Build number "$buildNum" musí být v rozsahu 1-65535 (limit MSIX).');
+    }
+
+    return _AppVersion(
+      major: int.parse(parts.group(1)!),
+      minor: int.parse(parts.group(2)!),
+      patch: int.parse(parts.group(3)!),
+      build: buildNum,
+      raw: raw,
+    );
+  }
+}
+
+// =============================================================================
+// 2. E2E CANARY BENCHMARK (Jurský Park macro-loop indicator)
+// =============================================================================
+
+Future<void> _runE2eBenchmark(_AppVersion version, {String? target}) async {
+  const testPath = 'integration_test/tests/protected/jursky_park_e2e_test.dart';
+  final flutterCmd = Platform.isWindows ? 'flutter.bat' : 'flutter';
+  final chosen = (target ?? (Platform.isWindows ? 'windows' : 'linux')).toLowerCase();
+
+  final metricsDir = Directory('dist/metrics');
+  if (!metricsDir.existsSync()) metricsDir.createSync(recursive: true);
+
+  if (chosen == 'android') {
+    // 1. Android Device Detection & Metadata Inspection
+    final devices = await _getConnectedFlutterDevices();
+    final androidDevice = devices.firstWhere(
+      (d) => (d['targetPlatform'] as String? ?? '').toLowerCase().contains('android'),
+      orElse: () => {},
+    );
+
+    if (androidDevice.isEmpty) {
+      stderr.writeln('\n============================================================');
+      stderr.writeln('[WARNING] Android E2E Performance Canary byl PŘESKOČEN!');
+      stderr.writeln('          Důvod: Žádné připojené Android zařízení ani spuštěný emulátor.');
+      stderr.writeln('          Pro doplnění spusťte emulátor (např. "flutter emulators --launch <id>")');
+      stderr.writeln('          a následně spusťte:');
+      stderr.writeln('          make bench-e2e-android');
+      stderr.writeln('============================================================\n');
+      return;
+    }
+
+    final isEmulator = androidDevice['emulator'] == true;
+    final deviceName = androidDevice['name'] ?? 'Android Device';
+    final deviceSdk = androidDevice['sdk'] ?? 'unknown';
+    final deviceArch = androidDevice['targetPlatform'] ?? 'android';
+    final deviceId = androidDevice['id'] as String;
+
+    stdout.writeln('-> Spouštím E2E Canary Benchmark (Jurský Park) na Androidu...');
+    stdout.writeln('   Zařízení: $deviceName ($deviceId) | Typ: ${isEmulator ? "EMULÁTOR / SIMULÁTOR" : "FYZICKÉ ZAŘÍZENÍ"}');
+    stdout.writeln('   Systém: $deviceSdk | Arch: $deviceArch | Verifikace: Všechny DB & UI assertions aktivní');
+
+    final sw = Stopwatch()..start();
+    final proc = await Process.start(
+      flutterCmd,
+      ['test', '-d', deviceId, testPath],
+      mode: ProcessStartMode.inheritStdio,
+      runInShell: true,
+    );
+    final exitCode = await proc.exitCode;
+    sw.stop();
+
+    if (exitCode != 0) {
+      stderr.writeln('\n[CHYBA] Android E2E Canary test selhal s kódem $exitCode (porušena integrita dat / assertion).');
+      exit(exitCode);
+    }
+
+    final duration = sw.elapsedMilliseconds / 1000.0;
+    final gitCommit = await _getGitCommit();
+    final metricFile = File('${metricsDir.path}/jursky_park_workflow_android.json');
+
+    metricFile.writeAsStringSync(
+      const JsonEncoder.withIndent('  ').convert({
+        'suite': 'jursky_park_workflow',
+        'target_device': 'android',
+        'device_type': isEmulator ? 'emulator' : 'physical_device',
+        'device_name': deviceName,
+        'device_os': deviceSdk,
+        'device_arch': deviceArch,
+        'app_version': version.raw,
+        'git_commit': gitCommit,
+        'duration_seconds': duration,
+        'exit_code': exitCode,
+        'recorded_at': DateTime.now().toUtc().toIso8601String(),
+      }),
+    );
+    stdout.writeln('-> [OK] Android E2E Canary ověřeno (100% testů a assertions prošlo za ${duration.toStringAsFixed(1)} s).');
+    stdout.writeln('   Metrika uložena do: ${metricFile.path}');
+    return;
+  }
+
+  if (chosen == 'linux') {
+    stdout.writeln('-> Spouštím E2E Canary Benchmark (Jurský Park) na Linuxu...');
+    stdout.writeln('   Verifikace: Všechny DB & UI assertions aktivní (Fail-Fast)');
+
+    final sw = Stopwatch()..start();
+    Process proc;
+    if (Platform.isWindows) {
+      proc = await Process.start(
+        'wsl',
+        ['bash', '-c', 'cd /mnt/d/dev/my_flutter_projects/our-awesome-semestral && flutter test -d linux $testPath'],
+        mode: ProcessStartMode.inheritStdio,
+        runInShell: true,
+      );
+    } else {
+      proc = await Process.start(
+        flutterCmd,
+        ['test', '-d', 'linux', testPath],
+        mode: ProcessStartMode.inheritStdio,
+        runInShell: true,
+      );
+    }
+
+    final exitCode = await proc.exitCode;
+    sw.stop();
+
+    if (exitCode != 0) {
+      stderr.writeln('\n[CHYBA] Linux E2E Canary test selhal s kódem $exitCode.');
+      exit(exitCode);
+    }
+
+    final duration = sw.elapsedMilliseconds / 1000.0;
+    final gitCommit = await _getGitCommit();
+    final metricFile = File('${metricsDir.path}/jursky_park_workflow_linux.json');
+
+    metricFile.writeAsStringSync(
+      const JsonEncoder.withIndent('  ').convert({
+        'suite': 'jursky_park_workflow',
+        'target_device': 'linux',
+        'app_version': version.raw,
+        'git_commit': gitCommit,
+        'duration_seconds': duration,
+        'exit_code': exitCode,
+        'recorded_at': DateTime.now().toUtc().toIso8601String(),
+      }),
+    );
+    stdout.writeln('-> [OK] Linux E2E Canary ověřeno (100% testů a assertions prošlo za ${duration.toStringAsFixed(1)} s).');
+    stdout.writeln('   Metrika uložena do: ${metricFile.path}');
+    return;
+  }
+
+  // Windows Default Desktop
+  stdout.writeln('-> Spouštím E2E Canary Benchmark (Jurský Park) na Windows...');
+  stdout.writeln('   Zařízení: windows | Verifikace: Všechny DB & UI assertions aktivní (Fail-Fast)');
+
+  final sw = Stopwatch()..start();
+  final proc = await Process.start(
+    flutterCmd,
+    ['test', '-d', 'windows', testPath],
+    mode: ProcessStartMode.inheritStdio,
+    runInShell: true,
+  );
+
+  final exitCode = await proc.exitCode;
+  sw.stop();
+
+  if (exitCode != 0) {
+    stderr.writeln('\n[CHYBA] Windows E2E Canary test selhal s kódem $exitCode (porušena integrita dat / assertion).');
+    exit(exitCode);
+  }
+
+  final duration = sw.elapsedMilliseconds / 1000.0;
+  final gitCommit = await _getGitCommit();
+  final metricFile = File('${metricsDir.path}/jursky_park_workflow_windows.json');
+
+  metricFile.writeAsStringSync(
+    const JsonEncoder.withIndent('  ').convert({
+      'suite': 'jursky_park_workflow',
+      'target_device': 'windows',
+      'device_type': 'desktop',
+      'app_version': version.raw,
+      'git_commit': gitCommit,
+      'duration_seconds': duration,
+      'exit_code': exitCode,
+      'recorded_at': DateTime.now().toUtc().toIso8601String(),
+    }),
+  );
+  stdout.writeln('-> [OK] Windows E2E Canary ověřeno (100% testů a assertions prošlo za ${duration.toStringAsFixed(1)} s).');
+  stdout.writeln('   Metrika uložena do: ${metricFile.path}');
+}
+
+// =============================================================================
+// 3. PACKAGING (Inno, MSIX, Portable ZIP, APK, Web, Linux WSL)
+// =============================================================================
+
+Future<void> _packageInno(_AppVersion version) async {
+  stdout.writeln('-> Balení Inno Setup...');
+  final issFile = File('windows/installer/inno_setup.iss');
+  final iscc = _findIscc();
+  if (iscc == null) {
+    stderr.writeln('[CHYBA] Inno Setup kompilátor (ISCC.exe) nebyl nalezen.');
+    exit(1);
+  }
+
+  final res = await Process.run(iscc, ['/DMyAppVersion=${version.semver}', issFile.path], runInShell: true);
+  if (res.exitCode != 0) {
+    stderr.write(res.stderr);
+    exit(res.exitCode);
+  }
+
+  final src = File('build/installer/DenikZZA_Setup_v${version.semver}.exe');
+  final dst = File('dist/DenikZZA_Setup_v${version.semver}.exe');
+  src.copySync(dst.path);
+  stdout.writeln('[OK] Inno Setup: ${dst.path}');
+}
+
+Future<void> _packageMsix(_AppVersion version) async {
+  stdout.writeln('-> Balení MSIX...');
+  final res = await Process.run('dart.bat', ['run', 'msix:create', '--version', version.quadPart], runInShell: true);
+  if (res.exitCode != 0) {
+    stderr.write(res.stderr);
+    exit(res.exitCode);
+  }
+
+  final src = File('build/windows/x64/runner/Release/denik_zza.msix');
+  final dst = File('dist/DenikZZA_v${version.semver}.msix');
+  src.copySync(dst.path);
+  stdout.writeln('[OK] MSIX: ${dst.path}');
+}
+
+Future<void> _packageZip(_AppVersion version) async {
+  stdout.writeln('-> Balení Portable ZIP...');
+  final releaseDir = Directory('build/windows/x64/runner/Release');
+  final dst = File('dist/DenikZZA_v${version.semver}_portable.zip');
+
+  if (Platform.isWindows) {
+    final absSource = releaseDir.absolute.path;
+    final absDest = dst.absolute.path;
+    final psCommand = "Compress-Archive -Path '$absSource\\*' -DestinationPath '$absDest' -Force";
+    final res = await Process.run('powershell', ['-NoProfile', '-Command', psCommand]);
+    if (res.exitCode != 0) {
+      stderr.write(res.stderr);
+      exit(res.exitCode);
+    }
+  } else {
+
+    final res = await Process.run('zip', ['-r', '-q', dst.path, '.'], workingDirectory: releaseDir.path);
+    if (res.exitCode != 0) {
+      stderr.write(res.stderr);
+      exit(res.exitCode);
+    }
+  }
+  stdout.writeln('[OK] Portable ZIP: ${dst.path}');
+}
+
+Future<void> _packageApk(_AppVersion version) async {
+  stdout.writeln('-> Kopírování Android APK (všech architektur)...');
+  final apkDir = Directory('build/app/outputs/flutter-apk');
+  if (!apkDir.existsSync()) {
+    stderr.writeln('[CHYBA] Složka ${apkDir.path} nebyla nalezena.');
+    exit(1);
+  }
+
+  // 1. Universal APK
+  final uniSrc = File('${apkDir.path}/app-release.apk');
+  if (uniSrc.existsSync()) {
+    final dst = File('dist/denik-zza-v${version.semver}.apk');
+    uniSrc.copySync(dst.path);
+    stdout.writeln('   [OK] Univerzální APK: ${dst.path}');
+  }
+
+  // 2. Split per ABI APKs
+  final splits = [
+    ('app-arm64-v8a-release.apk', 'dist/denik-zza-v${version.semver}-arm64-v8a.apk'),
+    ('app-armeabi-v7a-release.apk', 'dist/denik-zza-v${version.semver}-armeabi-v7a.apk'),
+    ('app-x86_64-release.apk', 'dist/denik-zza-v${version.semver}-x86_64.apk'),
+  ];
+
+  for (final (srcName, dstPath) in splits) {
+    final s = File('${apkDir.path}/$srcName');
+    if (s.existsSync()) {
+      s.copySync(dstPath);
+      stdout.writeln('   [OK] Architektura APK: $dstPath');
+    }
+  }
+}
+
+Future<void> _packageAab(_AppVersion version) async {
+  stdout.writeln('-> Kopírování Google Play App Bundle (AAB)...');
+  final src = File('build/app/outputs/bundle/release/app-release.aab');
+  if (!src.existsSync()) {
+    stderr.writeln('[CHYBA] Nebyl nalezen soubor: ${src.path}');
+    exit(1);
+  }
+  final dst = File('dist/denik-zza-v${version.semver}.aab');
+  src.copySync(dst.path);
+  stdout.writeln('[OK] Android App Bundle: ${dst.path}');
+}
+
+Future<void> _packageWeb(_AppVersion version) async {
+  stdout.writeln('-> Balení Web SPA...');
+  final webDir = Directory('build/web');
+  final dst = File('dist/denik-zza-v${version.semver}_web.zip');
+
+  if (Platform.isWindows) {
+    final script = 'Compress-Archive -Path "${webDir.path}\\*" -DestinationPath "${dst.path}" -Force';
+    final res = await Process.run('powershell', ['-NoProfile', '-NonInteractive', '-Command', script], runInShell: true);
+    if (res.exitCode != 0) {
+      stderr.write(res.stderr);
+      exit(res.exitCode);
+    }
+  } else {
+    final res = await Process.run('zip', ['-r', '-q', dst.path, '.'], workingDirectory: webDir.path);
+    if (res.exitCode != 0) {
+      stderr.write(res.stderr);
+      exit(res.exitCode);
+    }
+  }
+  stdout.writeln('[OK] Web SPA: ${dst.path}');
+}
+
+Future<void> _packageLinuxNative(_AppVersion version) async {
+  stdout.writeln('-> Balení nativního Linux Bundle...');
+  final dst = File('dist/denik-zza-v${version.semver}_linux_x64.tar.gz');
+  final res = await Process.run('tar', ['-czf', dst.path, '-C', 'build/linux/x64/release/bundle', '.']);
+  if (res.exitCode != 0) {
+    stderr.write(res.stderr);
+    exit(res.exitCode);
+  }
+  stdout.writeln('[OK] Linux Tarball: ${dst.path}');
+}
+
+Future<void> _packageLinuxWsl(_AppVersion version) async {
+  stdout.writeln('-> Balení Linux Bundle přes WSL...');
+  final dst = File('dist/denik-zza-v${version.semver}_linux_x64.tar.gz');
+  final res = await Process.run('wsl', ['bash', '-c', 'cd /mnt/d/dev/my_flutter_projects/our-awesome-semestral && tar -czf dist/denik-zza-v${version.semver}_linux_x64.tar.gz -C build/linux/x64/release/bundle .'], runInShell: true);
+  if (res.exitCode != 0) {
+    stderr.write(res.stderr);
+    exit(res.exitCode);
+  }
+  stdout.writeln('[OK] Linux Tarball (WSL): ${dst.path}');
+}
+
+// =============================================================================
+// 4. MANIFEST & HASHES
+// =============================================================================
+
+Future<void> _generateManifest(_AppVersion version) async {
+  final dist = Directory('dist');
+  final artifacts = <Map<String, dynamic>>[];
+  final shaLines = <String>[];
+
+  final exts = ['.exe', '.msix', '.zip', '.apk', '.aab', '.tar.gz'];
+  final files = dist.listSync().whereType<File>().where((f) => exts.any((e) => f.path.toLowerCase().endsWith(e))).toList()
+    ..sort((a, b) => a.path.compareTo(b.path));
+
+  for (final f in files) {
+    final name = f.uri.pathSegments.last;
+    final hash = await _sha256(f);
+    final len = f.lengthSync();
+    artifacts.add({'name': name, 'size_bytes': len, 'sha256': hash});
+    shaLines.add('$hash  $name');
+  }
+
+  File('dist/SHA256SUMS.txt').writeAsStringSync('${shaLines.join('\n')}\n');
+
+  final metrics = <String, String>{};
+  final metricsDir = Directory('dist/metrics');
+  if (metricsDir.existsSync()) {
+    for (final mf in metricsDir.listSync(recursive: true).whereType<File>()) {
+      metrics[mf.uri.pathSegments.last] = mf.path.replaceAll(r'\', '/');
+    }
+  }
+
+  final manifest = {
+    'version': version.raw,
+    'semver': version.semver,
+    'git_commit': await _getGitCommit(),
+    'built_at': DateTime.now().toUtc().toIso8601String(),
+    'artifacts': artifacts,
+    'metrics': metrics,
+  };
+
+  File('dist/RELEASE_MANIFEST.json').writeAsStringSync(
+    const JsonEncoder.withIndent('  ').convert(manifest),
+  );
+  stdout.writeln('[SUCCESS] Manifest hotov: ${artifacts.length} artefaktů, ${metrics.length} metrik.');
+}
+
+// =============================================================================
+// HELPERS
+// =============================================================================
+
+Future<String> _sha256(File file) async {
+  if (Platform.isWindows) {
+    final res = await Process.run('certutil', ['-hashfile', file.path, 'SHA256']);
+    if (res.exitCode == 0) {
+      final lines = (res.stdout as String).split(RegExp(r'[\r\n]+')).map((l) => l.trim().replaceAll(' ', '')).where((l) => l.length == 64).toList();
+      if (lines.isNotEmpty) return lines.first.toLowerCase();
+    }
+  } else {
+    final res = await Process.run('sha256sum', [file.path]);
+    if (res.exitCode == 0) {
+      return (res.stdout as String).split(RegExp(r'\s+')).first.toLowerCase();
+    }
+  }
+  throw StateError('Výpočet SHA-256 selhal pro: ${file.path}');
+}
+
+
+Future<String> _getGitCommit() async {
+  try {
+    final res = await Process.run('git', ['rev-parse', '--short', 'HEAD']);
+    if (res.exitCode == 0) return (res.stdout as String).trim();
+  } catch (_) {}
+  return 'unknown';
+}
+
+String? _findIscc() {
+  try {
+    final res = Process.runSync('where', ['iscc']);
+    if (res.exitCode == 0) {
+      final line = (res.stdout as String).split(RegExp(r'[\r\n]+')).firstWhere((l) => l.trim().isNotEmpty, orElse: () => '');
+      if (line.isNotEmpty) return line.trim();
+    }
+  } catch (_) {}
+  final paths = [
+    '${Platform.environment['LOCALAPPDATA']}\\Programs\\Inno Setup 6\\ISCC.exe',
+    '${Platform.environment['ProgramFiles(x86)']}\\Inno Setup 6\\ISCC.exe',
+    '${Platform.environment['ProgramFiles']}\\Inno Setup 6\\ISCC.exe',
+  ];
+  for (final p in paths) {
+    if (File(p).existsSync()) return p;
+  }
+  return null;
+}
+
+Future<void> _checkAvailable(_AppVersion version) async {
+  stdout.writeln('============================================================');
+  stdout.writeln('  Deník ZZA - Přehled dostupných formátů a toolchainů');
+  stdout.writeln('============================================================');
+
+  // 1. Host Flutter Version
+  String hostFlutter = 'Neznámá';
+  try {
+    final res = await Process.run(Platform.isWindows ? 'flutter.bat' : 'flutter', ['--version']);
+    if (res.exitCode == 0) {
+      final firstLine = (res.stdout as String).split(RegExp(r'[\r\n]+')).firstWhere((l) => l.trim().isNotEmpty, orElse: () => '');
+      hostFlutter = firstLine.trim();
+    }
+  } catch (_) {}
+  stdout.writeln('Hostitelský systém: ${Platform.operatingSystem} (${Platform.operatingSystemVersion})');
+  stdout.writeln('Hostitelský Flutter: $hostFlutter');
+  stdout.writeln('Cílová verze appky:  ${version.raw} (SemVer: ${version.semver})');
+  stdout.writeln('------------------------------------------------------------');
+
+  // 2. Windows
+  stdout.writeln('[Windows]');
+  stdout.writeln('  - Portable ZIP:         [DOSTUPNÉ]');
+  stdout.writeln('  - MSIX balíček:         [DOSTUPNÉ]');
+  final iscc = _findIscc();
+  if (iscc != null) {
+    stdout.writeln('  - Inno Setup instalátor: [DOSTUPNÉ] ($iscc)');
+  } else {
+    stdout.writeln('  - Inno Setup instalátor: [NEDOSTUPNÉ] (chybí ISCC.exe: winget install JRSoftware.InnoSetup)');
+  }
+
+  // 3. Android
+  stdout.writeln('\n[Android]');
+  stdout.writeln('  - Sideload APK:         [DOSTUPNÉ]');
+  stdout.writeln('  - Google Play AAB:      [PŘIPRAVENO] (vyžaduje podpisový klíč keystore)');
+
+  // 4. Web
+  stdout.writeln('\n[Web]');
+  stdout.writeln('  - Offline SPA ZIP:      [POZASTAVENO] (odloženo pro pozdější krok)');
+
+  // 5. Linux / WSL
+  stdout.writeln('\n[Linux]');
+  if (Platform.isLinux) {
+    stdout.writeln('  - Linux Tarball:        [DOSTUPNÉ] (nativní Linux hostitel)');
+  } else if (Platform.isWindows) {
+    String? wslFlutterVersion;
+    bool hasWsl = false;
+    try {
+      final wslCheck = await Process.run('where', ['wsl']);
+      hasWsl = wslCheck.exitCode == 0;
+    } catch (_) {}
+
+    if (hasWsl) {
+      try {
+        final res = await Process.run('wsl', ['bash', '-i', '-c', 'which flutter >/dev/null 2>&1 && flutter --version 2>/dev/null || true']);
+        final out = (res.stdout as String).trim();
+        if (out.isNotEmpty && out.contains('Flutter')) {
+          wslFlutterVersion = out.split(RegExp(r'[\r\n]+')).firstWhere((l) => l.trim().startsWith('Flutter'), orElse: () => '');
+        }
+      } catch (_) {}
+
+      if (wslFlutterVersion != null) {
+        if (hostFlutter.isNotEmpty && wslFlutterVersion.contains(hostFlutter.split('•').first.trim())) {
+          stdout.writeln('  - Linux Tarball (WSL):  [DOSTUPNÉ] (verze Flutteru ve WSL sedí: $wslFlutterVersion)');
+        } else {
+          stdout.writeln('  - Linux Tarball (WSL):  [VAROVÁNÍ - NESHODA VERZÍ]');
+          stdout.writeln('      Windows: $hostFlutter');
+          stdout.writeln('      WSL:     $wslFlutterVersion');
+        }
+      } else {
+        stdout.writeln('  - Linux Tarball (WSL):  [NEDOSTUPNÉ] (WSL nemá vlastní Linux Flutter SDK; sdílené Windows SDK selhává na CRLF)');
+      }
+    } else {
+      stdout.writeln('  - Linux Tarball:        [NEDOSTUPNÉ] (vyžaduje Linux hostitele nebo WSL)');
+    }
+  }
+
+  // 6. Apple
+  stdout.writeln('\n[Apple]');
+  stdout.writeln('  - macOS / iOS:          [NEDOSTUPNÉ] (vyžaduje macOS a Xcode)');
+  stdout.writeln('============================================================');
+}
+
+Future<List<Map<String, dynamic>>> _getConnectedFlutterDevices() async {
+  try {
+    final flutterCmd = Platform.isWindows ? 'flutter.bat' : 'flutter';
+    final res = await Process.run(flutterCmd, ['devices', '--machine']);
+    if (res.exitCode == 0) {
+      final jsonList = jsonDecode(res.stdout as String) as List<dynamic>;
+      return jsonList.cast<Map<String, dynamic>>();
+    }
+  } catch (_) {}
+  return [];
+}
+

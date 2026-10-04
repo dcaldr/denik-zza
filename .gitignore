@@ -142,4 +142,4 @@ docs/reports/**
 /desktop.ini
 /test_outputs/
 windows/flutter/generated_plugin_registrant.cc
-
+dist/
