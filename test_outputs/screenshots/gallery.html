@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deník ZZA – Vizuální regresní přehled (jursky_park)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@400;500;600&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --md-sys-color-primary: #1976d2;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-surface: #ffffff;
+  --md-sys-color-surface-dim: #f8f9fa;
+  --md-sys-color-surface-container: #f0f4f8;
+  --md-sys-color-on-surface: #1f2937;
+  --md-sys-color-on-surface-variant: #4b5563;
+  --md-sys-color-outline: #d1d5db;
+  --md-sys-color-outline-variant: #e5e7eb;
+  --md-sys-color-error: #b91c1c;
+  --md-sys-color-error-container: #fee2e2;
+  --md-sys-color-success: #15803d;
+  --md-sys-color-success-container: #dcfce7;
+  --md-sys-color-warning: #b45309;
+  --md-sys-color-warning-container: #fef3c7;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: "Roboto Flex", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f9fafb; color: var(--md-sys-color-on-surface); line-height: 1.45; }
+.top-app-bar { background: #ffffff; border-bottom: 1px solid var(--md-sys-color-outline-variant); height: 56px; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 40; }
+.app-title { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; color: var(--md-sys-color-on-surface); }
+.app-meta { font-size: 13px; color: var(--md-sys-color-on-surface-variant); font-family: "Roboto Mono", monospace; }
+.main-content { max-width: 1440px; margin: 0 auto; padding: 24px; }
+.metrics-bar { display: flex; gap: 12px; margin-bottom: 24px; overflow-x: auto; padding-bottom: 4px; }
+.metric-item { background: #ffffff; border: 1px solid var(--md-sys-color-outline-variant); border-radius: 8px; padding: 8px 16px; min-width: 140px; }
+.metric-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--md-sys-color-on-surface-variant); font-weight: 500; }
+.metric-value { font-size: 20px; font-weight: 600; color: var(--md-sys-color-on-surface); margin-top: 2px; }
+.toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; gap: 16px; flex-wrap: wrap; }
+.filter-group { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--md-sys-color-on-surface-variant); }
+.search-box { font-family: inherit; font-size: 13px; padding: 6px 12px; border: 1px solid var(--md-sys-color-outline); border-radius: 6px; background: #ffffff; width: 240px; }
+.search-box:focus { outline: 2px solid var(--md-sys-color-primary); border-color: transparent; }
+.view-toggle { display: inline-flex; border: 1px solid var(--md-sys-color-outline); border-radius: 6px; overflow: hidden; }
+.toggle-btn { background: #ffffff; border: none; padding: 6px 12px; font-size: 12px; font-weight: 500; cursor: pointer; color: var(--md-sys-color-on-surface-variant); }
+.toggle-btn.active { background: var(--md-sys-color-surface-container); color: var(--md-sys-color-primary); font-weight: 600; }
+.row-card { background: #ffffff; border: 1px solid var(--md-sys-color-outline-variant); border-radius: 8px; margin-bottom: 16px; overflow: hidden; }
+.row-header { padding: 10px 16px; background: #fafafa; border-bottom: 1px solid var(--md-sys-color-outline-variant); display: flex; justify-content: space-between; align-items: center; }
+.row-title { font-family: "Roboto Mono", monospace; font-size: 13px; font-weight: 500; color: var(--md-sys-color-on-surface); }
+.tag { font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 4px; }
+.tag-match { background: var(--md-sys-color-success-container); color: var(--md-sys-color-success); }
+.tag-missing { background: var(--md-sys-color-error-container); color: var(--md-sys-color-error); }
+.tag-warn { background: var(--md-sys-color-warning-container); color: var(--md-sys-color-warning); }
+.screens-split { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 16px; align-items: start; }
+@media (max-width: 900px) { .screens-split { grid-template-columns: 1fr; } }
+.screen-col { display: flex; flex-direction: column; }
+.col-legend { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--md-sys-color-on-surface-variant); margin-bottom: 6px; display: flex; justify-content: space-between; }
+.img-box { background: #f3f4f6; border: 1px solid var(--md-sys-color-outline-variant); border-radius: 6px; overflow: hidden; display: flex; align-items: center; justify-content: center; min-height: 220px; cursor: pointer; }
+.img-box img { width: 100%; height: auto; max-height: 420px; object-fit: contain; display: block; }
+.missing-pane { width: 100%; height: 220px; border: 1px dashed var(--md-sys-color-outline); border-radius: 6px; display: flex; align-items: center; justify-content: center; color: var(--md-sys-color-on-surface-variant); font-size: 12px; }
+/* Modal Lightbox */
+.modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7); display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
+.modal-backdrop.show { display: flex; }
+.modal-window { background: #ffffff; border-radius: 8px; max-width: 96vw; max-height: 94vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2); }
+.modal-header { height: 48px; padding: 0 16px; border-bottom: 1px solid var(--md-sys-color-outline-variant); display: flex; align-items: center; justify-content: space-between; }
+.modal-title { font-family: "Roboto Mono", monospace; font-size: 13px; font-weight: 500; color: var(--md-sys-color-on-surface); }
+.modal-close { background: none; border: none; font-size: 18px; line-height: 1; padding: 4px 8px; cursor: pointer; border-radius: 4px; color: var(--md-sys-color-on-surface-variant); }
+.modal-close:hover { background: var(--md-sys-color-surface-container); color: var(--md-sys-color-on-surface); }
+.modal-body { padding: 12px; background: #0f172a; display: flex; align-items: center; justify-content: center; overflow: auto; }
+.modal-body img { max-width: 92vw; max-height: 82vh; object-fit: contain; display: block; }
+</style>
+</head>
+<body>
+<header class="top-app-bar">
+  <div class="app-title">Deník ZZA — Vizuální matice testů</div>
+  <div class="app-meta">Suite: jursky_park</div>
+</header>
+<main class="main-content">
+  <div class="metrics-bar">
+    <div class="metric-item"><div class="metric-label">Celkem kontrol</div><div class="metric-value">37</div></div>
+    <div class="metric-item"><div class="metric-label">Windows (Desktop)</div><div class="metric-value">17</div></div>
+    <div class="metric-item"><div class="metric-label">Android (Mobil)</div><div class="metric-value">33</div></div>
+    <div class="metric-item"><div class="metric-label">Shodné páry</div><div class="metric-value">13</div></div>
+  </div>
+  <div class="toolbar">
+    <div class="filter-group">
+      <input type="text" id="filterInput" class="search-box" placeholder="Hledat milník nebo obrazovku..." oninput="filterRows()">
+      <span id="filteredCount"></span>
+    </div>
+    <div class="view-toggle">
+      <button class="toggle-btn active" id="btnBoth" onclick="setViewMode('both')">Obě platformy</button>
+      <button class="toggle-btn" id="btnWin" onclick="setViewMode('win')">Pouze Desktop</button>
+      <button class="toggle-btn" id="btnAndroid" onclick="setViewMode('android')">Pouze Mobil</button>
+    </div>
+  </div>
+  <div class="row-card" data-name="01_event_list_empty">
+    <div class="row-header">
+      <span class="row-title">01_event_list_empty</span>
+      <div style="display: flex; gap: 6px;">
+        <span class="tag tag-match">Kompletní pár</span>
+      </div>
+    </div>
+    <div class="screens-split">
+      <div class="screen-col col-win">
+        <div class="col-legend"><span>Windows (Desktop)</span><span>35.7 KB</span></div>
+        <div class="img-box" onclick="showModal('windows/jursky_park/01_event_list_empty.png', '01_event_list_empty (Windows Desktop)')">
+          <img src="windows/jursky_park/01_event_list_empty.png" alt="01_event_list_empty Desktop" loading="lazy">
+        </div>
+      </div>
+      <div class="screen-col col-android">
+        <div class="col-legend"><span>Android (Mobil)</span><span>34.1 KB</span></div>
+        <div class="img-box" onclick="showModal('android/jursky_park/01_event_list_empty.png', '01_event_list_empty (Android Mobil)')">
+          <img src="android/jursky_park/01_event_list_empty.png" alt="01_event_list_empty Mobil" loading="lazy">
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row-card" data-name="01b_drawer_fresh_start_locked">
+    <div class="row-header">
+      <span class="row-title">01b_drawer_fresh_start_locked</span>
+      <div style="display: flex; gap: 6px;">
+        <span class="tag tag-match">Kompletní pár</span>
+      </div>
+    </div>
+    <div class="screens-split">
+      <div class="screen-col col-win">
+        <div class="col-legend"><span>Windows (Desktop)</span><span>103.7 KB</span></div>
+        <div class="img-box" onclick="showModal('windows/jursky_park/01b_drawer_fresh_start_locked.png', '01b_drawer_fresh_start_locked (Windows Desktop)')">
+          <img src="windows/jursky_park/01b_drawer_fresh_start_locked.png" alt="01b_drawer_fresh_start_locked Desktop" loading="lazy">
+        </div>
+      </div>
+      <div class="screen-col col-android">
+        <div class="col-legend"><span>Android (Mobil)</span><span>68.7 KB</span></div>
+        <div class="img-box" onclick="showModal('android/jursky_park/01b_drawer_fresh_start_locked.png', '01b_drawer_fresh_start_locked (Android Mobil)')">
+          <img src="android/jursky_park/01b_drawer_fresh_start_locked.png" alt="01b_drawer_fresh_start_locked Mobil" loading="lazy">
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row-card" data-name="02_event_editor_empty">
+    <div class="row-header">
+      <span class="row-title">02_event_editor_empty</span>
+      <div style="display: flex; gap: 6px;">
+        <span class="tag tag-match">Kompletní pár</span>
+      </div>
+    </div>
+    <div class="screens-split">
+      <div class="screen-col col-win">
+        <div class="col-legend"><span>Windows (Desktop)</span><span>34.4 KB</span></div>
+        <div class="img-box" onclick="showModal('windows/jursky_park/02_event_editor_empty.png', '02_event_editor_empty (Windows Desktop)')">
+          <img src="windows/jursky_park/02_event_editor_empty.png" alt="02_event_editor_empty Desktop" loading="lazy">
+        </div>
+      </div>
+      <div class="screen-col col-android">
+        <div class="col-legend"><span>Android (Mobil)</span><span>31.7 KB</span></div>
+        <div class="img-box" onclick="showModal('android/jursky_park/02_event_editor_empty.png', '02_event_editor_empty (Android Mobil)')">
+          <img src="android/jursky_park/02_event_editor_empty.png" alt="02_event_editor_empty Mobil" loading="lazy">
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row-card" data-name="03_event_editor_filled">
+    <div class="row-header">
+      <span class="row-title">03_event_editor_filled</span>
+      <div style="display: flex; gap: 6px;">
+        <span class="tag tag-match">Kompletní pár</span>
+      </div>
+    </div>
+    <div class="screens-split">
+      <div class="screen-col col-win">
+        <div class="col-legend"><span>Windows (Desktop)</span><span>46.1 KB</span></div>
+        <div class="img-box" onclick="showModal('windows/jursky_park/03_event_editor_filled.png', '03_event_editor_filled (Windows Desktop)')">
+          <img src="windows/jursky_park/03_event_editor_filled.png" alt="03_event_editor_filled Desktop" loading="lazy">
+        </div>
+      </div>
+      <div class="screen-col col-android">
+        <div class="col-legend"><span>Android (Mobil)</span><span>48.0 KB</span></div>
+        <div class="img-box" onclick="showModal('android/jursky_park/03_event_editor_filled.png', '03_event_editor_filled (Android Mobil)')">
+          <img src="android/jursky_park/03_event_editor_filled.png" alt="03_event_editor_filled Mobil" loading="lazy">
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row-card" data-name="04_event_list_populated">
+    <div class="row-header">
+      <span class="row-title">04_event_list_populated</span>
+      <div style="display: flex; gap: 6px;">
+        <span class="tag tag-match">Kompletní pár</span>
+      </div>
+    </div>
+    <div class="screens-split">
+      <div class="screen-col col-win">
+        <div class="col-legend"><span>Windows (Desktop)</span><span>33.8 KB</span></div>
+        <div class="img-box" onclick="showModal('windows/jursky_park/04_event_list_populated.png', '04_event_list_populated (Windows Desktop)')">
+          <img src="windows/jursky_park/04_event_list_populated.png" alt="04_event_list_populated Desktop" loading="lazy">
+        </div>
+      </div>
+      <div class="screen-col col-android">
+        <div class="col-legend"><span>Android (Mobil)</span><span>34.2 KB</span></div>
+        <div class="img-box" onclick="showModal('android/jursky_park/04_event_list_populated.png', '04_event_list_populated (Android Mobil)')">
+          <img src="android/jursky_park/04_event_list_populated.png" alt="04_event_list_populated Mobil" loading="lazy">
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row-card" data-name="04b_drawer_event_selected">
+    <div class="row-header">
+      <span class="row-title">04b_drawer_event_selected</span>
+      <div style="display: flex; gap: 6px;">
+        <span class="tag tag-match">Kompletní pár</span>
+      </div>
+    </div>
+    <div class="screens-split">
+      <div class="screen-col col-win">
+        <div class="col-legend"><span>Windows (Desktop)</span><span>83.6 KB</span></div>
+        <div class="img-box" onclick="showModal('windows/jursky_park/04b_drawer_event_selected.png', '04b_drawer_event_selected (Windows Desktop)')">
+          <img src="windows/jursky_park/04b_drawer_event_selected.png" alt="04b_drawer_event_selected Desktop" loading="lazy">
+        </div>
+      </div>
+      <div class="screen-col col-android">
+        <div class="col-legend"><span>Android (Mobil)</span><span>58.1 KB</span></div>
+        <div class="img-box" onclick="showModal('android/jursky_park/04b_drawer_event_selected.png', '04b_drawer_event_selected (Android Mobil)')">
+          <img src="android/jursky_park/04b_drawer_event_selected.png" alt="04b_drawer_event_selected Mobil" loading="lazy">
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row-card" data-name="05_event_detail_empty">
+    <div class="row-header">
+      <span class="row-title">05_event_detail_empty</span>
+      <div style="display: flex; gap: 6px;">
+        <span class="tag tag-match">Kompletní pár</span>
+      </div>
+    </div>
+    <div class="screens-split">
+      <div class="screen-col col-win">
+        <div class="col-legend"><span>Windows (Desktop)</span><span>66.6 KB</span></div>
+        <div class="img-box" onclick="showModal('windows/jursky_park/05_event_detail_empty.png', '05_event_detail_empty (Windows Desktop)')">
+          <img src="windows/jursky_park/05_event_detail_empty.png" alt="05_event_detail_empty Desktop" loading="lazy">
+        </div>
+      </div>
+      <div class="screen-col col-android">
+        <div class="col-legend"><span>Android (Mobil)</span><span>74.9 KB</span></div>
+        <div class="img-box" onclick="showModal('android/jursky_park/05_event_detail_empty.png', '05_event_detail_empty (Android Mobil)')">
+          <img src="android/jursky_park/05_event_detail_empty.png" alt="05_event_detail_empty Mobil" loading="lazy">
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row-card" data-name="06_participant_editor_empty">
+    <div class="row-header">
+      <span class="row-title">06_participant_editor_empty</span>
+      <div style="display: flex; gap: 6px;">
+        <span class="tag tag-match">Kompletní pár</span>
+      </div>
+    </div>
+    <div class="screens-split">
+      <div class="screen-col col-win">
+        <div class="col-legend"><span>Windows (Desktop)</span><span>75.4 KB</span></div>
+        <div class="img-box" onclick="showModal('windows/jursky_park/06_participant_editor_empty.png', '06_participant_editor_empty (Windows Desktop)')">
+          <img src="windows/jursky_park/06_participant_editor_empty.png" alt="06_participant_editor_empty Desktop" loading="lazy">
+        </div>
+      </div>
+      <div class="screen-col col-android">
+        <div class="col-legend"><span>Android (Mobil)</span><span>80.2 KB</span></div>
+        <div class="img-box" onclick="showModal('android/jursky_park/06_participant_editor_empty.png', '06_participant_editor_empty (Android Mobil)')">
+          <img src="android/jursky_park/06_participant_editor_empty.png" alt="06_participant_editor_empty Mobil" loading="lazy">
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row-card" data-name="07_participant_editor_filled">
+    <div class="row-header">
+      <span class="row-title">07_participant_editor_filled</span>
+      <div style="display: flex; gap: 6px;">
+        <span class="tag tag-match">Kompletní pár</span>
+      </div>
+    </div>
+    <div class="screens-split">
+      <div class="screen-col col-win">
+        <div class="col-legend"><span>Windows (Desktop)</span><span>95.6 KB</span></div>
+        <div class="img-box" onclick="showModal('windows/jursky_park/07_participant_editor_filled.png', '07_participant_editor_filled (Windows Desktop)')">
+          <img src="windows/jursky_park/07_participant_editor_filled.png" alt="07_participant_editor_filled Desktop" loading="lazy">
+        </div>
+      </div>
+      <div class="screen-col col-android">
+        <div class="col-legend"><span>Android (Mobil)</span><span>53.1 KB</span></div>
+        <div class="img-box" onclick="showModal('android/jursky_park/07_participant_editor_filled.png', '07_participant_editor_filled (Android Mobil)')">
+          <img src="android/jursky_park/07_participant_editor_filled.png" alt="07_participant_editor_filled Mobil" loading="lazy">
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row-card" data-name="07b_participant_editor_chip_input">
+    <div class="row-header">
+      <span class="row-title">07b_participant_editor_chip_input</span>
+      <div style="display: flex; gap: 6px;">
+        <span class="tag tag-match">Kompletní pár</span>
+      </div>
+    </div>
+    <div class="screens-split">
+      <div class="screen-col col-win">
+        <div class="col-legend"><span>Windows (Desktop)</span><span>100.4 KB</span></div>
+        <div class="img-box" onclick="showModal('windows/jursky_park/07b_participant_editor_chip_input.png', '07b_participant_editor_chip_input (Windows Desktop)')">
+          <img src="windows/jursky_park/07b_participant_editor_chip_input.png" alt="07b_participant_editor_chip_input Desktop" loading="lazy">
+        </div>
+      </div>
+      <div class="screen-col col-android">
+        <div class="col-legend"><span>Android (Mobil)</span><span>74.6 KB</span></div>
+        <div class="img-box" onclick="showModal('android/jursky_park/07b_participant_editor_chip_input.png', '07b_participant_editor_chip_input (Android Mobil)')">
+          <img src="android/jursky_park/07b_participant_editor_chip_input.png" alt="07b_participant_editor_chip_input Mobil" loading="lazy">
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row-card" data-name="08_event_detail_populated">
+    <div class="row-header">
+      <span class="row-title">08_event_detail_populated</span>
+      <div style="display: flex; gap: 6px;">
+        <span class="tag tag-match">Kompletní pár</span>
+      </div>
+    </div>
+    <div class="screens-split">
+      <div class="screen-col col-win">
+        <div class="col-legend"><span>Windows (Desktop)</span><span>86.0 KB</span></div>
+        <div class="img-box" onclick="showModal('windows/jursky_park/08_event_detail_populated.png', '08_event_detail_populated (Windows Desktop)')">
+          <img src="windows/jursky_park/08_event_detail_populated.png" alt="08_event_detail_populated Desktop" loading="lazy">
+        </div>
+      </div>
+      <div class="screen-col col-android">
+        <div class="col-legend"><span>Android (Mobil)</span><span>112.1 KB</span></div>
+        <div class="img-box" onclick="showModal('android/jursky_park/08_event_detail_populated.png', '08_event_detail_populated (Android Mobil)')">
+          <img src="android/jursky_park/08_event_detail_populated.png" alt="08_event_detail_populated Mobil" loading="lazy">
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row-card" data-name="08b_event_detail_search_filtered">
+    <div class="row-header">
+      <span class="row-title">08b_event_detail_search_filtered</span>
+      <div style="display: flex; gap: 6px;">
+        <span class="tag tag-missing">Chybí Windows</span>
+      </div>
+    </div>
+    <div class="screens-split">
+      <div class="screen-col col-win">
+        <div class="col-legend"><span>Windows (Desktop)</span><span></span></div>
+        <div class="missing-pane">Snímek nenalezen</div>
+      </div>
+      <div class="screen-col col-android">
+        <div class="col-legend"><span>Android (Mobil)</span><span>64.9 KB</span></div>
+        <div class="img-box" onclick="showModal('android/jursky_park/08b_event_detail_search_filtered.png', '08b_event_detail_search_filtered (Android Mobil)')">
+          <img src="android/jursky_park/08b_event_detail_search_filtered.png" alt="08b_event_detail_search_filtered Mobil" loading="lazy">
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row-card" data-name="08b_event_detail_search_results">
+    <div class="row-header">
+      <span class="row-title">08b_event_detail_search_results</span>
+      <div style="display: flex; gap: 6px;">
+        <span class="tag tag-missing">Chybí Android</span>
+      </div>
+    </div>
+    <div class="screens-split">
+      <div class="screen-col col-win">
+        <div class="col-legend"><span>Windows (Desktop)</span><span>83.1 KB</span></div>
+        <div class="img-box" onclick="showModal('windows/jursky_park/08b_event_detail_search_results.png', '08b_event_detail_search_results (Windows Desktop)')">
+          <img src="windows/jursky_park/08b_event_detail_search_results.png" alt="08b_event_detail_search_results Desktop" loading="lazy">
+        </div>
+      </div>
+      <div class="screen-col col-android">
+        <div class="col-legend"><span>Android (Mobil)</span><span></span></div>
+        <div class="missing-pane">Snímek nenalezen</div>
+      </div>
+    </div>
+  </div>
+  <div class="row-card" data-name="08c_drawer_workflow_unlocked">
+    <div class="row-header">
+      <span class="row-title">08c_drawer_workflow_unlocked</span>
+      <div style="display: flex; gap: 6px;">
+        <span class="tag tag-missing">Chybí Windows</span>
+      </div>
+    </div>
+    <div class="screens-split">
+      <div class="screen-col col-win">
+        <div class="col-legend"><span>Windows (Desktop)</span><span></span></div>
+        <div class="missing-pane">Snímek nenalezen</div>
+      </div>
+      <div class="screen-col col-android">
+        <div class="col-legend"><span>Android (Mobil)</span><span>64.6 KB</span></div>
+        <div class="img-box" onclick="showModal('android/jursky_park/08c_drawer_workflow_unlocked.png', '08c_drawer_workflow_unlocked (Android Mobil)')">
+          <img src="android/jursky_park/08c_drawer_workflow_unlocked.png" alt="08c_drawer_workflow_unlocked Mobil" loading="lazy">
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row-card" data-name="08c_event_detail_search_empty">
+    <div class="row-header">
+      <span class="row-title">08c_event_detail_search_empty</span>
+      <div style="display: flex; gap: 6px;">
+        <span class="tag tag-missing">Chybí Android</span>
+      </div>
+    </div>
+    <div class="screens-split">
+      <div class="screen-col col-win">
+        <div class="col-legend"><span>Windows (Desktop)</span><span>58.8 KB</span></div>
+        <div class="img-box" onclick="showModal('windows/jursky_park/08c_event_detail_search_empty.png', '08c_event_detail_search_empty (Windows Desktop)')">
+          <img src="windows/jursky_park/08c_event_detail_search_empty.png" alt="08c_event_detail_search_empty Desktop" loading="lazy">
+        </div>
+      </div>
+      <div class="screen-col col-android">
+        <div class="col-legend"><span>Android (Mobil)</span><span></span></div>
+        <div class="missing-pane">Snímek nenalezen</div>
+      </div>
+    </div>
+  </div>
+  <div class="row-card" data-name="08d_drawer_workflow_unlocked">
+    <div class="row-header">
+      <span class="row-title">08d_drawer_workflow_unlocked</span>
+      <div style="display: flex; gap: 6px;">
+        <span class="tag tag-missing">Chybí Android</span>
+      </div>
+    </div>
+    <div class="screens-split">
+      <div class="screen-col col-win">
+        <div class="col-legend"><span>Windows (Desktop)</span><span>102.9 KB</span></div>
+        <div class="img-box" onclick="showModal('windows/jursky_park/08d_drawer_workflow_unlocked.png', '08d_drawer_workflow_unlocked (Windows Desktop)')">
+          <img src="windows/jursky_park/08d_drawer_workflow_unlocked.png" alt="08d_drawer_workflow_unlocked Desktop" loading="lazy">
+        </div>
+      </div>
+      <div class="screen-col col-android">
+        <div class="col-legend"><span>Android (Mobil)</span><span></span></div>
+        <div class="missing-pane">Snímek nenalezen</div>
+      </div>
+    </div>
+  </div>
+  <div class="row-card" data-name="08d_participant_list_directory">
+    <div class="row-header">
+      <span class="row-title">08d_participant_list_directory</span>
+      <div style="display: flex; gap: 6px;">
+        <span class="tag tag-missing">Chybí Windows</span>
+      </div>
+    </div>
+    <div class="screens-split">
+      <div class="screen-col col-win">
+        <div class="col-legend"><span>Windows (Desktop)</span><span></span></div>
+        <div class="missing-pane">Snímek nenalezen</div>
+      </div>
+      <div class="screen-col col-android">
+        <div class="col-legend"><span>Android (Mobil)</span><span>95.7 KB</span></div>
+        <div class="img-box" onclick="showModal('android/jursky_park/08d_participant_list_directory.png', '08d_participant_list_directory (Android Mobil)')">
+          <img src="android/jursky_park/08d_participant_list_directory.png" alt="08d_participant_list_directory Mobil" loading="lazy">
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row-card" data-name="08e_participant_list_directory">
+    <div class="row-header">
+      <span class="row-title">08e_participant_list_directory</span>
+      <div style="display: flex; gap: 6px;">
+        <span class="tag tag-missing">Chybí Android</span>
+      </div>
+    </div>
+    <div class="screens-split">
+      <div class="screen-col col-win">
+        <div class="col-legend"><span>Windows (Desktop)</span><span>78.9 KB</span></div>
+        <div class="img-box" onclick="showModal('windows/jursky_park/08e_participant_list_directory.png', '08e_participant_list_directory (Windows Desktop)')">
+          <img src="windows/jursky_park/08e_participant_list_directory.png" alt="08e_participant_list_directory Desktop" loading="lazy">
+        </div>
+      </div>
+      <div class="screen-col col-android">
+        <div class="col-legend"><span>Android (Mobil)</span><span></span></div>
+        <div class="missing-pane">Snímek nenalezen</div>
+      </div>
+    </div>
+  </div>
+  <div class="row-card" data-name="09_intake_form_empty">
+    <div class="row-header">
+      <span class="row-title">09_intake_form_empty</span>
+      <div style="display: flex; gap: 6px;">
+        <span class="tag tag-match">Kompletní pár</span>
+      </div>
+    </div>
+    <div class="screens-split">
+      <div class="screen-col col-win">
+        <div class="col-legend"><span>Windows (Desktop)</span><span>94.7 KB</span></div>
+        <div class="img-box" onclick="showModal('windows/jursky_park/09_intake_form_empty.png', '09_intake_form_empty (Windows Desktop)')">
+          <img src="windows/jursky_park/09_intake_form_empty.png" alt="09_intake_form_empty Desktop" loading="lazy">
+        </div>
+      </div>
+      <div class="screen-col col-android">
+        <div class="col-legend"><span>Android (Mobil)</span><span>80.2 KB</span></div>
+        <div class="img-box" onclick="showModal('android/jursky_park/09_intake_form_empty.png', '09_intake_form_empty (Android Mobil)')">
+          <img src="android/jursky_park/09_intake_form_empty.png" alt="09_intake_form_empty Mobil" loading="lazy">
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row-card" data-name="10_intake_form_autocomplete_open">
+    <div class="row-header">
+      <span class="row-title">10_intake_form_autocomplete_open</span>
+      <div style="display: flex; gap: 6px;">
+        <span class="tag tag-match">Kompletní pár</span>
+      </div>
+    </div>
+    <div class="screens-split">
+      <div class="screen-col col-win">
+        <div class="col-legend"><span>Windows (Desktop)</span><span>102.6 KB</span></div>
+        <div class="img-box" onclick="showModal('windows/jursky_park/10_intake_form_autocomplete_open.png', '10_intake_form_autocomplete_open (Windows Desktop)')">
+          <img src="windows/jursky_park/10_intake_form_autocomplete_open.png" alt="10_intake_form_autocomplete_open Desktop" loading="lazy">
+        </div>
+      </div>
+      <div class="screen-col col-android">
+        <div class="col-legend"><span>Android (Mobil)</span><span>99.0 KB</span></div>
+        <div class="img-box" onclick="showModal('android/jursky_park/10_intake_form_autocomplete_open.png', '10_intake_form_autocomplete_open (Android Mobil)')">
+          <img src="android/jursky_park/10_intake_form_autocomplete_open.png" alt="10_intake_form_autocomplete_open Mobil" loading="lazy">
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row-card" data-name="11_intake_form_filled_showcase">
+    <div class="row-header">
+      <span class="row-title">11_intake_form_filled_showcase</span>
+      <div style="display: flex; gap: 6px;">
+        <span class="tag tag-missing">Chybí Windows</span>
+      </div>
+    </div>
+    <div class="screens-split">
+      <div class="screen-col col-win">
+        <div class="col-legend"><span>Windows (Desktop)</span><span></span></div>
+        <div class="missing-pane">Snímek nenalezen</div>
+      </div>
+      <div class="screen-col col-android">
+        <div class="col-legend"><span>Android (Mobil)</span><span>108.5 KB</span></div>
+        <div class="img-box" onclick="showModal('android/jursky_park/11_intake_form_filled_showcase.png', '11_intake_form_filled_showcase (Android Mobil)')">
+          <img src="android/jursky_park/11_intake_form_filled_showcase.png" alt="11_intake_form_filled_showcase Mobil" loading="lazy">
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row-card" data-name="11b_intake_document_preview">
+    <div class="row-header">
+      <span class="row-title">11b_intake_document_preview</span>
+      <div style="display: flex; gap: 6px;">
+        <span class="tag tag-missing">Chybí Windows</span>
+      </div>
+    </div>
+    <div class="screens-split">
+      <div class="screen-col col-win">
+        <div class="col-legend"><span>Windows (Desktop)</span><span></span></div>
+        <div class="missing-pane">Snímek nenalezen</div>
+      </div>
+      <div class="screen-col col-android">
+        <div class="col-legend"><span>Android (Mobil)</span><span>371.9 KB</span></div>
+        <div class="img-box" onclick="showModal('android/jursky_park/11b_intake_document_preview.png', '11b_intake_document_preview (Android Mobil)')">
+          <img src="android/jursky_park/11b_intake_document_preview.png" alt="11b_intake_document_preview Mobil" loading="lazy">
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row-card" data-name="12_participant_detail_profile">
+    <div class="row-header">
+      <span class="row-title">12_participant_detail_profile</span>
+      <div style="display: flex; gap: 6px;">
+        <span class="tag tag-missing">Chybí Windows</span>
+      </div>
+    </div>
+    <div class="screens-split">
+      <div class="screen-col col-win">
+        <div class="col-legend"><span>Windows (Desktop)</span><span></span></div>
+        <div class="missing-pane">Snímek nenalezen</div>
+      </div>
+      <div class="screen-col col-android">
+        <div class="col-legend"><span>Android (Mobil)</span><span>101.2 KB</span></div>
+        <div class="img-box" onclick="showModal('android/jursky_park/12_participant_detail_profile.png', '12_participant_detail_profile (Android Mobil)')">
+          <img src="android/jursky_park/12_participant_detail_profile.png" alt="12_participant_detail_profile Mobil" loading="lazy">
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row-card" data-name="12b_participant_detail_records">
+    <div class="row-header">
+      <span class="row-title">12b_participant_detail_records</span>
+      <div style="display: flex; gap: 6px;">
+        <span class="tag tag-missing">Chybí Windows</span>
+      </div>
+    </div>
+    <div class="screens-split">
+      <div class="screen-col col-win">
+        <div class="col-legend"><span>Windows (Desktop)</span><span></span></div>
+        <div class="missing-pane">Snímek nenalezen</div>
+      </div>
+      <div class="screen-col col-android">
+        <div class="col-legend"><span>Android (Mobil)</span><span>119.3 KB</span></div>
+        <div class="img-box" onclick="showModal('android/jursky_park/12b_participant_detail_records.png', '12b_participant_detail_records (Android Mobil)')">
+          <img src="android/jursky_park/12b_participant_detail_records.png" alt="12b_participant_detail_records Mobil" loading="lazy">
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row-card" data-name="13_first_print_intro">
+    <div class="row-header">
+      <span class="row-title">13_first_print_intro</span>
+      <div style="display: flex; gap: 6px;">
+        <span class="tag tag-missing">Chybí Windows</span>
+      </div>
+    </div>
+    <div class="screens-split">
+      <div class="screen-col col-win">
+        <div class="col-legend"><span>Windows (Desktop)</span><span></span></div>
+        <div class="missing-pane">Snímek nenalezen</div>
+      </div>
+      <div class="screen-col col-android">
+        <div class="col-legend"><span>Android (Mobil)</span><span>299.2 KB</span></div>
+        <div class="img-box" onclick="showModal('android/jursky_park/13_first_print_intro.png', '13_first_print_intro (Android Mobil)')">
+          <img src="android/jursky_park/13_first_print_intro.png" alt="13_first_print_intro Mobil" loading="lazy">
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row-card" data-name="13b_first_print_calibration_preview">
+    <div class="row-header">
+      <span class="row-title">13b_first_print_calibration_preview</span>
+      <div style="display: flex; gap: 6px;">
+        <span class="tag tag-missing">Chybí Windows</span>
+      </div>
+    </div>
+    <div class="screens-split">
+      <div class="screen-col col-win">
+        <div class="col-legend"><span>Windows (Desktop)</span><span></span></div>
+        <div class="missing-pane">Snímek nenalezen</div>
+      </div>
+      <div class="screen-col col-android">
+        <div class="col-legend"><span>Android (Mobil)</span><span>150.9 KB</span></div>
+        <div class="img-box" onclick="showModal('android/jursky_park/13b_first_print_calibration_preview.png', '13b_first_print_calibration_preview (Android Mobil)')">
+          <img src="android/jursky_park/13b_first_print_calibration_preview.png" alt="13b_first_print_calibration_preview Mobil" loading="lazy">
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row-card" data-name="14_new_record_empty">
+    <div class="row-header">
+      <span class="row-title">14_new_record_empty</span>
+      <div style="display: flex; gap: 6px;">
+        <span class="tag tag-missing">Chybí Windows</span>
+      </div>
+    </div>
+    <div class="screens-split">
+      <div class="screen-col col-win">
+        <div class="col-legend"><span>Windows (Desktop)</span><span></span></div>
+        <div class="missing-pane">Snímek nenalezen</div>
+      </div>
+      <div class="screen-col col-android">
+        <div class="col-legend"><span>Android (Mobil)</span><span>92.2 KB</span></div>
+        <div class="img-box" onclick="showModal('android/jursky_park/14_new_record_empty.png', '14_new_record_empty (Android Mobil)')">
+          <img src="android/jursky_park/14_new_record_empty.png" alt="14_new_record_empty Mobil" loading="lazy">
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row-card" data-name="14b_new_record_autocomplete_open">
+    <div class="row-header">
+      <span class="row-title">14b_new_record_autocomplete_open</span>
+      <div style="display: flex; gap: 6px;">
+        <span class="tag tag-missing">Chybí Windows</span>
+      </div>
+    </div>
+    <div class="screens-split">
+      <div class="screen-col col-win">
+        <div class="col-legend"><span>Windows (Desktop)</span><span></span></div>
+        <div class="missing-pane">Snímek nenalezen</div>
+      </div>
+      <div class="screen-col col-android">
+        <div class="col-legend"><span>Android (Mobil)</span><span>71.7 KB</span></div>
+        <div class="img-box" onclick="showModal('android/jursky_park/14b_new_record_autocomplete_open.png', '14b_new_record_autocomplete_open (Android Mobil)')">
+          <img src="android/jursky_park/14b_new_record_autocomplete_open.png" alt="14b_new_record_autocomplete_open Mobil" loading="lazy">
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row-card" data-name="15_new_record_filled">
+    <div class="row-header">
+      <span class="row-title">15_new_record_filled</span>
+      <div style="display: flex; gap: 6px;">
+        <span class="tag tag-missing">Chybí Windows</span>
+      </div>
+    </div>
+    <div class="screens-split">
+      <div class="screen-col col-win">
+        <div class="col-legend"><span>Windows (Desktop)</span><span></span></div>
+        <div class="missing-pane">Snímek nenalezen</div>
+      </div>
+      <div class="screen-col col-android">
+        <div class="col-legend"><span>Android (Mobil)</span><span>78.0 KB</span></div>
+        <div class="img-box" onclick="showModal('android/jursky_park/15_new_record_filled.png', '15_new_record_filled (Android Mobil)')">
+          <img src="android/jursky_park/15_new_record_filled.png" alt="15_new_record_filled Mobil" loading="lazy">
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row-card" data-name="15b_new_record_history_expanded">
+    <div class="row-header">
+      <span class="row-title">15b_new_record_history_expanded</span>
+      <div style="display: flex; gap: 6px;">
+        <span class="tag tag-missing">Chybí Windows</span>
+      </div>
+    </div>
+    <div class="screens-split">
+      <div class="screen-col col-win">
+        <div class="col-legend"><span>Windows (Desktop)</span><span></span></div>
+        <div class="missing-pane">Snímek nenalezen</div>
+      </div>
+      <div class="screen-col col-android">
+        <div class="col-legend"><span>Android (Mobil)</span><span>105.9 KB</span></div>
+        <div class="img-box" onclick="showModal('android/jursky_park/15b_new_record_history_expanded.png', '15b_new_record_history_expanded (Android Mobil)')">
+          <img src="android/jursky_park/15b_new_record_history_expanded.png" alt="15b_new_record_history_expanded Mobil" loading="lazy">
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row-card" data-name="16_print_center_populated">
+    <div class="row-header">
+      <span class="row-title">16_print_center_populated</span>
+      <div style="display: flex; gap: 6px;">
+        <span class="tag tag-missing">Chybí Windows</span>
+      </div>
+    </div>
+    <div class="screens-split">
+      <div class="screen-col col-win">
+        <div class="col-legend"><span>Windows (Desktop)</span><span></span></div>
+        <div class="missing-pane">Snímek nenalezen</div>
+      </div>
+      <div class="screen-col col-android">
+        <div class="col-legend"><span>Android (Mobil)</span><span>134.6 KB</span></div>
+        <div class="img-box" onclick="showModal('android/jursky_park/16_print_center_populated.png', '16_print_center_populated (Android Mobil)')">
+          <img src="android/jursky_park/16_print_center_populated.png" alt="16_print_center_populated Mobil" loading="lazy">
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row-card" data-name="16b_person_mode_full_preview">
+    <div class="row-header">
+      <span class="row-title">16b_person_mode_full_preview</span>
+      <div style="display: flex; gap: 6px;">
+        <span class="tag tag-missing">Chybí Windows</span>
+      </div>
+    </div>
+    <div class="screens-split">
+      <div class="screen-col col-win">
+        <div class="col-legend"><span>Windows (Desktop)</span><span></span></div>
+        <div class="missing-pane">Snímek nenalezen</div>
+      </div>
+      <div class="screen-col col-android">
+        <div class="col-legend"><span>Android (Mobil)</span><span>87.5 KB</span></div>
+        <div class="img-box" onclick="showModal('android/jursky_park/16b_person_mode_full_preview.png', '16b_person_mode_full_preview (Android Mobil)')">
+          <img src="android/jursky_park/16b_person_mode_full_preview.png" alt="16b_person_mode_full_preview Mobil" loading="lazy">
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row-card" data-name="16c_person_mode_append_preview">
+    <div class="row-header">
+      <span class="row-title">16c_person_mode_append_preview</span>
+      <div style="display: flex; gap: 6px;">
+        <span class="tag tag-missing">Chybí Windows</span>
+      </div>
+    </div>
+    <div class="screens-split">
+      <div class="screen-col col-win">
+        <div class="col-legend"><span>Windows (Desktop)</span><span></span></div>
+        <div class="missing-pane">Snímek nenalezen</div>
+      </div>
+      <div class="screen-col col-android">
+        <div class="col-legend"><span>Android (Mobil)</span><span>108.3 KB</span></div>
+        <div class="img-box" onclick="showModal('android/jursky_park/16c_person_mode_append_preview.png', '16c_person_mode_append_preview (Android Mobil)')">
+          <img src="android/jursky_park/16c_person_mode_append_preview.png" alt="16c_person_mode_append_preview Mobil" loading="lazy">
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row-card" data-name="16d_aggregated_print_checklist">
+    <div class="row-header">
+      <span class="row-title">16d_aggregated_print_checklist</span>
+      <div style="display: flex; gap: 6px;">
+        <span class="tag tag-missing">Chybí Windows</span>
+      </div>
+    </div>
+    <div class="screens-split">
+      <div class="screen-col col-win">
+        <div class="col-legend"><span>Windows (Desktop)</span><span></span></div>
+        <div class="missing-pane">Snímek nenalezen</div>
+      </div>
+      <div class="screen-col col-android">
+        <div class="col-legend"><span>Android (Mobil)</span><span>99.4 KB</span></div>
+        <div class="img-box" onclick="showModal('android/jursky_park/16d_aggregated_print_checklist.png', '16d_aggregated_print_checklist (Android Mobil)')">
+          <img src="android/jursky_park/16d_aggregated_print_checklist.png" alt="16d_aggregated_print_checklist Mobil" loading="lazy">
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row-card" data-name="16e_print_state_management">
+    <div class="row-header">
+      <span class="row-title">16e_print_state_management</span>
+      <div style="display: flex; gap: 6px;">
+        <span class="tag tag-missing">Chybí Windows</span>
+      </div>
+    </div>
+    <div class="screens-split">
+      <div class="screen-col col-win">
+        <div class="col-legend"><span>Windows (Desktop)</span><span></span></div>
+        <div class="missing-pane">Snímek nenalezen</div>
+      </div>
+      <div class="screen-col col-android">
+        <div class="col-legend"><span>Android (Mobil)</span><span>179.5 KB</span></div>
+        <div class="img-box" onclick="showModal('android/jursky_park/16e_print_state_management.png', '16e_print_state_management (Android Mobil)')">
+          <img src="android/jursky_park/16e_print_state_management.png" alt="16e_print_state_management Mobil" loading="lazy">
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row-card" data-name="16f_print_state_dialog">
+    <div class="row-header">
+      <span class="row-title">16f_print_state_dialog</span>
+      <div style="display: flex; gap: 6px;">
+        <span class="tag tag-missing">Chybí Windows</span>
+      </div>
+    </div>
+    <div class="screens-split">
+      <div class="screen-col col-win">
+        <div class="col-legend"><span>Windows (Desktop)</span><span></span></div>
+        <div class="missing-pane">Snímek nenalezen</div>
+      </div>
+      <div class="screen-col col-android">
+        <div class="col-legend"><span>Android (Mobil)</span><span>218.3 KB</span></div>
+        <div class="img-box" onclick="showModal('android/jursky_park/16f_print_state_dialog.png', '16f_print_state_dialog (Android Mobil)')">
+          <img src="android/jursky_park/16f_print_state_dialog.png" alt="16f_print_state_dialog Mobil" loading="lazy">
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row-card" data-name="17_print_center_empty">
+    <div class="row-header">
+      <span class="row-title">17_print_center_empty</span>
+      <div style="display: flex; gap: 6px;">
+        <span class="tag tag-missing">Chybí Windows</span>
+      </div>
+    </div>
+    <div class="screens-split">
+      <div class="screen-col col-win">
+        <div class="col-legend"><span>Windows (Desktop)</span><span></span></div>
+        <div class="missing-pane">Snímek nenalezen</div>
+      </div>
+      <div class="screen-col col-android">
+        <div class="col-legend"><span>Android (Mobil)</span><span>132.6 KB</span></div>
+        <div class="img-box" onclick="showModal('android/jursky_park/17_print_center_empty.png', '17_print_center_empty (Android Mobil)')">
+          <img src="android/jursky_park/17_print_center_empty.png" alt="17_print_center_empty Mobil" loading="lazy">
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+<div id="imageModal" class="modal-backdrop" onclick="onBackdropClick(event)">
+  <div class="modal-window">
+    <div class="modal-header">
+      <span id="modalCaption" class="modal-title"></span>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <img id="modalImg" src="" alt="Detail snímku">
+    </div>
+  </div>
+</div>
+<script>
+function showModal(src, title) {
+  document.getElementById("modalImg").src = src;
+  document.getElementById("modalCaption").textContent = title;
+  document.getElementById("imageModal").classList.add("show");
+  document.body.style.overflow = "hidden";
+}
+function closeModal() {
+  document.getElementById("imageModal").classList.remove("show");
+  document.body.style.overflow = "";
+}
+function onBackdropClick(e) {
+  if (e.target.id === "imageModal") closeModal();
+}
+document.addEventListener("keydown", function(e) {
+  if (e.key === "Escape") closeModal();
+});
+function filterRows() {
+  const query = document.getElementById("filterInput").value.toLowerCase().trim();
+  const rows = document.querySelectorAll(".row-card");
+  let visible = 0;
+  rows.forEach(r => {
+    const match = r.getAttribute("data-name").toLowerCase().includes(query);
+    r.style.display = match ? "" : "none";
+    if (match) visible++;
+  });
+  const countElem = document.getElementById("filteredCount");
+  countElem.textContent = query ? `(Zobrazeno: ${visible})` : "";
+}
+function setViewMode(mode) {
+  document.querySelectorAll(".toggle-btn").forEach(b => b.classList.remove("active"));
+  if (mode === "both") {
+    document.getElementById("btnBoth").classList.add("active");
+    document.querySelectorAll(".screens-split").forEach(s => s.style.gridTemplateColumns = "1fr 1fr");
+    document.querySelectorAll(".col-win").forEach(c => c.style.display = "");
+    document.querySelectorAll(".col-android").forEach(c => c.style.display = "");
+  } else if (mode === "win") {
+    document.getElementById("btnWin").classList.add("active");
+    document.querySelectorAll(".screens-split").forEach(s => s.style.gridTemplateColumns = "1fr");
+    document.querySelectorAll(".col-win").forEach(c => c.style.display = "");
+    document.querySelectorAll(".col-android").forEach(c => c.style.display = "none");
+  } else if (mode === "android") {
+    document.getElementById("btnAndroid").classList.add("active");
+    document.querySelectorAll(".screens-split").forEach(s => s.style.gridTemplateColumns = "1fr");
+    document.querySelectorAll(".col-win").forEach(c => c.style.display = "none");
+    document.querySelectorAll(".col-android").forEach(c => c.style.display = "");
+  }
+}
+</script>
+</body>
+</html>

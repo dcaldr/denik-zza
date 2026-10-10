@@ -5,6 +5,8 @@ db.sqlite
 lib/input/scratchpad.dart
 pubspec.lock
 **/pubspec.lock
+/test_outputs/
+!/test_outputs/screenshots/gallery.html
 
 # Test database files + test output files
 /test/test_dbs/
@@ -140,6 +142,5 @@ coverage
 docs/reports/
 docs/reports/**
 /desktop.ini
-/test_outputs/
 windows/flutter/generated_plugin_registrant.cc
 dist/

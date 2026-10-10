@@ -43,21 +43,37 @@ typedef ScreenshotCallback = Future<void> Function(String filename, String scree
 
 const jurskyParkScreenshotPlan = <(String filename, String screenName)>[
   ('01_event_list_empty', 'EventListScreen'),
+  ('01b_drawer_fresh_start_locked', 'AppDrawer'),
   ('02_event_editor_empty', 'EventEditorScreen'),
   ('03_event_editor_filled', 'EventEditorScreen'),
   ('04_event_list_populated', 'EventListScreen'),
+  ('04b_drawer_event_selected', 'AppDrawer'),
   ('05_event_detail_empty', 'EventDetailScreen'),
   ('06_participant_editor_empty', 'ParticipantEditorScreen'),
+  ('07b_participant_editor_chip_input', 'ParticipantEditorScreen'),
   ('07_participant_editor_filled', 'ParticipantEditorScreen'),
   ('08_event_detail_populated', 'EventDetailScreen'),
+  ('08b_event_detail_search_filtered', 'EventDetailScreen'),
+  ('08c_drawer_workflow_unlocked', 'AppDrawer'),
+  ('08d_participant_list_directory', 'ParticipantListScreen'),
   ('09_intake_form_empty', 'NewIntakeFormImprovedScreen'),
   ('10_intake_form_autocomplete_open', 'NewIntakeFormImprovedScreen'),
   ('11_intake_form_filled_showcase', 'NewIntakeFormImprovedScreen'),
-  ('12_participant_detail_showcase', 'ParticipantDetailScreen'),
-  ('13_first_print_showcase', 'FirstPrintScreen'),
+  ('11b_intake_document_preview', 'FileViewerScreen'),
+  ('12_participant_detail_profile', 'ParticipantDetailScreen'),
+  ('12b_participant_detail_records', 'ParticipantDetailScreen'),
+  ('13_first_print_intro', 'FirstPrintScreen'),
+  ('13b_first_print_calibration_preview', 'FirstPrintScreen'),
   ('14_new_record_empty', 'NewRecordPageScreen'),
+  ('14b_new_record_autocomplete_open', 'NewRecordPageScreen'),
   ('15_new_record_filled', 'NewRecordPageScreen'),
+  ('15b_new_record_history_expanded', 'NewRecordPageScreen'),
   ('16_print_center_populated', 'PrintCenterScreen'),
+  ('16b_person_mode_full_preview', 'PersonAndModeFlowPage'),
+  ('16c_person_mode_append_preview', 'PersonAndModeFlowPage'),
+  ('16e_print_state_management', 'PrintStateManagementPage'),
+  ('16f_print_state_dialog', 'PrintStateManagementPage'),
+  ('16d_aggregated_print_checklist', 'AggregatedPrintPage'),
   ('17_print_center_empty', 'PrintCenterScreen'),
 ];
 
@@ -167,6 +183,10 @@ Future<void> runJurskyParkWorkflow({
     observer?.clearHistory();
     if (screenshotCallback != null) {
       await screenshotCallback('01_event_list_empty', 'EventListScreen');
+      await dashboard.openDrawer();
+      await screenshotCallback('01b_drawer_fresh_start_locked', 'AppDrawer');
+      await tester.binding.handlePopRoute();
+      await boundedSettle(tester);
     }
   });
 
@@ -190,7 +210,22 @@ Future<void> runJurskyParkWorkflow({
         timeout: const Duration(seconds: 15));
 
     if (screenshotCallback != null) {
-      await screenshotCallback('04_event_list_populated', 'EventDetailScreen');
+      // Fix 04/05 duplicate: navigate back to EventList to capture populated event card
+      await dashboard.navigateToEventList();
+      await dashboard.waitForText(jurskyParkEvent.title);
+      await screenshotCallback('04_event_list_populated', 'EventListScreen');
+
+      // 04b: Capture drawer with active event selected
+      await dashboard.openDrawer();
+      await screenshotCallback('04b_drawer_event_selected', 'AppDrawer');
+      await tester.binding.handlePopRoute();
+      await boundedSettle(tester);
+
+      // Enter event detail for 05
+      await dashboard.tapEvent(jurskyParkEvent.title);
+      await eventDetail.verifyPageShown();
+      await eventDetail.waitForKey('EventDetail_addButton');
+      await screenshotCallback('05_event_detail_empty', 'EventDetailScreen');
     }
 
     // ✅ DB VERIFICATION
@@ -201,10 +236,6 @@ Future<void> runJurskyParkWorkflow({
     // Already on ActionDetail from event creation — verify and proceed
     await eventDetail.verifyPageShown();
     await eventDetail.waitForKey('EventDetail_addButton');
-
-    if (screenshotCallback != null) {
-      await screenshotCallback('05_event_detail_empty', 'EventDetailScreen');
-    }
 
     await eventDetail.tapAddParticipant();
     await participantEditor.waitForFormReady();
@@ -283,6 +314,24 @@ Future<void> runJurskyParkWorkflow({
 
     if (screenshotCallback != null) {
       await screenshotCallback('08_event_detail_populated', 'EventDetailScreen');
+
+      // 08b: Filter participants by "Cimr" to showcase search functionality
+      await eventDetail.searchParticipant('Cimr');
+      await screenshotCallback('08b_event_detail_search_filtered', 'EventDetailScreen');
+      await eventDetail.clearSearch();
+
+      // 08c: Drawer with event and participants (fully unlocked)
+      await dashboard.openDrawer();
+      await screenshotCallback('08c_drawer_workflow_unlocked', 'AppDrawer');
+
+      // 08d: Open ParticipantList directory from drawer
+      await dashboard.tap(dashboard.findKey('AppDrawer_participant_list'));
+      await boundedSettle(tester);
+      await dashboard.waitForKey('ParticipantList_scaffold');
+      await screenshotCallback('08d_participant_list_directory', 'ParticipantListScreen');
+      await tester.binding.handlePopRoute();
+      await boundedSettle(tester);
+      await eventDetail.verifyPageShown();
     }
 
     await dashboard.navigateToIntakeForm();
@@ -488,7 +537,7 @@ Future<void> runJurskyParkWorkflow({
         .verifyParticipantName('${jara.jmeno} ${jara.prijmeni}');
 
     if (screenshotCallback != null) {
-      await screenshotCallback('12_participant_detail_showcase', 'ParticipantDetailScreen');
+      await screenshotCallback('12_participant_detail_profile', 'ParticipantDetailScreen');
     }
 
     // Tap Edit
@@ -554,9 +603,13 @@ Future<void> runJurskyParkWorkflow({
       participantName: '${jara.jmeno} ${jara.prijmeni}',
     );
 
+    if (screenshotCallback != null) {
+      await screenshotCallback('12b_participant_detail_records', 'ParticipantDetailScreen');
+    }
+
     final backToDetail = await tester.binding.handlePopRoute();
     expect(backToDetail, isTrue,
-        reason: 'Edit form should be closable via pop');
+        reason: 'Participant detail should pop back to EventDetail');
     await boundedSettle(tester);
   });
 
@@ -573,7 +626,7 @@ Future<void> runJurskyParkWorkflow({
     await firstPrint.verifyPageShown();
 
     if (screenshotCallback != null) {
-      await screenshotCallback('13_first_print_showcase', 'FirstPrintScreen');
+      await screenshotCallback('13_first_print_intro', 'FirstPrintScreen');
     }
 
     // Step 0: Explanation
@@ -581,6 +634,10 @@ Future<void> runJurskyParkWorkflow({
 
     // Step 1: Prepare
     await firstPrint.tapNext();
+
+    if (screenshotCallback != null) {
+      await screenshotCallback('13b_first_print_calibration_preview', 'FirstPrintScreen');
+    }
 
     // Step 2: Initial Print (captures 1st PDF)
     await firstPrint.tapInitialPrint();
@@ -620,6 +677,10 @@ Future<void> runJurskyParkWorkflow({
 
     if (screenshotCallback != null) {
       await screenshotCallback('14_new_record_empty', 'NewRecordPageScreen');
+      // 14b: Capture participant autocomplete input with typed text
+      await newRecord.enterText(newRecord.participantAutocomplete, 'Jára');
+      await screenshotCallback('14b_new_record_autocomplete_open', 'NewRecordPageScreen');
+      await newRecord.enterText(newRecord.participantAutocomplete, '');
     }
 
     await newRecord.selectParticipant('Jára Cimrman');
@@ -874,6 +935,10 @@ Future<void> runJurskyParkWorkflow({
     await newRecord.toggleFirstHistoryRecord();
     newRecord.verifyHistoryExpanded(isExpanded: true);
 
+    if (screenshotCallback != null) {
+      await screenshotCallback('15b_new_record_history_expanded', 'NewRecordPageScreen');
+    }
+
     final appendRecord = TestRecord(
       nazev: 'Kontrolní pozorování',
       popis: 'Patient continues to improve, ready for activities',
@@ -932,6 +997,14 @@ Future<void> runJurskyParkWorkflow({
     await personMode
         .selectParticipant('${kafka.jmeno} ${kafka.prijmeni}');
     await personMode.selectFullPrintMode();
+
+    if (screenshotCallback != null) {
+      await screenshotCallback('16b_person_mode_full_preview', 'PersonAndModeFlowPage');
+      await personMode.selectAppendPrintMode();
+      await screenshotCallback('16c_person_mode_append_preview', 'PersonAndModeFlowPage');
+      await personMode.selectFullPrintMode();
+    }
+
     await personMode.tapPrintButton();
     await personMode.confirmPrintSuccess();
 
@@ -1078,6 +1151,10 @@ Future<void> runJurskyParkWorkflow({
         reason:
             'PrintState list should be visible after entering state management');
 
+    if (screenshotCallback != null) {
+      await screenshotCallback('16e_print_state_management', 'PrintStateManagementPage');
+    }
+
     final kafkaId = await dbHelpers.getParticipantId(
       kafka.jmeno,
       kafka.prijmeni,
@@ -1086,6 +1163,10 @@ Future<void> runJurskyParkWorkflow({
     // Initial state: Kafka fully printed
     await printState.expandPerson('Franz Kafka');
     await printState.verifyPersonPrintedBadge('Franz Kafka', true);
+
+    if (screenshotCallback != null) {
+      await screenshotCallback('16f_print_state_dialog', 'PrintStateManagementPage');
+    }
 
     // Collapse Franz
     await printState.expandPerson('Franz Kafka');
@@ -1234,6 +1315,10 @@ Future<void> runJurskyParkWorkflow({
     await printCenter.tapAggregatedCard();
 
     await aggregatedPrint.verifyPageShown();
+
+    if (screenshotCallback != null) {
+      await screenshotCallback('16d_aggregated_print_checklist', 'AggregatedPrintPage');
+    }
 
     final emilId = await dbHelpers.getParticipantId(
         jurskyParkParticipants[5].jmeno,

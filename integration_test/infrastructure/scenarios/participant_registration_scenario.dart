@@ -82,6 +82,12 @@ Future<void> runParticipantRegistrationScenario({
   }
 
   if (index == 0 && onScreenshot != null) {
+    // 07b: capture active chip input state before completing submission
+    await participantEditor.ensureVisible(participantEditor.medicationInput);
+    await participantEditor.enterText(participantEditor.medicationInput, 'Paralen');
+    await onScreenshot('07b_participant_editor_chip_input', 'ParticipantEditorScreen');
+    await participantEditor.enterText(participantEditor.medicationInput, '');
+
     await onScreenshot('07_participant_editor_filled', 'ParticipantEditorScreen');
   }
 

@@ -134,6 +134,10 @@ Future<void> runProcessIntakeScenario({
         await intake.modifyNote('Poznámka intake: Dorazil včas');
         if (onScreenshot != null) {
           await onScreenshot('11_intake_form_filled_showcase', 'NewIntakeFormImprovedScreen');
+          // 11b: Capture document preview on the document view
+          await intake.ensureDocumentViewVisible();
+          await onScreenshot('11b_intake_document_preview', 'FileViewerScreen');
+          await intake.ensureFormViewVisible();
         }
         await intake.tapSaveAndArrived();
         await onParticipantSaved(p, true);
