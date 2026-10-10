@@ -566,8 +566,6 @@ class NewRecordPageState extends State<NewRecordPage> {
 
       body: LayoutBuilder(
         builder: (context, constraints) {
-          // Use centralized breakpoint instead of magic number.
-          // See AppBreakpoints for all responsive thresholds.
           final isCompact =
               AppBreakpoints.isCompactHeight(constraints.maxHeight);
           final isNarrow = AppBreakpoints.isMobile(constraints.maxWidth);
@@ -575,37 +573,19 @@ class NewRecordPageState extends State<NewRecordPage> {
               ? NewRecordLayoutConfig.spacingCompact
               : NewRecordLayoutConfig.spacingRegular;
 
-          final estimatedHistoryHeaderHeight = isCompact
-              ? (AppSpacing.m + AppSpacing.s)
-              : (AppSpacing.l + AppSpacing.s);
-          final minHistoryListHeight = AppBreakpoints.getListHeight(
-            context,
-            itemCount: 1,
-            peekRatio: NewRecordLayoutConfig.historyPeekRatio,
-            dense: true,
-          );
-          final minHistoryHeight =
-              estimatedHistoryHeaderHeight + minHistoryListHeight;
+          // On desktop, only switch to page scroll if vertical space is so constrained
+          // that header + form + minimal history cannot fit without squishing (< 480px).
+          final shouldUsePageScroll =
+              isNarrow || constraints.maxHeight < 480.0;
 
-          final shouldUsePageScroll = isNarrow || isCompact;
-          final historyHeightForScroll = isCompact
-              ? minHistoryHeight
-              : (constraints.maxHeight * 0.35).clamp(minHistoryHeight, 350.0);
-
-          final scrollMetrics = NewRecordScrollMetrics(
-            shouldUsePageScroll: shouldUsePageScroll,
-            minHistoryHeight: minHistoryHeight,
-            historyHeightForScroll: historyHeightForScroll,
-          );
-
-            final participantSubtitle = _selectedParticipant != null
+          final participantSubtitle = _selectedParticipant != null
               ? '${_selectedParticipant!.jmeno} ${_selectedParticipant!.prijmeni}${_formatAge()}${_formatBirthdateInline()}'
               : 'Vyberte účastníka...';
           return NewRecordBodyLayout(
             isCompact: isCompact,
             isNarrow: isNarrow,
+            shouldUsePageScroll: shouldUsePageScroll,
             spacing: spacing,
-            scrollMetrics: scrollMetrics,
             participantSubtitle: participantSubtitle,
             hasParticipant: _selectedParticipant != null,
             hasUnsavedChanges: _hasUnsavedChanges,

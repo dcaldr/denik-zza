@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_lek.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_omezeni.dart';
@@ -34,16 +35,9 @@ class NewRecordHealthInfo extends StatelessWidget {
       lekyList: lekyList,
     );
 
-    final totalItems = sections.fold<int>(
-      0,
-      (sum, section) => sum + section.items.length,
-    );
-
+    final totalItems = sections.fold<int>(0, (sum, s) => sum + s.items.length);
     if (totalItems == 0) {
-      if (isNarrow) {
-        return const SizedBox.shrink();
-      }
-      return _buildHealthAllClearIndicator();
+      return isNarrow ? const SizedBox.shrink() : _buildHealthAllClearIndicator();
     }
 
     if (isNarrow) {
@@ -98,33 +92,27 @@ class NewRecordHealthInfo extends StatelessWidget {
       lekyList: lekyList,
     );
 
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.large)),
-      ),
-      builder: (ctx) => NewRecordHealthBottomSheet(
-        sections: sections,
-        buildChip: (section, text, maxChars) => _buildHealthChip(
-          context: ctx,
-          icon: section.icon,
-          iconColor: section.iconColor,
-          backgroundColor: section.backgroundColor,
-          text: text,
-          maxChars: maxChars,
-          onTap: null,
-        ),
+    NewRecordHealthBottomSheet.show(
+      context,
+      sections: sections,
+      isDesktop: !isNarrow,
+      buildChip: (section, text, maxChars) => _buildHealthChip(
+        context: context,
+        icon: section.icon,
+        iconColor: section.iconColor,
+        backgroundColor: section.backgroundColor,
+        text: text,
+        maxChars: maxChars,
+        showCopyButton: true,
+        onTap: null,
       ),
     );
   }
 
-  _OmezeniSplit _splitOmezeni() {
-    return _OmezeniSplit(
-      alergie: omezeniList.where((o) => o.typOmezeni == 2).toList(),
-      omezeni: omezeniList.where((o) => o.typOmezeni == 1).toList(),
-    );
-  }
+  ({List<MemoryOmezeni> alergie, List<MemoryOmezeni> omezeni}) _splitOmezeni() => (
+        alergie: omezeniList.where((o) => o.typOmezeni == 2).toList(),
+        omezeni: omezeniList.where((o) => o.typOmezeni == 1).toList(),
+      );
 
   List<NewRecordHealthSectionData> _buildSections(
     BuildContext context, {
@@ -132,32 +120,31 @@ class NewRecordHealthInfo extends StatelessWidget {
     required List<MemoryOmezeni> omezeniList,
     required List<MemoryLek> lekyList,
   }) {
-    List<String> cleanItems(Iterable<String> items) => items
-        .map((item) => item.trim())
-        .where((item) => item.isNotEmpty)
-        .toList();
+    List<String> clean(Iterable<String> items) =>
+        items.map((i) => i.trim()).where((i) => i.isNotEmpty).toList();
+    final scheme = Theme.of(context).colorScheme;
 
     return [
       NewRecordHealthSectionData(
         label: 'Alergie',
         icon: Icons.warning_amber,
-        iconColor: Theme.of(context).colorScheme.error,
-        backgroundColor: Theme.of(context).colorScheme.errorContainer,
-        items: cleanItems(alergieList.map((item) => item.omezeni)),
+        iconColor: scheme.error,
+        backgroundColor: scheme.errorContainer,
+        items: clean(alergieList.map((i) => i.omezeni)),
       ),
       NewRecordHealthSectionData(
         label: 'Omezení',
         icon: Icons.block,
-        iconColor: Theme.of(context).colorScheme.secondary,
-        backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
-        items: cleanItems(omezeniList.map((item) => item.omezeni)),
+        iconColor: scheme.secondary,
+        backgroundColor: scheme.secondaryContainer,
+        items: clean(omezeniList.map((i) => i.omezeni)),
       ),
       NewRecordHealthSectionData(
         label: 'Léky',
         icon: Icons.medication,
-        iconColor: Theme.of(context).colorScheme.primary,
-        backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-        items: cleanItems(lekyList.map((lek) => lek.nazev)),
+        iconColor: scheme.primary,
+        backgroundColor: scheme.primaryContainer,
+        items: clean(lekyList.map((l) => l.nazev)),
       ),
     ];
   }
@@ -188,6 +175,7 @@ class NewRecordHealthInfo extends StatelessWidget {
     required Color backgroundColor,
     required String text,
     int maxChars = 25,
+    bool showCopyButton = false,
     VoidCallback? onTap = _defaultTapAction,
   }) {
     final normalized = text.trim();
@@ -195,6 +183,7 @@ class NewRecordHealthInfo extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
+    final isDetailed = maxChars > 500;
     final truncated = normalized.length > maxChars;
     final displayText =
         truncated ? '${normalized.substring(0, maxChars)}...' : normalized;
@@ -209,6 +198,7 @@ class NewRecordHealthInfo extends StatelessWidget {
         onTap: handleTap,
         borderRadius: BorderRadius.circular(AppRadii.small),
         child: Container(
+          constraints: isDetailed ? const BoxConstraints(maxWidth: 480) : null,
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
             color: backgroundColor,
@@ -228,20 +218,32 @@ class NewRecordHealthInfo extends StatelessWidget {
                     color: AppColors.greyIcon,
                     fontWeight: FontWeight.w500,
                   ),
-                  overflow: TextOverflow.ellipsis,
+                  overflow:
+                      isDetailed ? TextOverflow.visible : TextOverflow.ellipsis,
                 ),
               ),
+              if (showCopyButton) ...[
+                const SizedBox(width: AppSpacing.xs),
+                InkWell(
+                  onTap: () {
+                    Clipboard.setData(ClipboardData(text: normalized));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Zkopírováno do schránky'),
+                        duration: Duration(seconds: 1),
+                      ),
+                    );
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.all(2.0),
+                    child: Icon(Icons.copy, size: 12, color: AppColors.greyText),
+                  ),
+                ),
+              ],
             ],
           ),
         ),
       ),
     );
   }
-}
-
-class _OmezeniSplit {
-  final List<MemoryOmezeni> alergie;
-  final List<MemoryOmezeni> omezeni;
-
-  const _OmezeniSplit({required this.alergie, required this.omezeni});
 }

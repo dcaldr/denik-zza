@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_lek.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_omezeni.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
+import 'package:denik_zza/design_system/tokens/app_breakpoints.dart';
 import 'package:denik_zza/design_system/tokens/app_spacing.dart';
 import 'package:denik_zza/screens2/new_record/widgets/new_record_form_fields.dart';
 import 'package:denik_zza/screens2/new_record/widgets/new_record_health_info.dart';
@@ -10,23 +11,11 @@ import 'package:denik_zza/screens2/new_record/widgets/new_record_header_section.
 import 'package:denik_zza/screens2/new_record/widgets/new_record_history_section.dart';
 import 'package:denik_zza/screens2/new_record/widgets/new_record_action_buttons.dart';
 
-class NewRecordScrollMetrics {
-  final bool shouldUsePageScroll;
-  final double minHistoryHeight;
-  final double historyHeightForScroll;
-
-  const NewRecordScrollMetrics({
-    required this.shouldUsePageScroll,
-    required this.minHistoryHeight,
-    required this.historyHeightForScroll,
-  });
-}
-
 class NewRecordBodyLayout extends StatelessWidget {
   final bool isCompact;
   final bool isNarrow;
+  final bool shouldUsePageScroll;
   final double spacing;
-  final NewRecordScrollMetrics scrollMetrics;
   final String participantSubtitle;
   final bool hasParticipant;
   final bool hasUnsavedChanges;
@@ -70,8 +59,8 @@ class NewRecordBodyLayout extends StatelessWidget {
     super.key,
     required this.isCompact,
     required this.isNarrow,
+    required this.shouldUsePageScroll,
     required this.spacing,
-    required this.scrollMetrics,
     required this.participantSubtitle,
     required this.hasParticipant,
     required this.hasUnsavedChanges,
@@ -135,13 +124,6 @@ class NewRecordBodyLayout extends StatelessWidget {
       descriptionValidator: descriptionValidator,
     );
 
-    final formContent = scrollMetrics.shouldUsePageScroll
-        ? formFields
-        : SingleChildScrollView(
-            physics: const ClampingScrollPhysics(),
-            child: formFields,
-          );
-
     final healthInfo = hasParticipant
         ? NewRecordHealthInfo(
             isNarrow: isNarrow,
@@ -170,6 +152,7 @@ class NewRecordBodyLayout extends StatelessWidget {
 
     final historySection = NewRecordHistorySection(
       isCompact: isCompact,
+      isExpanded: !shouldUsePageScroll,
       recordCount: recordCount,
       historyHeaderKey: historyHeaderKey,
       selectedParticipant: selectedParticipant,
@@ -179,26 +162,6 @@ class NewRecordBodyLayout extends StatelessWidget {
           ? const NeverScrollableScrollPhysics()
           : const ClampingScrollPhysics(),
     );
-
-    final Widget historyBlock;
-    if (isNarrow) {
-      historyBlock = historySection;
-    } else if (scrollMetrics.shouldUsePageScroll) {
-      historyBlock = SizedBox(
-        height: scrollMetrics.historyHeightForScroll,
-        child: historySection,
-      );
-    } else {
-      historyBlock = Flexible(
-        fit: FlexFit.loose,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            minHeight: scrollMetrics.minHistoryHeight,
-          ),
-          child: historySection,
-        ),
-      );
-    }
 
     final formSection = SizedBox(
       key: formContainerKey,
@@ -210,45 +173,72 @@ class NewRecordBodyLayout extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              formContent,
+              formFields,
             ],
           ),
         ),
       ),
     );
 
-    final bodyContent = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        headerSection,
-        SizedBox(height: spacing),
-        historyBlock,
-        SizedBox(height: spacing),
-        formSection,
-        if (isNarrow) ...[
-          SizedBox(height: spacing),
-          SafeArea(
-            top: false,
-            child: NewRecordActionButtons(
-              isCompact: isCompact,
-              isNarrow: true,
-              isSaving: isSaving,
-              onSave: onSave,
-              onCancel: onCancel,
-            ),
+    if (shouldUsePageScroll) {
+      return Padding(
+        padding: AppSpacing.screenPadding,
+        child: SingleChildScrollView(
+          physics: const ClampingScrollPhysics(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              headerSection,
+              SizedBox(height: spacing),
+              historySection,
+              SizedBox(height: spacing),
+              formSection,
+              if (isNarrow) ...[
+                SizedBox(height: spacing),
+                SafeArea(
+                  top: false,
+                  child: NewRecordActionButtons(
+                    isCompact: isCompact,
+                    isNarrow: true,
+                    isSaving: isSaving,
+                    onSave: onSave,
+                    onCancel: onCancel,
+                  ),
+                ),
+              ],
+            ],
           ),
-        ],
-      ],
+        ),
+      );
+    }
+
+    // Desktop flex mode: history sizes to content up to maxHistoryHeight,
+    // avoiding empty grey void when few records exist, and capping when many exist.
+    final maxHistoryHeight = AppBreakpoints.getListHeight(
+      context,
+      itemCount: 6,
+      peekRatio: 0.5,
+      dense: false,
     );
 
     return Padding(
       padding: AppSpacing.screenPadding,
-      child: scrollMetrics.shouldUsePageScroll
-          ? SingleChildScrollView(
-              physics: const ClampingScrollPhysics(),
-              child: bodyContent,
-            )
-          : bodyContent,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          headerSection,
+          SizedBox(height: spacing),
+          Flexible(
+            fit: FlexFit.loose,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: maxHistoryHeight),
+              child: historySection,
+            ),
+          ),
+          SizedBox(height: spacing),
+          formSection,
+        ],
+      ),
     );
   }
 }

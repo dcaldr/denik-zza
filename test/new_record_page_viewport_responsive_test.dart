@@ -6,6 +6,7 @@ import 'package:denik_zza/database/database_wrapper.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
 import 'package:denik_zza/screens2/new_record/new_record_page.dart';
 import 'package:denik_zza/screens2/new_record/widgets/new_record_action_buttons.dart';
+import 'package:denik_zza/screens2/new_record/widgets/new_record_history_section.dart';
 import 'package:denik_zza/screens2/widgets/record_list_widget.dart';
 import 'package:denik_zza/utils/app_logger.dart';
 
@@ -168,6 +169,12 @@ void main() {
       final ListView listView = tester.widget<ListView>(listViewFinder);
       expect(listView.physics, isA<ClampingScrollPhysics>());
 
+      // With 1 record, history section is tightly wrapped around the item and header (under 200px)
+      // and NOT expanded to fill the entire remaining screen (>400px).
+      final historyFinder = find.byType(NewRecordHistorySection);
+      expect(historyFinder, findsOneWidget);
+      final historyHeight = tester.getSize(historyFinder).height;
+      expect(historyHeight, lessThan(200.0));
     });
 
     testWidgets('desktop viewport (1280x720) empty state uses a Card',

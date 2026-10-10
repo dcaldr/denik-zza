@@ -237,5 +237,50 @@ void main() {
       expect(find.text('Alergie'), findsNothing);
       expect(find.text('Omezení'), findsNothing);
     });
+
+    testWidgets('renders Dialog and SelectionArea on desktop without truncating text over 50 chars',
+        (tester) async {
+      const longText =
+          'Alergie na latex (používat nitrilové rukavice a náplasti bez kaučuku)';
+      const sections = [
+        NewRecordHealthSectionData(
+          label: 'Alergie',
+          icon: Icons.warning_amber,
+          iconColor: Colors.red,
+          backgroundColor: Colors.redAccent,
+          items: [longText],
+        ),
+      ];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () => NewRecordHealthBottomSheet.show(
+                  context,
+                  sections: sections,
+                  isDesktop: true,
+                  buildChip: (data, text, maxChars) => Chip(
+                    label: Text(text),
+                  ),
+                ),
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+
+      // Should open as Dialog on desktop (not BottomSheet)
+      expect(find.byType(Dialog), findsOneWidget);
+      expect(find.byType(SelectionArea), findsOneWidget);
+
+      // Text should NOT be cut off at 50 chars
+      expect(find.text(longText), findsOneWidget);
+    });
   });
 }
