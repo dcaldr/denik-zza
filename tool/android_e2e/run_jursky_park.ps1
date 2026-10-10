@@ -88,6 +88,9 @@ try {
         }
     }
 
+    # Ensure device sandbox screenshot directory is clean before test run
+    Invoke-Adb @('-s', $DeviceId, 'shell', "run-as $PackageId sh -c 'rm -rf app_flutter/test_outputs/screenshots test_outputs/screenshots'")
+
     & flutter test $TestTarget '-d' $DeviceId '--no-uninstall'
     if ($LASTEXITCODE -ne 0) {
         throw "Flutter integration test failed with exit code $LASTEXITCODE."
@@ -96,6 +99,18 @@ try {
 finally {
     try {
         $hasScreenshots = ((& adb '-s' $DeviceId 'shell' "run-as $PackageId sh -c 'if [ -d test_outputs/screenshots ]; then echo root; elif [ -d app_flutter/test_outputs/screenshots ]; then echo app_flutter; fi'") -join '').Trim()
+        $hostAndroidDir = Join-Path $repoRoot 'test_outputs\screenshots\android\jursky_park'
+        if (Test-Path $hostAndroidDir) {
+            $historyBase = Join-Path $repoRoot 'test_outputs\screenshots\history'
+            if (-not (Test-Path $historyBase)) {
+                New-Item -ItemType Directory -Path $historyBase -Force | Out-Null
+            }
+            $timestamp = (Get-Date -Format "yyyy-MM-ddTHH-mm-ss-ffffff")
+            $targetArchive = Join-Path $historyBase "${timestamp}_android_jursky_park"
+            Move-Item -Path $hostAndroidDir -Destination $targetArchive -Force -ErrorAction SilentlyContinue
+            Write-Host "Archived previous Android screenshots to: $targetArchive"
+        }
+
         if ($hasScreenshots -eq 'root') {
             Write-Host 'Extracting screenshots from Android sandbox to host...'
             & cmd.exe /c "cd /d `"$repoRoot`" && adb -s $DeviceId exec-out run-as $PackageId tar -cf - test_outputs/screenshots | tar -xf -"
@@ -112,6 +127,13 @@ finally {
             } else {
                 Write-Host 'Screenshots successfully extracted to host test_outputs/screenshots/.'
             }
+        }
+
+        # Automatically regenerate comparison gallery on the host
+        $galleryScript = Join-Path $repoRoot 'tool\gen_gallery.dart'
+        if (Test-Path $galleryScript) {
+            Write-Host 'Regenerating gallery.html...'
+            & dart run $galleryScript
         }
     } catch {
         Write-Warning "Screenshot extraction failed: $($_.Exception.Message)"

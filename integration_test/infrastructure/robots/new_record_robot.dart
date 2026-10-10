@@ -55,6 +55,37 @@ class NewRecordRobot extends BaseRobot {
   Finder get healthInfoToggle => findKey('NewRecordPage_health_info_toggle');
   Finder get zpusobilostButton => findKey('NewRecordPage_zpusobilost_button');
 
+  /// Taps health info trigger (badges on narrow layout, chips/toggle on wide layout)
+  /// to open the health details bottom sheet.
+  Future<void> tapHealthInfo() async {
+    final badges = findKey('NewRecordPage_health_badges');
+    if (badges.evaluate().isNotEmpty) {
+      await tap(badges);
+      return;
+    }
+    final toggle = findKey('NewRecordPage_health_info_toggle');
+    if (toggle.evaluate().isNotEmpty) {
+      await tap(toggle);
+      return;
+    }
+    final allergyChip = find.byTooltip('Alergie na neúspěch a diletantství');
+    if (allergyChip.evaluate().isNotEmpty) {
+      await tap(allergyChip);
+      return;
+    }
+    throw StateError('Health info trigger not found on NewRecordPage');
+  }
+
+  /// Closes the health details bottom sheet modal.
+  Future<void> closeHealthBottomSheet() async {
+    final closeBtn = findKey('HealthDetailsModal_close_button');
+    if (closeBtn.evaluate().isNotEmpty) {
+      await tap(closeBtn);
+    } else {
+      await tester.binding.handlePopRoute();
+    }
+  }
+
   /// Verifies the způsobilost document button is enabled.
   Future<void> verifyZpusobilostButtonEnabled(bool enabled) async {
     final button = tester.widget<IconButton>(zpusobilostButton);

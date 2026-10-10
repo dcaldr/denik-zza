@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:ui' as ui;
+import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider/path_provider.dart';
@@ -8,17 +9,52 @@ import 'package:denik_zza/utils/app_logger.dart';
 
 import 'screen_tracker.dart';
 
-/// Passive screenshot capture helper.
-/// Bypasses VM channels and extracts PNG bytes directly from the root RepaintBoundary.
-/// Strictly non-intrusive (performs no tester.pump() calls to avoid state/focus disruption).
+/// Pre-screenshot stabilization: dismisses active virtual keyboards, clears stale
+/// snackbars, and pumps until layout and transitions (AnimatedSwitcher, PageView, Hero) settle.
+Future<void> stabilizeForScreenshot(WidgetTester tester, {required String filename}) async {
+  try {
+    // 1. Unfocus active input so virtual keyboard closes and viewInsets return to 0,
+    // EXCEPT when deliberately capturing an open autocomplete dropdown or active input state.
+    final isInteractiveInputState = filename.contains('autocomplete') || filename.contains('chip_input');
+    if (!isInteractiveInputState) {
+      FocusManager.instance.primaryFocus?.unfocus();
+    }
+
+    // 2. Dismiss any surviving SnackBars from previous flow actions.
+    final rootContext = app.MyApp.rootRepaintBoundaryKey.currentContext;
+    if (rootContext != null) {
+      ScaffoldMessenger.maybeOf(rootContext)?.clearSnackBars();
+    }
+
+    // 3. Settle animations (transitions, fade-ins, scrolling, keyboard dismiss).
+    // Bounded pump cycle avoids hanging on infinite loaders.
+    int cycles = 0;
+    while (cycles < 15 && tester.binding.hasScheduledFrame) {
+      await tester.pump(const Duration(milliseconds: 50));
+      cycles++;
+    }
+    await tester.pump(const Duration(milliseconds: 50));
+  } catch (e) {
+    AppLogger.l.w('[Visual Capture] Notice during pre-screenshot stabilization: $e');
+  }
+}
+
+/// Screenshot capture helper.
+/// Stabilizes the widget tree (unfocus, settles transitions, removes snackbars)
+/// and extracts PNG bytes directly from the root RepaintBoundary.
 Future<File?> captureShowcasePng(
   String suiteName,
   String filename,
   String screenName,
-  WidgetTester tester,
-) async {
+  WidgetTester tester, {
+  bool stabilize = true,
+}) async {
   ui.Image? image;
   try {
+    if (stabilize) {
+      await stabilizeForScreenshot(tester, filename: filename);
+    }
+
     final boundary = app.MyApp.rootRepaintBoundaryKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
     if (boundary == null) {
       AppLogger.l.w('[Visual Capture] Root RepaintBoundary not found');

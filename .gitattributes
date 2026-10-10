@@ -4,7 +4,7 @@
 # Always perform LF normalization on these files
 *.dart text
 *.gradle text
-*.html text
+*.html text eol=lf
 *.java text
 *.json text
 *.kt text

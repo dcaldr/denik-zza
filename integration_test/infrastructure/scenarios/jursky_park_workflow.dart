@@ -11,6 +11,7 @@ import 'package:denik_zza/database/database_wrapper.dart';
 import 'package:denik_zza/utils/app_logger.dart';
 import 'package:denik_zza/services/system/system_interface.dart';
 import 'package:denik_zza/screens2/participant_registration_form.dart';
+import 'package:denik_zza/screens2/widgets/participant_list_item.dart';
 
 import '../data/datasets/jursky_park_data.dart';
 import '../robots/event_list_robot.dart';
@@ -53,9 +54,10 @@ const jurskyParkScreenshotPlan = <(String filename, String screenName)>[
   ('07b_participant_editor_chip_input', 'ParticipantEditorScreen'),
   ('07_participant_editor_filled', 'ParticipantEditorScreen'),
   ('08_event_detail_populated', 'EventDetailScreen'),
-  ('08b_event_detail_search_filtered', 'EventDetailScreen'),
-  ('08c_drawer_workflow_unlocked', 'AppDrawer'),
-  ('08d_participant_list_directory', 'ParticipantListScreen'),
+  ('08b_event_detail_search_results', 'EventDetailScreen'),
+  ('08c_event_detail_search_empty', 'EventDetailScreen'),
+  ('08d_drawer_workflow_unlocked', 'AppDrawer'),
+  ('08e_participant_list_directory', 'ParticipantListScreen'),
   ('09_intake_form_empty', 'NewIntakeFormImprovedScreen'),
   ('10_intake_form_autocomplete_open', 'NewIntakeFormImprovedScreen'),
   ('11_intake_form_filled_showcase', 'NewIntakeFormImprovedScreen'),
@@ -66,8 +68,12 @@ const jurskyParkScreenshotPlan = <(String filename, String screenName)>[
   ('13b_first_print_calibration_preview', 'FirstPrintScreen'),
   ('14_new_record_empty', 'NewRecordPageScreen'),
   ('14b_new_record_autocomplete_open', 'NewRecordPageScreen'),
+  ('14c_new_record_patient_health_sheet', 'NewRecordPageScreen'),
+  ('14d_new_record_birthdate_dialog', 'NewRecordPageScreen'),
+  ('14e_new_record_datetime_picker', 'NewRecordPageScreen'),
   ('15_new_record_filled', 'NewRecordPageScreen'),
-  ('15b_new_record_history_expanded', 'NewRecordPageScreen'),
+  ('15b_new_record_history_list', 'NewRecordPageScreen'),
+  ('15c_new_record_history_item_expanded', 'NewRecordPageScreen'),
   ('16_print_center_populated', 'PrintCenterScreen'),
   ('16b_person_mode_full_preview', 'PersonAndModeFlowPage'),
   ('16c_person_mode_append_preview', 'PersonAndModeFlowPage'),
@@ -315,20 +321,29 @@ Future<void> runJurskyParkWorkflow({
     if (screenshotCallback != null) {
       await screenshotCallback('08_event_detail_populated', 'EventDetailScreen');
 
-      // 08b: Filter participants by "Cimr" to showcase search functionality
-      await eventDetail.searchParticipant('Cimr');
-      await screenshotCallback('08b_event_detail_search_filtered', 'EventDetailScreen');
+      // 08b: Filter participants by "a" to showcase multiple matched participants
+      await eventDetail.searchParticipant('a');
+      final matchedParticipants = find.byType(ParticipantListItem);
+      expect(matchedParticipants.evaluate().length, greaterThanOrEqualTo(2),
+          reason: 'Searching "a" should match multiple participants on EventDetail');
+      await screenshotCallback('08b_event_detail_search_results', 'EventDetailScreen');
+
+      // 08c: Filter participants by "Neznamy" to showcase empty search state
+      await eventDetail.searchParticipant('Neznamy');
+      await eventDetail.verifyNoSearchResults('Neznamy');
+      await screenshotCallback('08c_event_detail_search_empty', 'EventDetailScreen');
+
       await eventDetail.clearSearch();
 
-      // 08c: Drawer with event and participants (fully unlocked)
+      // 08d: Drawer with event and participants (fully unlocked)
       await dashboard.openDrawer();
-      await screenshotCallback('08c_drawer_workflow_unlocked', 'AppDrawer');
+      await screenshotCallback('08d_drawer_workflow_unlocked', 'AppDrawer');
 
-      // 08d: Open ParticipantList directory from drawer
+      // 08e: Open ParticipantList directory from drawer
       await dashboard.tap(dashboard.findKey('AppDrawer_participant_list'));
       await boundedSettle(tester);
       await dashboard.waitForKey('ParticipantList_scaffold');
-      await screenshotCallback('08d_participant_list_directory', 'ParticipantListScreen');
+      await screenshotCallback('08e_participant_list_directory', 'ParticipantListScreen');
       await tester.binding.handlePopRoute();
       await boundedSettle(tester);
       await eventDetail.verifyPageShown();
@@ -695,16 +710,31 @@ Future<void> runJurskyParkWorkflow({
         reason:
             'Allergy restriction should be visible as a chip tooltip (wide) or badge count (narrow)');
 
-    // Realistic check: open birthdate info and dismiss
+    // 14c: Patient health bottom sheet (allergies, restrictions, medications)
+    await newRecord.tapHealthInfo();
+    await boundedSettle(tester);
+    if (screenshotCallback != null) {
+      await screenshotCallback('14c_new_record_patient_health_sheet', 'NewRecordPageScreen');
+    }
+    await newRecord.closeHealthBottomSheet();
+    await boundedSettle(tester);
+
+    // Realistic check & 14d: open birthdate info and dismiss
     await newRecord.tapBirthdateInfo();
     await boundedSettle(tester);
     expect(find.byKey(const Key('NewRecordPage_birthdate_dialog_close')), findsOneWidget);
+    if (screenshotCallback != null) {
+      await screenshotCallback('14d_new_record_birthdate_dialog', 'NewRecordPageScreen');
+    }
     await newRecord.closeBirthdateInfoDialog();
     await boundedSettle(tester);
 
-    // Realistic check: open date/time change dialog and cancel
+    // Realistic check & 14e: open date/time change dialog and cancel
     await newRecord.tapDateTimeChange();
     await boundedSettle(tester);
+    if (screenshotCallback != null) {
+      await screenshotCallback('14e_new_record_datetime_picker', 'NewRecordPageScreen');
+    }
     await newRecord.cancelTimePicker();
     await boundedSettle(tester);
 
@@ -932,11 +962,16 @@ Future<void> runJurskyParkWorkflow({
     await newRecord.waitForKey('NewRecordPage_participantAutocomplete');
     await newRecord.selectParticipant('${milada.jmeno} ${milada.prijmeni}');
     await boundedSettle(tester);
+
+    if (screenshotCallback != null) {
+      await screenshotCallback('15b_new_record_history_list', 'NewRecordPageScreen');
+    }
+
     await newRecord.toggleFirstHistoryRecord();
     newRecord.verifyHistoryExpanded(isExpanded: true);
 
     if (screenshotCallback != null) {
-      await screenshotCallback('15b_new_record_history_expanded', 'NewRecordPageScreen');
+      await screenshotCallback('15c_new_record_history_item_expanded', 'NewRecordPageScreen');
     }
 
     final appendRecord = TestRecord(
