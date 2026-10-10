@@ -258,7 +258,7 @@ class _AppDrawerState extends State<AppDrawer> {
                 const SizedBox(width: 4),
                 Flexible(
                   child: Text(
-                    'Vytvořte akci nejdříve',
+                    'Nejprve vytvořte akci',
                     style: TextStyle(
                         fontSize: 11, color: AppColors.lightColorScheme.error),
                     overflow: TextOverflow.ellipsis,
@@ -366,7 +366,7 @@ class _AppDrawerState extends State<AppDrawer> {
                 const SizedBox(width: 4),
                 Flexible(
                   child: Text(
-                    !hasEvent ? 'Vytvořte akci nejdříve' : 'Přidejte účastníky',
+                    !hasEvent ? 'Nejprve vytvořte akci' : 'Nejprve přidejte účastníky',
                     style: TextStyle(
                         fontSize: 11, color: AppColors.lightColorScheme.error),
                     overflow: TextOverflow.ellipsis,
@@ -445,7 +445,7 @@ class _AppDrawerState extends State<AppDrawer> {
                 const SizedBox(width: 4),
                 Flexible(
                   child: Text(
-                    'Vytvořte akci nejdříve',
+                    'Nejprve vytvořte akci',
                     style: TextStyle(
                         fontSize: 11, color: AppColors.lightColorScheme.error),
                     overflow: TextOverflow.ellipsis,

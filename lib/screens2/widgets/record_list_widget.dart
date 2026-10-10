@@ -89,6 +89,19 @@ class _RecordListWidgetState extends State<RecordListWidget> {
     try {
       final records = await _participantService
           .getParticipantRecords(widget.participant.id);
+      records.sort((a, b) {
+        final aTime = a.casZaznamu;
+        final bTime = b.casZaznamu;
+        if (aTime != null && bTime != null) {
+          final cmp = bTime.compareTo(aTime);
+          if (cmp != 0) return cmp;
+        } else if (aTime == null && bTime != null) {
+          return 1;
+        } else if (aTime != null && bTime == null) {
+          return -1;
+        }
+        return b.idZaznamu.compareTo(a.idZaznamu);
+      });
       if (!mounted) {
         return;
       }

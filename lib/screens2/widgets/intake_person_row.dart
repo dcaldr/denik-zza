@@ -187,19 +187,17 @@ class _ArrivalProgressBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
     final isCompleted = arrived >= total;
 
     final backgroundColor = isCompleted
         ? AppColors.greenBackground
-        : colorScheme.surfaceContainerHighest;
+        : AppColors.blueBackground;
     final borderColor = isCompleted
         ? AppColors.greenBorder
-        : colorScheme.outlineVariant;
+        : AppColors.blueBorderLight;
     final textColor = isCompleted
         ? AppColors.greenText
-        : colorScheme.onSurfaceVariant;
+        : AppColors.blueDark;
 
     final label = isMobile ? '$arrived / $total' : 'Přišlo: $arrived / $total';
 

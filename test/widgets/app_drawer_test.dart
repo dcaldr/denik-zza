@@ -201,7 +201,7 @@ void main() {
       expect(
         find.descendant(
           of: participantListFinder,
-          matching: find.text('Vytvořte akci nejdříve'),
+          matching: find.text('Nejprve vytvořte akci'),
         ),
         findsOneWidget,
       );
