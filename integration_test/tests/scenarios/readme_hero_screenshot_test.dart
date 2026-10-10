@@ -71,6 +71,8 @@ void main() {
             zpusobilost: true,
             bezinfekcnost: true,
           )
+          .withAllergy('Alergie na včelí bodnutí')
+          .withMedication('Dithiaden', '1 tableta', 'Při bodnutí hmyzem')
           .withParticipant(
             'Emil',
             'Zátopek',
@@ -92,7 +94,10 @@ void main() {
     });
 
     Future<void> copyToDocs(String filename) async {
-      final source = File('test_outputs/screenshots/readme/$filename.png');
+      var source = File('test_outputs/screenshots/${Platform.operatingSystem}/readme/$filename.png');
+      if (!await source.exists()) {
+        source = File('test_outputs/screenshots/readme/$filename.png');
+      }
       final target = File('docs/images/$filename.png');
       if (await source.exists()) {
         await target.parent.create(recursive: true);
@@ -169,6 +174,22 @@ void main() {
 
       await captureShowcasePng('readme', '01_hero_novy_zaznam', 'NewRecordPageScreen', tester);
       await copyToDocs('01_hero_novy_zaznam');
+
+      // --- SCREEN 3b: ALERGICKA BRZDA (Allergy warning showcase) ---
+      await drawer.open();
+      await drawer.tapItem('AppDrawer_new_record');
+      await boundedSettle(tester);
+
+      await newRecord.selectParticipant('Franz Kafka');
+      await newRecord.enterTitle('Vosí bodnutí do pravého předloktí');
+      await newRecord.enterDescription(
+        'Při odpolední hře v lese bodnut vosou do pravého předloktí. Zkontrolováno, že v ráně nezůstalo žihadlo. Aplikován chladivý obklad a Fenistil gel. Vzhledem k evidované alergii na bodnutí hmyzem podán Dithiaden a účastník ponechán v klidu na ošetřovně pod zvýšeným dohledem.',
+      );
+      await newRecord.enterText(newRecord.temperatureInput, '36.7');
+      await boundedSettle(tester);
+
+      await captureShowcasePng('readme', '05_alergicka_brzda', 'NewRecordPageScreen', tester);
+      await copyToDocs('05_alergicka_brzda');
 
       // --- SCREEN 4: TISK CENTRUM (Print Center hub) ---
       await drawer.open();

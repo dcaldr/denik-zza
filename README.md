@@ -67,6 +67,8 @@ Každodenní agenda a řešení zdravotních potíží během táborového běhu
 - **Alergická záchranná brzda**: Výrazné vizuální varování před evidovanými alergiemi ihned při otevření karty, ještě před volbou léčiva.
 - **Zápis ošetření**: Čas, tělesná teplota, popis obtíží a okolností úrazu, provedený zákrok a podané léčivo (v souladu s vyhláškou č. 106/2001 Sb. – zdravotník ZZA eviduje popis obtíží a zákrok, nestanovuje lékařskou diagnózu).
 
+![Alergická záchranná brzda při zápisu ošetření](docs/images/05_alergicka_brzda.png)
+
 ### 4. Přesun na papír (Tiskové centrum & Šanon)
 Propojení elektronické evidence s fyzickým šanonem:
 - **Průběžný dotisk (Append Print)**: Aby nebylo nutné po každém drobném ošetření tisknout celou kartu znovu, systém podporuje přítisk na stávající list papíru. Tiskárna přidá nový záznam na volné místo na původním listu daného účastníka, čímž šetří papír a brání bobtnání šanonu.
