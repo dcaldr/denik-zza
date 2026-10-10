@@ -32,41 +32,48 @@ class PrintCenterRobot extends BaseRobot {
       reason: 'PrintCenter_stateManagement card missing — check key in print_center.dart');
   }
 
+  Future<void> _scrollToCard(Finder finder) async {
+    // Uses the card's own scrollable; no silent failures.
+    await ensureVisible(finder);
+  }
+
   Future<void> tapPersonModeCard() async {
+    await _scrollToCard(personModeCard);
     await waitForCardEnabled('PrintCenter_personMode');
     await tap(personModeCard);
   }
 
   Future<void> tapAggregatedCard() async {
+    await _scrollToCard(aggregatedCard);
     await waitForCardEnabled('PrintCenter_aggregated');
     await tap(aggregatedCard);
   }
 
   Future<void> tapFirstPrintCard() async {
+    await _scrollToCard(firstPrintCard);
     await waitForCardEnabled('PrintCenter_firstPrint');
     await tap(firstPrintCard);
   }
 
-
   Future<void> tapStateManagementCard() async {
+    await _scrollToCard(stateManagementCard);
     await tap(stateManagementCard);
   }
 
   Future<void> waitForCardEnabled(String key, {Duration timeout = const Duration(seconds: 5)}) async {
     final cardFinder = findKey(key);
-    final stopwatch = Stopwatch()..start();
-    while (stopwatch.elapsed < timeout) {
+    final enabled = await waitForCondition(() {
+      if (cardFinder.evaluate().isEmpty) return false;
       final inkWellFinder = find.descendant(
         of: cardFinder,
         matching: find.byType(InkWell),
       );
-      if (inkWellFinder.evaluate().isNotEmpty) {
-        final inkWell = tester.widget<InkWell>(inkWellFinder.first);
-        if (inkWell.onTap != null) return;
-      }
-      await pumpSettleOrTimeout();
+      if (inkWellFinder.evaluate().isEmpty) return false;
+      return tester.widget<InkWell>(inkWellFinder.first).onTap != null;
+    }, timeout: timeout);
+    if (!enabled) {
+      throw TestFailure('Card "$key" did not become enabled within $timeout');
     }
-    throw TestFailure('Card "$key" did not become enabled within $timeout');
   }
 
   Future<void> verifyCardEnabled(String key) async {

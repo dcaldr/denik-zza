@@ -1,5 +1,4 @@
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'base_robot.dart';
 
@@ -14,19 +13,11 @@ class FirstPrintRobot extends BaseRobot {
   }
 
   Future<void> tapNext() async {
-    await waitForKey('FirstPrint_next', timeout: const Duration(seconds: 5));
+    final found = await waitForKey('FirstPrint_next', timeout: const Duration(seconds: 5));
+    expect(found, isTrue, reason: 'FirstPrint_next not found');
     final finder = findKey('FirstPrint_next');
-    if (finder.evaluate().isNotEmpty) {
-      final snackBar = find.byType(SnackBar);
-      if (snackBar.evaluate().isNotEmpty) {
-        await tester.pump(const Duration(seconds: 4));
-        await pumpAndSettle();
-      }
-      await Scrollable.ensureVisible(tester.element(finder.first), alignment: 0.5);
-      await pumpAndSettle();
-    }
-    await tester.tap(finder.first);
-    await pumpAndSettle();
+    await ensureVisible(finder);
+    await tap(finder);
   }
 
   Future<void> tapInitialPrint() async {
@@ -35,7 +26,7 @@ class FirstPrintRobot extends BaseRobot {
     if (finder.evaluate().isNotEmpty) {
       await ensureVisible(finder);
     }
-    await tapIgnoreHitTest(finder, settle: false);
+    await tap(finder, settle: false);
     
     // Test print proceeds automatically to the next step (evaluation) upon success
     final loaded = await waitForKey('FirstPrint_page1_on_top', timeout: const Duration(seconds: 10));
@@ -45,7 +36,9 @@ class FirstPrintRobot extends BaseRobot {
 
   Future<void> tapPage1OnTop() async {
     await waitForKey('FirstPrint_page1_on_top', timeout: const Duration(seconds: 5));
-    await tapIgnoreHitTest(findKey('FirstPrint_page1_on_top'));
+    final finder = findKey('FirstPrint_page1_on_top');
+    await ensureVisible(finder);
+    await tap(finder);
   }
 
   Future<void> tapAppendPrint() async {
@@ -54,19 +47,19 @@ class FirstPrintRobot extends BaseRobot {
     if (finder.evaluate().isNotEmpty) {
       await ensureVisible(finder);
     }
-    await tapIgnoreHitTest(finder, settle: false);
+    await tap(finder, settle: false);
   }
 
   Future<void> confirmAppendInstruction() async {
     final found = await waitForKey('AppendInstruction_continue', timeout: const Duration(seconds: 5));
     expect(found, isTrue, reason: 'AppendInstruction dialog should appear');
-    await tapIgnoreHitTest(findKey('AppendInstruction_continue'), settle: false);
+    await tap(findKey('AppendInstruction_continue'), settle: false);
   }
 
   Future<void> confirmPrintDialogSuccess() async {
     final found = await waitForKey('PrintConfirm_success', timeout: const Duration(seconds: 5));
     expect(found, isTrue, reason: 'Print confirmation dialog should appear');
-    await tapIgnoreHitTest(findKey('PrintConfirm_success'), settle: false);
+    await tap(findKey('PrintConfirm_success'), settle: false);
     
     final completeFound = await waitForKey('FirstPrint_complete', timeout: const Duration(seconds: 5));
     expect(completeFound, isTrue, reason: 'Should transition to confirmation step');
@@ -79,7 +72,7 @@ class FirstPrintRobot extends BaseRobot {
     if (finder.evaluate().isNotEmpty) {
       await ensureVisible(finder);
     }
-    await tapIgnoreHitTest(finder);
+    await tap(finder);
     await pumpSettleOrTimeout();
   }
 }

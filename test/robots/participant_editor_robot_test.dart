@@ -101,9 +101,12 @@ void main() {
 
       final robot = ParticipantEditorRobot(tester);
 
-      // Test male (1) and female (2) inputs
+      // Test full-word and abbreviated male/female inputs. The form may
+      // normalize each accepted token to its canonical display label.
       await robot.enterPohlavi(1); // Male
-      // If no exception, method works
+      await robot.enterPohlavi(1, useFullWord: false); // Male abbreviation
+      await robot.enterPohlavi(2); // Female
+      await robot.enterPohlavi(2, useFullWord: false); // Female abbreviation
     });
 
     testWidgets('fillFromTestData method exists and callable', (tester) async {
@@ -296,10 +299,12 @@ void main() {
 
       // Check bezinfekcnost
       await robot.setBezinfekcnost(true);
-      expect(tester.widget<Checkbox>(robot.bezinfekcnostCheckbox).value, isTrue);
+      expect(
+          tester.widget<Checkbox>(robot.bezinfekcnostCheckbox).value, isTrue);
 
       await robot.setBezinfekcnost(false);
-      expect(tester.widget<Checkbox>(robot.bezinfekcnostCheckbox).value, isFalse);
+      expect(
+          tester.widget<Checkbox>(robot.bezinfekcnostCheckbox).value, isFalse);
 
       // Check zpusobilost
       await robot.setZpusobilost(true);

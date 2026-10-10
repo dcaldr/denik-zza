@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'base_robot.dart';
 import '../diagnostics/diagnostics.dart' as diagnostics;
-import 'package:denik_zza/screens2/intake_form_improved.dart';
 
 /// Robot for interacting with the application drawer (navigation menu).
 ///
@@ -28,16 +27,16 @@ class AppDrawerRobot extends BaseRobot {
     final menuByTooltip = find.byTooltip('Open navigation menu');
 
     if (menuByIcon.evaluate().isNotEmpty) {
-      await tapIgnoreHitTest(menuByIcon);
+      await tap(menuByIcon);
     } else if (menuByTooltip.evaluate().isNotEmpty) {
-      await tapIgnoreHitTest(menuByTooltip);
+      await tap(menuByTooltip);
     } else {
       final leading = find.descendant(
         of: find.byType(AppBar),
         matching: find.byType(IconButton),
       );
       if (leading.evaluate().isNotEmpty) {
-        await tapIgnoreHitTest(leading.first);
+        await tap(leading.first);
       } else {
         await diagnostics.captureFailureArtifacts('drawer_open_button_not_found', tester);
         throw TestFailure('Could not find a way to open the app drawer. Captured diagnostics.');
@@ -88,26 +87,14 @@ class AppDrawerRobot extends BaseRobot {
 
     await ensureVisible(item);
 
-    // If the ListTile exists but is disabled (enabled == false), try a
-    // deterministic programmatic navigation fallback to avoid brittle
-    // tap interactions on disabled items or when the FutureBuilder hasn't
-    // resolved its state yet.
-    final element = item.evaluate().first;
-    final widget = element.widget;
-    try {
-      // Detect disabled ListTile (onTap == null) and fallback
-      if (widget is ListTile && widget.onTap == null) {
-        // Use the element's BuildContext to push the route directly.
-        final ctx = element;
-        Navigator.of(ctx).pop(); // close drawer if it's open
-        await pumpSettleOrTimeout();
-        Navigator.of(ctx).push(MaterialPageRoute(
-            builder: (context) => const NewIntakeFormImproved()));
-        await pumpSettleOrTimeout();
-        return;
-      }
-    } catch (_) {
-      // If any of the direct navigation attempts fail, fall back to tapping.
+    // A disabled ListTile must not be silently bypassed — a real user cannot
+    // tap it either. Fail loudly; callers synchronize with waitForEnabledKey.
+    final widget = item.evaluate().first.widget;
+    if (widget is ListTile && widget.onTap == null) {
+      await diagnostics.captureFailureArtifacts('drawer_item_disabled_$key', tester);
+      throw TestFailure(
+        'Drawer item "$key" is disabled; wait for it to become enabled before tapping.',
+      );
     }
 
     await tap(item);

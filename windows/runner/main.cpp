@@ -2,6 +2,8 @@
 #include <flutter/flutter_view_controller.h>
 #include <windows.h>
 
+#include <cstdlib>
+
 #include "flutter_window.h"
 #include "utils.h"
 
@@ -25,7 +27,14 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   project.set_dart_entrypoint_arguments(std::move(command_line_arguments));
 
   FlutterWindow window(project);
-  Win32Window::Point origin(10, 10);
+  // Integration tests set DENIK_HEADLESS=1: create the window off-screen so it
+  // still shows and renders (Flutter keeps pumping frames) but never appears on
+  // the developer's desktop.
+  const bool is_headless =
+      ::GetEnvironmentVariableA("DENIK_HEADLESS", nullptr, 0) > 0;
+  const Win32Window::Point origin =
+      is_headless ? Win32Window::Point(50000u, 50000u)
+                  : Win32Window::Point(10u, 10u);
   Win32Window::Size size(1280, 720);
   if (!window.Create(L"Deník ZZA", origin, size)) {
     return EXIT_FAILURE;

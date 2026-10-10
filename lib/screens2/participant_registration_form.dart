@@ -15,6 +15,7 @@ import 'package:denik_zza/design_system/tokens/app_colors.dart';
 import 'package:denik_zza/design_system/tokens/app_typography.dart';
 import 'package:denik_zza/design_system/tokens/app_breakpoints.dart';
 import 'package:denik_zza/design_system/tokens/app_radii.dart';
+import 'package:denik_zza/design_system/widgets/center_toast.dart';
 import 'package:denik_zza/screens2/widgets/memory_restriction_widget.dart';
 import 'package:denik_zza/screens2/widgets/zza_scrollable.dart';
 import 'package:denik_zza/utils/app_logger.dart';
@@ -366,8 +367,9 @@ class ParticipantRegistrationFormState
   }
 
   void _showSnackBar(String message) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+    // Non-blocking center toast (IgnorePointer) so a lingering message can
+    // never cover a bottom action button on the next screen.
+    CenterToast.show(context, message);
   }
 
   void guessAndFillFields(String inText) {
@@ -888,7 +890,10 @@ class _ParticipantRegistrationPageState
             return ZzaScrollable(
               controller: _scrollController,
               child: SingleChildScrollView(
+                key: const Key('ParticipantRegistrationPage_scrollable'),
                 controller: _scrollController,
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
                 child: Padding(
                   padding: AppSpacing.screenPadding,
                   child: formWidget,

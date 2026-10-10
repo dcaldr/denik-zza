@@ -29,9 +29,9 @@ class EventListRobot extends BaseRobot {
   /// realistic (shows once, dismissed on first interaction) while preventing
   /// the modal barrier from absorbing taps on underlying widgets.
   @override
-  Future<void> tap(Finder finder, {bool? settle}) async {
+  Future<void> tap(Finder finder, {bool? settle, bool autoScroll = true}) async {
     await dismissChangelogIfPresent();
-    await super.tap(finder, settle: settle);
+    await super.tap(finder, settle: settle, autoScroll: autoScroll);
   }
 
   Future<void> verifyPageShown() async {
@@ -43,6 +43,8 @@ class EventListRobot extends BaseRobot {
 
   Future<void> verifyEventPresent(String eventName) async {
     await pumpSettleOrTimeout();
+    final textFinder = find.text(eventName);
+    await ensureVisible(textFinder);
     expect(find.text(eventName), findsOneWidget);
   }
 
@@ -55,18 +57,13 @@ class EventListRobot extends BaseRobot {
       matching: find.byType(ListTile),
     );
 
-    // If multiple ListTiles match (duplicate titles), pick the first visible one.
-    final matches = listTileFinder.evaluate().toList();
-    if (matches.isEmpty) {
-      await tap(listTileFinder); // will fail with clear error
-      return;
+    // Event list is a lazy ListView: bring the tile into view before tapping.
+    if (textFinder.evaluate().isEmpty) {
+      await ensureVisible(textFinder.first);
     }
 
-    final element = matches.first;
-    final rect = tester.getRect(find.byElementPredicate((e) => e == element));
-    final center = rect.center;
     await verifyNavigationTo(
-      () => Future(() => tester.tapAt(center)),
+      () => tap(listTileFinder.first),
       EventDetailRobot(tester),
       reason: 'after tapping event "$name"',
     );

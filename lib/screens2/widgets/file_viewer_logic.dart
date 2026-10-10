@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:denik_zza/design_system/tokens/app_spacing.dart';
 import '../../input/file_manager.dart';
@@ -25,17 +23,24 @@ class _FileViewerLogicState extends State<FileViewerLogic> {
     try {
       final file = await SystemInterface.instance.pickSingleFile();
 
-      if (file != null && file.path != null) {
-        final pickedFile = File(file.path!);
+      if (file != null) {
+        final fileBytes = await file.readAsBytes();
         try {
-          final newFilePath = await FileManager().copyToEventFolder(pickedFile, 'zpusobilosti');
+          final newFileName = await FileManager().copyBytesToEventFolder(
+            fileBytes,
+            file.name,
+            'zpusobilosti',
+          );
+          final newFilePath = FileManager()
+                  .resolveEventFilePath('zpusobilosti', newFileName) ??
+              newFileName;
           if (!mounted) {
             return;
           }
           setState(() {
             _filePath = newFilePath;
           });
-          widget.onFileUploaded(newFilePath);
+          widget.onFileUploaded(newFileName);
         } on FileTooLargeException catch (e, st) {
           AppLogger.l.w('Selected file too large', error: e, stackTrace: st);
           if (!mounted) return;

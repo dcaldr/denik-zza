@@ -4,12 +4,23 @@ import 'package:denik_zza/database/in_memory_structures_tmp/memory_lek.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_omezeni.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
 import 'package:denik_zza/design_system/tokens/app_spacing.dart';
-import 'package:denik_zza/screens2/new_record/new_record_scroll_strategy.dart';
 import 'package:denik_zza/screens2/new_record/widgets/new_record_form_fields.dart';
 import 'package:denik_zza/screens2/new_record/widgets/new_record_health_info.dart';
 import 'package:denik_zza/screens2/new_record/widgets/new_record_header_section.dart';
 import 'package:denik_zza/screens2/new_record/widgets/new_record_history_section.dart';
 import 'package:denik_zza/screens2/new_record/widgets/new_record_action_buttons.dart';
+
+class NewRecordScrollMetrics {
+  final bool shouldUsePageScroll;
+  final double minHistoryHeight;
+  final double historyHeightForScroll;
+
+  const NewRecordScrollMetrics({
+    required this.shouldUsePageScroll,
+    required this.minHistoryHeight,
+    required this.historyHeightForScroll,
+  });
+}
 
 class NewRecordBodyLayout extends StatelessWidget {
   final bool isCompact;
@@ -126,7 +137,10 @@ class NewRecordBodyLayout extends StatelessWidget {
 
     final formContent = scrollMetrics.shouldUsePageScroll
         ? formFields
-        : SingleChildScrollView(child: formFields);
+        : SingleChildScrollView(
+            physics: const ClampingScrollPhysics(),
+            child: formFields,
+          );
 
     final healthInfo = hasParticipant
         ? NewRecordHealthInfo(
@@ -161,7 +175,9 @@ class NewRecordBodyLayout extends StatelessWidget {
       selectedParticipant: selectedParticipant,
       refreshCounter: refreshCounter,
       onRecordsLoaded: onRecordsLoaded,
-      physics: isNarrow ? const NeverScrollableScrollPhysics() : null,
+      physics: isNarrow
+          ? const NeverScrollableScrollPhysics()
+          : const ClampingScrollPhysics(),
     );
 
     final Widget historyBlock;
@@ -211,12 +227,15 @@ class NewRecordBodyLayout extends StatelessWidget {
         formSection,
         if (isNarrow) ...[
           SizedBox(height: spacing),
-          NewRecordActionButtons(
-            isCompact: isCompact,
-            isNarrow: true,
-            isSaving: isSaving,
-            onSave: onSave,
-            onCancel: onCancel,
+          SafeArea(
+            top: false,
+            child: NewRecordActionButtons(
+              isCompact: isCompact,
+              isNarrow: true,
+              isSaving: isSaving,
+              onSave: onSave,
+              onCancel: onCancel,
+            ),
           ),
         ],
       ],
@@ -225,7 +244,10 @@ class NewRecordBodyLayout extends StatelessWidget {
     return Padding(
       padding: AppSpacing.screenPadding,
       child: scrollMetrics.shouldUsePageScroll
-          ? SingleChildScrollView(child: bodyContent)
+          ? SingleChildScrollView(
+              physics: const ClampingScrollPhysics(),
+              child: bodyContent,
+            )
           : bodyContent,
     );
   }

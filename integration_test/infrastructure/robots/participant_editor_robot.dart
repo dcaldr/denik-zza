@@ -109,7 +109,7 @@ class ParticipantEditorRobot extends BaseRobot {
       findKey('ParticipantRegistrationPage_refresh_button');
 
   /// Verifies the page is shown with key form elements.
-  /// If [checkSubmitButton] is false, it skips verifying the submit button 
+  /// If [checkSubmitButton] is false, it skips verifying the submit button
   /// (useful when the form is embedded in Intake and uses an external save button).
   Future<void> verifyPageShown({bool checkSubmitButton = true}) async {
     await pumpSettleOrTimeout();
@@ -154,12 +154,8 @@ class ParticipantEditorRobot extends BaseRobot {
   Future<void> enterDatumNarozeni(DateTime date) async {
     final formatted =
         '${date.day.toString().padLeft(2, '0')}.${date.month.toString().padLeft(2, '0')}.${date.year}';
-    await ensureVisible(datumNarozeniInput);
-    await tap(datumNarozeniInput);
-    await smartSettle();
-
-    await tester.enterText(datumNarozeniInput, formatted);
-    await smartSettle();
+    // enterText taps-to-focus, verifies delivery, and retries once.
+    await enterText(datumNarozeniInput, formatted);
 
     final textFieldFinder = find.descendant(
       of: datumNarozeniInput,
@@ -167,16 +163,8 @@ class ParticipantEditorRobot extends BaseRobot {
     );
     expect(textFieldFinder, findsOneWidget,
         reason: 'Birth date field should contain a TextFormField');
-
-    final fieldAfterEntry = tester.widget<TextFormField>(textFieldFinder);
-    if ((fieldAfterEntry.controller?.text ?? '') != formatted) {
-      await tester.enterText(datumNarozeniInput, formatted);
-      await smartSettle();
-    }
-
-    final finalField = tester.widget<TextFormField>(textFieldFinder);
     expect(
-      finalField.controller?.text,
+      tester.widget<TextFormField>(textFieldFinder).controller?.text,
       equals(formatted),
       reason: 'Birth date field should contain "$formatted"',
     );
@@ -189,15 +177,19 @@ class ParticipantEditorRobot extends BaseRobot {
   /// [useFullWord] if true uses 'muž'/'žena', if false uses 'M'/'Ž'.
   /// Defaults to true to test full word input.
   Future<void> enterPohlavi(int pohlavi, {bool useFullWord = true}) async {
-    // Gender field accepts: "M", "Ž", "muž", "žena"
-    // Test coverage: use full words by default, can override to test abbreviations
+    // Test coverage: use full words by default, can override to test abbreviations.
     String text;
     if (useFullWord) {
       text = pohlavi == 1 ? 'muž' : 'žena';
     } else {
       text = pohlavi == 1 ? 'M' : 'Ž';
     }
-    await enterText(pohlaviInput, text);
+    final expectedDisplay = pohlavi == 1 ? 'Muž' : 'Žena';
+    await enterText(
+      pohlaviInput,
+      text,
+      expectedText: expectedDisplay,
+    );
   }
 
   /// Enters health insurance company name.
@@ -246,18 +238,16 @@ class ParticipantEditorRobot extends BaseRobot {
       await tap(bezinfekcnostCheckbox);
       await smartSettle();
 
-      final updatedCheckbox =
-          tester.widget<Checkbox>(bezinfekcnostCheckbox);
+      final updatedCheckbox = tester.widget<Checkbox>(bezinfekcnostCheckbox);
       if (updatedCheckbox.value != value) {
-        final onChanged = updatedCheckbox.onChanged;
-        expect(onChanged, isNotNull,
-            reason: 'Bezinfekčnost checkbox should be enabled');
-        onChanged!.call(value);
+        // Retry with a fresh scroll+settle. Calling onChanged() directly would
+        // hide a genuinely untappable checkbox (unrealistic pass).
+        await ensureVisible(bezinfekcnostCheckbox);
+        await tap(bezinfekcnostCheckbox);
         await smartSettle();
       }
-      
-      final finalCheckbox =
-          tester.widget<Checkbox>(bezinfekcnostCheckbox);
+
+      final finalCheckbox = tester.widget<Checkbox>(bezinfekcnostCheckbox);
       expect(finalCheckbox.value, equals(value),
           reason: 'Bezinfekčnost checkbox should be $value');
     }
@@ -277,18 +267,15 @@ class ParticipantEditorRobot extends BaseRobot {
       await tap(zpusobilostCheckbox);
       await smartSettle();
 
-      final updatedCheckbox =
-          tester.widget<Checkbox>(zpusobilostCheckbox);
+      final updatedCheckbox = tester.widget<Checkbox>(zpusobilostCheckbox);
       if (updatedCheckbox.value != value) {
-        final onChanged = updatedCheckbox.onChanged;
-        expect(onChanged, isNotNull,
-            reason: 'Způsobilost checkbox should be enabled');
-        onChanged!.call(value);
+        // Retry with a fresh scroll+settle (see setBezinfekcnost).
+        await ensureVisible(zpusobilostCheckbox);
+        await tap(zpusobilostCheckbox);
         await smartSettle();
       }
 
-      final finalCheckbox =
-          tester.widget<Checkbox>(zpusobilostCheckbox);
+      final finalCheckbox = tester.widget<Checkbox>(zpusobilostCheckbox);
       expect(finalCheckbox.value, equals(value),
           reason: 'Způsobilost checkbox should be $value');
     }
@@ -401,8 +388,7 @@ class ParticipantEditorRobot extends BaseRobot {
       );
     }
 
-    expect(found, isTrue,
-        reason: 'Restriction "$text" should appear in list');
+    expect(found, isTrue, reason: 'Restriction "$text" should appear in list');
   }
 
   /// Adds a restriction via Tab autocomplete with strict assertions.
@@ -422,8 +408,6 @@ class ParticipantEditorRobot extends BaseRobot {
     // Type partial text to trigger autocomplete
     await tester.enterText(restrictionInput, partialText);
     await smartSettle();
-
-
 
     // Press Tab to autocomplete
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
@@ -555,7 +539,8 @@ class ParticipantEditorRobot extends BaseRobot {
   Future<void> addRestrictionViaTabThenModify(
       String partialText, String tabFillsTo, String modifiedTo) async {
     // ignore: avoid_print
-    AppLogger.l.i('📝 addRestrictionViaTabThenModify: "$partialText" → "$modifiedTo"');
+    AppLogger.l
+        .i('📝 addRestrictionViaTabThenModify: "$partialText" → "$modifiedTo"');
 
     await ensureVisible(restrictionInput);
     await tap(restrictionInput);
@@ -688,7 +673,7 @@ class ParticipantEditorRobot extends BaseRobot {
     final dropdownFinder = find.text(fullSuggestion);
     expect(dropdownFinder, findsWidgets,
         reason: 'Dropdown should show "$fullSuggestion"');
-    await tap(dropdownFinder.last);
+    await tap(dropdownFinder.last, autoScroll: false);
     await smartSettle();
 
     // STRICT ASSERTION: Verify item appears in list after dropdown selection
@@ -766,7 +751,8 @@ class ParticipantEditorRobot extends BaseRobot {
   /// }
   /// await robot.tapSubmit();
   /// ```
-  Future<void> fillFromTestData(TestParticipant participant, {
+  Future<void> fillFromTestData(
+    TestParticipant participant, {
     bool skipDatumNarozeni = false,
     bool skipPohlavi = false,
     bool checkSubmitButton = true,
@@ -836,6 +822,11 @@ class ParticipantEditorRobot extends BaseRobot {
   /// is ever changed back to a SnackBar, ensuring slow mode remains unblocked.
   Future<void> tapSubmit({Future<void> Function()? onSuccess}) async {
     await humanObservationDelay();
+
+    // Retract the keyboard so the submit button is fully visible, then scroll
+    // it into view using its own scrollable (fixed footer on desktop, inside
+    // the form's SingleChildScrollView on phone).
+    await unfocus();
     await ensureVisible(submitButton);
     await tap(submitButton, settle: false);
 
@@ -864,14 +855,17 @@ class ParticipantEditorRobot extends BaseRobot {
   Future<void> assertFormClean() async {
     // Check name field is empty
     final nameField = tester.widget<TextFormField>(jmenoInput);
-    expect(nameField.controller?.text, isEmpty, reason: 'Form Name field should be empty');
+    expect(nameField.controller?.text, isEmpty,
+        reason: 'Form Name field should be empty');
 
     // Check checkboxes are unchecked
     final bezinfekcnost = tester.widget<Checkbox>(bezinfekcnostCheckbox);
-    expect(bezinfekcnost.value, isFalse, reason: 'Bezinfekcnost should be unchecked on clean form');
+    expect(bezinfekcnost.value, isFalse,
+        reason: 'Bezinfekcnost should be unchecked on clean form');
 
     final zpusobilost = tester.widget<Checkbox>(zpusobilostCheckbox);
-    expect(zpusobilost.value, isFalse, reason: 'Zpusobilost should be unchecked on clean form');
+    expect(zpusobilost.value, isFalse,
+        reason: 'Zpusobilost should be unchecked on clean form');
   }
 
   /// Waits for form to be ready for input after submit/reset.

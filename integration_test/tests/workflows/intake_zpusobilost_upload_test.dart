@@ -1,4 +1,4 @@
-import 'dart:io' show File;
+import 'dart:typed_data';
 import 'package:flutter/material.dart' show Key, Checkbox;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:denik_zza/main.dart' as app;
@@ -12,6 +12,7 @@ import 'package:denik_zza/services/system/system_interface.dart';
 
 import '../../infrastructure/diagnostics/test_bootstrap.dart';
 import '../../infrastructure/helpers/fake_file_picker.dart';
+import '../../infrastructure/helpers/fixture_paths.dart';
 import '../../infrastructure/robots/event_list_robot.dart';
 import '../../infrastructure/robots/event_detail_robot.dart';
 import '../../infrastructure/robots/intake_robot.dart';
@@ -74,12 +75,6 @@ void main() {
       seededEventId = setup.eventId;
       seededParticipantId = setup.participantIds['Test Test Test']!;
 
-      // Create a temporary unsupported file for testing
-      final unsupportedFile = File('test_unsupported.txt');
-      if (!unsupportedFile.existsSync()) {
-        unsupportedFile.writeAsStringSync('dummy text content');
-      }
-
       // Ensure connector updated to seeded event
       final connector = getDriftConnector();
       await connector.updateCurrentEvent(seededEventId);
@@ -90,12 +85,6 @@ void main() {
     });
 
     tearDown(() async {
-      final unsupportedFile = File('test_unsupported.txt');
-      if (unsupportedFile.existsSync()) {
-        try {
-          unsupportedFile.deleteSync();
-        } catch (_) {}
-      }
       // Per-test DatabaseWrapper.dispose() removed — global cleanup in flutter_test_config.dart
     });
 
@@ -117,7 +106,7 @@ void main() {
       );
 
       // Set up fake file picker to return PDF
-      final pdfPath = fixtures.pdf1;
+      final pdfPath = await fixtures.pdf1;
       fakeFilePicker.setMockResult(
         FakePlatformFile(
           name: '1.pdf',
@@ -151,7 +140,7 @@ void main() {
         intake: intake,
       );
 
-      final pdfPath = fixtures.pdf1;
+      final pdfPath = await fixtures.pdf1;
       fakeFilePicker.setMockResult(
         FakePlatformFile(
           name: '1.pdf',
@@ -213,7 +202,7 @@ void main() {
       );
 
       // Set up fake file picker to return JPG
-      final jpgPath = fixtures.imageJpg1;
+      final jpgPath = await fixtures.imageJpg1;
       fakeFilePicker.setMockResult(
         FakePlatformFile(
           name: 'IMG_20140826_115125.jpg',
@@ -244,7 +233,7 @@ void main() {
       );
 
       // First: upload a document
-      final pdfPath = fixtures.pdf1;
+      final pdfPath = await fixtures.pdf1;
       fakeFilePicker.setMockResult(
         FakePlatformFile(
           name: '1.pdf',
@@ -278,7 +267,7 @@ void main() {
       );
 
       // Set up fake file picker to return PNG
-      final pngPath = fixtures.imagePng1;
+      final pngPath = await fixtures.imagePng1;
       fakeFilePicker.setMockResult(
         FakePlatformFile(
           name: 'Projekt - Drawing 12107600539814452944.png',
@@ -310,7 +299,7 @@ void main() {
       );
 
       // Set up fake file picker to return WebP
-      final webpPath = fixtures.imageWebp;
+      final webpPath = await fixtures.imageWebp;
       fakeFilePicker.setMockResult(
         FakePlatformFile(
           name: 'IMG_20260509_172808_066.webp',
@@ -348,7 +337,7 @@ void main() {
       expect(tester.widget<Checkbox>(checkboxFinder).value, isFalse);
 
       // Set up fake file picker to return PDF
-      final pdfPath = fixtures.pdf1;
+      final pdfPath = await fixtures.pdf1;
       fakeFilePicker.setMockResult(
         FakePlatformFile(
           name: '1.pdf',
@@ -454,7 +443,7 @@ void main() {
       // Preload participant with a document path
       final dbConnector = getDriftConnector();
       final db = dbConnector.appDatabase;
-      final pdfPath = fixtures.pdf1;
+      final pdfPath = await fixtures.pdf1;
       await (db.update(db.participants)..where((t) => t.id.equals(seededParticipantId)))
           .write(ParticipantsCompanion(eligibleConfirmationPath: Value(pdfPath)));
 
@@ -512,8 +501,7 @@ void main() {
       fakeFilePicker.setMockResult(
         FakePlatformFile(
           name: 'test_unsupported.txt',
-          size: 0,
-          path: 'test_unsupported.txt',
+          bytes: Uint8List.fromList([1, 2, 3]),
         ),
       );
 
@@ -554,25 +542,26 @@ void main() {
   });
 }
 
-/// Helper to reference fixture file paths
+/// Resolves fixture files on the current platform: workspace paths on
+/// desktop, staged sandbox files on Android (see [resolveFixturePath]).
 class FixturePath {
-  static const String _fixtureDir =
-      'integration_test/infrastructure/data/fixtures';
-
   // PDFs
-  String get pdf1 => '$_fixtureDir/1.pdf';
-  String get pdf2 => '$_fixtureDir/2.pdf';
-  String get pdf2stranky => '$_fixtureDir/2stranky.pdf';
+  Future<String> get pdf1 => resolveFixturePath('1.pdf');
+  Future<String> get pdf2 => resolveFixturePath('2.pdf');
+  Future<String> get pdf2stranky => resolveFixturePath('2stranky.pdf');
 
   // JPGs
-  String get imageJpg1 => '$_fixtureDir/IMG_20140826_115125.jpg';
-  String get imageJpg2 => '$_fixtureDir/IMG_20240211_073340886_HDR.jpg';
-  String get imageJpg3 => '$_fixtureDir/IMG_20241204_173522148.jpg';
+  Future<String> get imageJpg1 => resolveFixturePath('IMG_20140826_115125.jpg');
+  Future<String> get imageJpg2 =>
+      resolveFixturePath('IMG_20240211_073340886_HDR.jpg');
+  Future<String> get imageJpg3 =>
+      resolveFixturePath('IMG_20241204_173522148.jpg');
 
   // PNG
-  String get imagePng1 =>
-      '$_fixtureDir/Projekt - Drawing 12107600539814452944.png';
+  Future<String> get imagePng1 =>
+      resolveFixturePath('Projekt - Drawing 12107600539814452944.png');
 
   // WebP
-  String get imageWebp => '$_fixtureDir/IMG_20260509_172808_066.webp';
+  Future<String> get imageWebp =>
+      resolveFixturePath('IMG_20260509_172808_066.webp');
 }

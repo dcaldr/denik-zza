@@ -356,14 +356,17 @@ class _RestrictionsWidgetState extends State<RestrictionsWidget> {
                                 ),
                           ),
                           // Gray ghost suffix
-                          Text(
-                            _ghostSuffix,
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleMedium
-                                ?.copyWith(
-                                  color: Colors.grey.shade400,
-                                ),
+                          Flexible(
+                            child: Text(
+                              _ghostSuffix,
+                              overflow: TextOverflow.clip,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleMedium
+                                  ?.copyWith(
+                                    color: Colors.grey.shade400,
+                                  ),
+                            ),
                           ),
                         ],
                       ),

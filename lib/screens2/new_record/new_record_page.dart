@@ -14,9 +14,9 @@ import 'package:denik_zza/input/temperature_input.dart';
 import 'package:denik_zza/print_ops2/print_center_controller.dart';
 import 'package:denik_zza/print_ops2/print_center_service.dart';
 import 'package:denik_zza/print_ops2/person_mode_flow_page.dart';
-import 'package:denik_zza/screens2/new_record/widgets/new_record_action_buttons.dart';
 import 'package:denik_zza/screens2/new_record/widgets/new_record_body_layout.dart';
-import 'package:denik_zza/screens2/new_record/new_record_scroll_strategy.dart';
+import 'package:denik_zza/screens2/new_record/widgets/new_record_action_buttons.dart';
+
 import 'package:denik_zza/screens2/services/record_service.dart';
 import 'package:denik_zza/screens2/widgets/app_drawer.dart';
 import 'package:denik_zza/screens2/new_record/new_record_date_time.dart';
@@ -79,9 +79,7 @@ class NewRecordPageState extends State<NewRecordPage> {
   bool _hasUnsavedChanges = false;
   bool _showBirthdateInline = false;
   List<MemoryOsoba> _availableParticipants = [];
-  double? _headerHeight;
-  double? _historyHeaderHeight;
-  double? _formHeight;
+
 
   // Health info loaded separately
   List<MemoryOmezeni> _omezeniList = [];
@@ -174,28 +172,7 @@ class NewRecordPageState extends State<NewRecordPage> {
     _loadAvailableParticipants();
   }
 
-  void _updateMeasuredHeights() {
-    final headerBox =
-        _headerKey.currentContext?.findRenderObject() as RenderBox?;
-    final historyHeaderBox =
-        _historyHeaderKey.currentContext?.findRenderObject() as RenderBox?;
-    final formBox =
-        _formContainerKey.currentContext?.findRenderObject() as RenderBox?;
 
-    final nextHeaderHeight = headerBox?.size.height;
-    final nextHistoryHeaderHeight = historyHeaderBox?.size.height;
-    final nextFormHeight = formBox?.size.height;
-
-    if (nextHeaderHeight != _headerHeight ||
-        nextHistoryHeaderHeight != _historyHeaderHeight ||
-        nextFormHeight != _formHeight) {
-      setState(() {
-        _headerHeight = nextHeaderHeight;
-        _historyHeaderHeight = nextHistoryHeaderHeight;
-        _formHeight = nextFormHeight;
-      });
-    }
-  }
 
   @override
   void dispose() {
@@ -589,9 +566,6 @@ class NewRecordPageState extends State<NewRecordPage> {
 
       body: LayoutBuilder(
         builder: (context, constraints) {
-          WidgetsBinding.instance
-              .addPostFrameCallback((_) => _updateMeasuredHeights());
-
           // Use centralized breakpoint instead of magic number.
           // See AppBreakpoints for all responsive thresholds.
           final isCompact =
@@ -604,30 +578,25 @@ class NewRecordPageState extends State<NewRecordPage> {
           final estimatedHistoryHeaderHeight = isCompact
               ? (AppSpacing.m + AppSpacing.s)
               : (AppSpacing.l + AppSpacing.s);
-          final historyHeaderHeight =
-              _historyHeaderHeight ?? estimatedHistoryHeaderHeight;
-
-          final scrollMetrics = NewRecordScrollStrategy.compute(
-            context: context,
-            constraints: constraints,
-            spacing: spacing,
-            historyHeaderHeight: historyHeaderHeight,
-            recordCount: _recordCount,
-            headerHeight: _headerHeight,
-            formHeight: _formHeight,
-            isNarrow: isNarrow,
-            isCompactHeight: isCompact,
+          final minHistoryListHeight = AppBreakpoints.getListHeight(
+            context,
+            itemCount: 1,
+            peekRatio: NewRecordLayoutConfig.historyPeekRatio,
+            dense: true,
           );
+          final minHistoryHeight =
+              estimatedHistoryHeaderHeight + minHistoryListHeight;
 
-          if (NewRecordLayoutConfig.enableLayoutDiagnostics) {
-            AppLogger.l.i(
-              'NewRecord layout: maxH=${constraints.maxHeight.toStringAsFixed(1)} '
-              'header=${_headerHeight?.toStringAsFixed(1)} '
-              'form=${_formHeight?.toStringAsFixed(1)} '
-              'minHistory=${scrollMetrics.minHistoryHeight.toStringAsFixed(1)} '
-              'usePageScroll=${scrollMetrics.shouldUsePageScroll}',
-            );
-          }
+          final shouldUsePageScroll = isNarrow || isCompact;
+          final historyHeightForScroll = isCompact
+              ? minHistoryHeight
+              : (constraints.maxHeight * 0.35).clamp(minHistoryHeight, 350.0);
+
+          final scrollMetrics = NewRecordScrollMetrics(
+            shouldUsePageScroll: shouldUsePageScroll,
+            minHistoryHeight: minHistoryHeight,
+            historyHeightForScroll: historyHeightForScroll,
+          );
 
             final participantSubtitle = _selectedParticipant != null
               ? '${_selectedParticipant!.jmeno} ${_selectedParticipant!.prijmeni}${_formatAge()}${_formatBirthdateInline()}'

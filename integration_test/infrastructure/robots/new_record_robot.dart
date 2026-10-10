@@ -36,6 +36,12 @@ class NewRecordRobot extends BaseRobot {
   Finder get descriptionInput => findKey('NewRecordPage_description_input');
   Finder get poznamkaInput => findKey('NewRecordPage_poznamka_input');
   Finder get temperatureInput => findKey('NewRecordPage_temperature_input');
+  /// Mobile-only note editor (bottom sheet) — inline input does not exist there.
+  Finder get poznamkaSheetIcon => findKey('NewRecordPage_poznamka_icon');
+  Finder get poznamkaSheetInput =>
+      findKey('NewRecordPage_poznamka_bottomsheet_input');
+  Finder get poznamkaSheetSave =>
+      findKey('NewRecordPage_poznamka_bottomsheet_save');
 
   // Actions
   Finder get saveButton => findKey('NewRecordPage_save_button');
@@ -75,13 +81,16 @@ class NewRecordRobot extends BaseRobot {
   }
 
   Future<void> cancelTimePicker() async {
-    // Material TimePicker cancel button
-    final cancelFinder = find.text('Zrušit');
-    if (cancelFinder.evaluate().isNotEmpty) {
-      await tap(cancelFinder);
-    } else {
-      await tap(find.text('Cancel'));
+    // Material time picker: text button on desktop, icon button on Android.
+    if (find.text('Zrušit').evaluate().isNotEmpty) {
+      await tap(find.text('Zrušit'));
+      return;
     }
+    if (find.text('Cancel').evaluate().isNotEmpty) {
+      await tap(find.text('Cancel'));
+      return;
+    }
+    await tap(find.byIcon(Icons.close));
   }
 
   /// Verifies the page is shown with key form elements.
@@ -101,6 +110,23 @@ class NewRecordRobot extends BaseRobot {
   /// [fullName] should be in format "Jméno Příjmení" (e.g., "Karel Čapek")
   Future<void> selectParticipant(String fullName) async {
     await selectAutocompleteItem(participantAutocomplete, fullName);
+    final selected = await waitForCondition(
+      () => find.descendant(
+        of: findKey('NewRecordPage_participant_header'),
+        matching: find.textContaining(fullName),
+      ).evaluate().isNotEmpty,
+      timeout: const Duration(seconds: 5),
+      pollInterval: const Duration(milliseconds: 100),
+    );
+    if (!selected) {
+      final diag = diagnoseInteractionFailure(
+        findKey('NewRecordPage_participant_header'),
+        'selectParticipant("$fullName")',
+      );
+      throw StateError(
+        'NewRecordRobot: Participant "$fullName" was not selected or header not populated.\n$diag',
+      );
+    }
   }
 
   /// Enters text into the title field.
@@ -114,14 +140,32 @@ class NewRecordRobot extends BaseRobot {
   }
 
   /// Enters text into the poznámka (note) field.
+  ///
+  /// Desktop renders the note inline; on a phone it is edited in a bottom
+  /// sheet opened from an overlay icon (different key).
   Future<void> enterNote(String note) async {
-    await enterText(poznamkaInput, note);
+    if (poznamkaInput.evaluate().isNotEmpty) {
+      await enterText(poznamkaInput, note);
+      return;
+    }
+    await tap(poznamkaSheetIcon);
+    final sheetReady = await waitForKey(
+      'NewRecordPage_poznamka_bottomsheet_input',
+      timeout: const Duration(seconds: 5),
+    );
+    if (!sheetReady) {
+      throw StateError('Note bottom sheet did not open on this layout');
+    }
+    await enterText(poznamkaSheetInput, note);
+    await tap(poznamkaSheetSave);
   }
 
   /// Taps the save button.
   /// Uses settle: false to prevent 4-second hangs on the success SnackBar
   /// during slow mode, and to maintain consistency in fast mode.
   Future<void> tapSave() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    await pumpSettleOrTimeout();
     await humanObservationDelay();
     await tap(saveButton, settle: false);
     incrementRound();
@@ -129,6 +173,7 @@ class NewRecordRobot extends BaseRobot {
 
   /// Taps the cancel button.
   Future<void> tapCancel() async {
+    await unfocus();
     await tap(cancelButton, settle: false);
   }
 

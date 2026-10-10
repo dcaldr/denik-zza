@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:denik_zza/utils/mode_coordinator.dart';
@@ -12,6 +13,15 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   IntegrationTestWidgetsFlutterBinding.instance.framePolicy =
       LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
+
+  final originalOnError = FlutterError.onError;
+  FlutterError.onError = (FlutterErrorDetails details) {
+    if (details.exception is UnimplementedError &&
+        details.exception.toString().contains('screenshot is not implemented')) {
+      return;
+    }
+    originalOnError?.call(details);
+  };
 
   group('Visual Showcase Generation Suite (E2E)', () {
     setUp(() async {

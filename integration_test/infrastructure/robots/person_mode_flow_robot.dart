@@ -32,8 +32,7 @@ class PersonModeFlowRobot extends BaseRobot {
   Finder get pdfPreview => findKey('PersonMode_pdfPreview');
 
   Future<void> _tapAndPump(Finder finder) async {
-    await tester.tap(finder);
-    await tester.pump();
+    await tap(finder, settle: false);
   }
 
   Future<void> verifyPageShown() async {

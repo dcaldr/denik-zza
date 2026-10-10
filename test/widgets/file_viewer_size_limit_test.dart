@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:denik_zza/design_system/zza_app_config.dart';
 import 'package:denik_zza/input/file_manager.dart';
-import 'package:denik_zza/screens2/widgets/file_viewer_logic.dart';
 import 'package:denik_zza/services/system/system_interface.dart';
-import 'package:denik_zza/utils/file_exceptions.dart';
+import 'package:denik_zza/screens2/widgets/file_viewer_logic.dart';
+
 
 import '../integration_test_helpers/fake_file_picker.dart';
 import '../test_helpers/pump_helpers.dart';
@@ -16,10 +16,7 @@ void main() {
     // Use in-memory FileManager to avoid real disk IO in this widget test
     FileManager().setTestMode();
 
-    // Install a test hook that simulates upload failing with "File too large".
-    FileManager().setTestCopyToEventFolderHook((_, __) async {
-      throw FileOperationException('File too large');
-    });
+
 
     // Use a synthetic picked file to avoid writing to system temp (Windows/AV flakiness)
     final fake = FakeFilePicker();
@@ -47,6 +44,6 @@ void main() {
     // Cleanup
     SystemInterface.reset();
     ZzaAppConfig.testMaxUploadBytesForTests = null;
-    FileManager().setTestCopyToEventFolderHook(null);
+
   });
 }

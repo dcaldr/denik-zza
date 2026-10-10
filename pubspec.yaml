@@ -44,7 +44,7 @@ dependencies:
   state_persistence: 0.1.0
   provider: ^6.1.2
   pdf: ^3.11.0
-  printing: ^5.14.2
+  printing: ^5.15.1
   open_file: ^3.5.10
   # 06.01.2023 - database
   sqlite3_flutter_libs: ^0.5.42

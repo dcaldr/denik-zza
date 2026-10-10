@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'dart:io';
 
 // ignore: depend_on_referenced_packages
 import 'package:cross_file/cross_file.dart';
@@ -138,14 +139,40 @@ final class FakePlatformFile extends PlatformFile {
       _bytes != null ? XFile.fromData(_bytes, name: name) : XFile(path ?? name);
 
   @override
-  int? lengthSync() => _size ?? _bytes?.length;
+  int? lengthSync() {
+    if (_size != null) return _size;
+    if (_bytes != null) return _bytes.length;
+    if (_rawPath != null && !_rawPath.contains('://')) {
+      return File(_rawPath).lengthSync();
+    }
+    return null;
+  }
 
   @override
-  Future<int> length() async => lengthSync() ?? 0;
+  Future<int> length() async {
+    if (_size != null) return _size;
+    if (_bytes != null) return _bytes.length;
+    if (_rawPath != null && !_rawPath.contains('://')) {
+      return File(_rawPath).length();
+    }
+    return 0;
+  }
 
   @override
-  Future<Uint8List> readAsBytes() async => _bytes ?? Uint8List(0);
+  Future<Uint8List> readAsBytes() async {
+    if (_bytes != null) return _bytes;
+    if (_rawPath != null && !_rawPath.contains('://')) {
+      final file = File(_rawPath);
+      if (await file.exists()) {
+        return file.readAsBytes();
+      }
+    }
+    if (_size != null && _size > 0) {
+      return Uint8List(_size);
+    }
+    return Uint8List(0);
+  }
 
   @override
-  Stream<Uint8List> readAsByteStream() => Stream.value(_bytes ?? Uint8List(0));
+  Stream<Uint8List> readAsByteStream() => Stream.fromFuture(readAsBytes());
 }

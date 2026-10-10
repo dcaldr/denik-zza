@@ -140,14 +140,16 @@ class _NewIntakeFormImprovedState extends State<NewIntakeFormImproved> {
       return;
     }
 
-    if (_controller.selectedPerson == null) {
-      _showError('Vyberte účastníka');
-      return;
-    }
-
+    // Extract form data first so it can populate selectedPerson if null
+    // (e.g. after cancel+refill where reset() nulls the controller).
     final formData = _participantFormKey.currentState?.createMemoryOsoba();
     if (formData != null) {
       _controller.updatePersonData(formData);
+    }
+
+    if (_controller.selectedPerson == null) {
+      _showError('Vyberte účastníka');
+      return;
     }
 
     final participantName = _controller.selectedPerson != null
@@ -243,10 +245,13 @@ class _NewIntakeFormImprovedState extends State<NewIntakeFormImproved> {
                           personRow: personRow,
                         ),
                       ),
-                      IntakeBottomRow(
-                        selectedPerson: _controller.selectedPerson,
-                        handleSave: _handleSave,
-                        onCancel: _refreshPage,
+                      SafeArea(
+                        top: false,
+                        child: IntakeBottomRow(
+                          selectedPerson: _controller.selectedPerson,
+                          handleSave: _handleSave,
+                          onCancel: _refreshPage,
+                        ),
                       ),
                     ],
                   ),

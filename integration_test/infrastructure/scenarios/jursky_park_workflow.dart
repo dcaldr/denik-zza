@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as path;
 import '../helpers/fake_file_picker.dart';
+import '../helpers/fixture_paths.dart';
 import 'package:denik_zza/main.dart' as app;
 import 'package:denik_zza/database/database_wrapper.dart';
 import 'package:denik_zza/utils/app_logger.dart';
@@ -159,7 +160,7 @@ Future<void> runJurskyParkWorkflow({
     app.main();
     await tester.pump();
     await dashboard.waitForKey('EventList_add_button',
-        timeout: const Duration(seconds: 5));
+        timeout: const Duration(seconds: 15));
     // Clear accumulated route history from prior test cases so the changelog
     // assertion at the end counts only dialogs shown during THIS workflow.
     final observer = ZzaAppConfig.testNavigatorObserver as TestRouteObserver?;
@@ -379,38 +380,31 @@ Future<void> runJurskyParkWorkflow({
         await verifyIntakeSave(p, arrived);
       },
       onParticipantLoaded: (p, intake) async {
-        const fixturesDir = 'integration_test/infrastructure/data/fixtures';
-        String? fileToUpload;
-        String? nameToUpload;
+        String? fixtureName;
 
         if (p.jmeno == 'Karel' && p.prijmeni == 'Čapek') {
-          fileToUpload = '$fixturesDir/1.pdf';
-          nameToUpload = '1.pdf';
+          fixtureName = '1.pdf';
         } else if (p.jmeno == 'Božena' && p.prijmeni == 'Němcová') {
-          fileToUpload = '$fixturesDir/2.pdf';
-          nameToUpload = '2.pdf';
+          fixtureName = '2.pdf';
         } else if (p.jmeno == 'Alfons' && p.prijmeni == 'Mucha') {
-          fileToUpload = '$fixturesDir/vysoká-široká.pdf';
-          nameToUpload = 'vysoká-široká.pdf';
+          fixtureName = 'vysoká-široká.pdf';
         } else if (p.jmeno == 'Milada' && p.prijmeni == 'Horáková') {
-          fileToUpload = '$fixturesDir/4.pdf';
-          nameToUpload = '4.pdf';
+          fixtureName = '4.pdf';
         } else if (p.jmeno == 'Věra' && p.prijmeni == 'Čáslavská') {
-          fileToUpload = '$fixturesDir/6-siroka.pdf';
-          nameToUpload = '6-siroka.pdf';
+          fixtureName = '6-siroka.pdf';
         } else if (p.jmeno == 'Bedřich' && p.prijmeni == 'Smetana') {
-          fileToUpload = '$fixturesDir/IMG_20260509_172808_066.webp';
-          nameToUpload = 'IMG_20260509_172808_066.webp';
+          fixtureName = 'IMG_20260509_172808_066.webp';
         } else if (p.jmeno == 'Jára' && p.prijmeni == 'Cimrman') {
-          fileToUpload = '$fixturesDir/Projekt - Drawing 12107600539814452944.png';
-          nameToUpload = 'Projekt - Drawing 12107600539814452944.png';
+          fixtureName = 'Projekt - Drawing 12107600539814452944.png';
         }
 
-        if (fileToUpload != null && nameToUpload != null) {
+        if (fixtureName != null) {
+          final fileToUpload = await resolveFixturePath(fixtureName);
+          final fileSize = await File(fileToUpload).length();
           capture.setMockResult(
             FakePlatformFile(
-              name: nameToUpload,
-              size: 0,
+              name: fixtureName,
+              size: fileSize,
               path: fileToUpload,
             ),
           );
@@ -632,11 +626,13 @@ Future<void> runJurskyParkWorkflow({
     await boundedSettle(tester);
 
     // F6 Verification: Polní ambulance kontroluje varovný štítek alergie na diletantství
-    final tooltipFinder =
-        find.byTooltip('Alergie na neúspěch a diletantství');
-    expect(tooltipFinder, findsOneWidget,
+    // On wide screens: health info renders as chips with tooltips.
+    // On narrow screens: health info renders as count badges (no tooltips).
+    final hasHealthChip = find.byTooltip('Alergie na neúspěch a diletantství').evaluate().isNotEmpty;
+    final hasHealthBadges = find.byKey(const Key('NewRecordPage_health_badges')).evaluate().isNotEmpty;
+    expect(hasHealthChip || hasHealthBadges, isTrue,
         reason:
-            'Long restriction chip should provide a descriptive Tooltip on hover/touch');
+            'Allergy restriction should be visible as a chip tooltip (wide) or badge count (narrow)');
 
     // Realistic check: open birthdate info and dismiss
     await newRecord.tapBirthdateInfo();

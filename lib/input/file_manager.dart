@@ -333,24 +333,6 @@ class FileManager {
     _updateSubFoldersForMode();
   }
 
-  // TEST-ONLY: hooks to simulate file copying behavior in widget/unit tests.
-  Future<String> Function(File file, String subfolderName)? _testCopyToEventFolderHook;
-
-  /// Set a test hook to simulate file copy behaviour. Pass `null` to clear.
-  void setTestCopyToEventFolderHook(Future<String> Function(File file, String subfolderName)? hook) {
-    _testCopyToEventFolderHook = hook;
-  }
-
-  /// Set a test hook to simulate `putZpusobilost` behaviour. Pass `null` to
-  /// clear the hook. Visible for testing only.
-  @Deprecated('Use setTestCopyToEventFolderHook instead')
-  void setTestPutZpusobilostHook(Future<String> Function(File pickedFile)? hook) {
-    if (hook == null) {
-      _testCopyToEventFolderHook = null;
-    } else {
-      _testCopyToEventFolderHook = (file, subfolder) => hook(file);
-    }
-  }
 
   /// Set FileManager mode with optional test output path
   ///
@@ -489,9 +471,6 @@ class FileManager {
     assert(!subfolderName.contains('..') && !subfolderName.contains('/') && !subfolderName.contains('\\'),
         'Path traversal detected in subfolderName: $subfolderName');
 
-    if (_testCopyToEventFolderHook != null) {
-      return await _testCopyToEventFolderHook!(source, subfolderName);
-    }
     if (_mode == FileManagerMode.inMemory) {
       logger.d('Copy to event folder skipped (memory mode) - returning path');
       return source.path;
@@ -550,6 +529,76 @@ class FileManager {
     } catch (e) {
       logger.e('Error during copy operation: $e');
       throw FileOperationException('Failed to copy file', e);
+    }
+  }
+
+  /// Copies picker-provided bytes into a subfolder of the active event.
+  ///
+  /// Android document pickers can return readable bytes without a stable local
+  /// filesystem path. This method is the platform-neutral upload boundary: the
+  /// source is normalized into the app-owned event directory before its name is
+  /// persisted or displayed by the file viewer.
+  Future<String> copyBytesToEventFolder(
+    Uint8List bytes,
+    String originalName,
+    String subfolderName,
+  ) async {
+    AppLogger.l.d(
+      '[FileManager] copyBytesToEventFolder START name=$originalName '
+      'subfolder=$subfolderName mode=${_mode.value} size=${bytes.length}',
+    );
+
+    assert(
+      !subfolderName.contains('..') &&
+          !subfolderName.contains('/') &&
+          !subfolderName.contains('\\'),
+      'Path traversal detected in subfolderName: $subfolderName',
+    );
+
+
+    final maxUploadFileSize = ZzaAppConfig.zpusobilostMaxUploadBytes;
+    if (bytes.length > maxUploadFileSize) {
+      throw FileTooLargeException(
+        actualBytes: bytes.length,
+        maxBytes: maxUploadFileSize,
+      );
+    }
+
+    final sanitizedName = path
+        .basename(originalName)
+        .replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
+    if (sanitizedName.isEmpty || sanitizedName.length > 200) {
+      throw FileOperationException('Invalid filename');
+    }
+
+    if (_mode == FileManagerMode.inMemory) {
+      return 'memory://$subfolderName/$sanitizedName';
+    }
+    if (eventDir == null) {
+      throw FileOperationException(
+        'Event directory is null; cannot save file',
+      );
+    }
+
+    try {
+      final targetDir = Directory(path.join(eventDir!.path, subfolderName));
+      await targetDir.create(recursive: true);
+      await preflightWrite(targetDir, requiredBytes: bytes.length);
+      final newName = await nameCollisionSolver(targetDir, sanitizedName);
+      if (newName == null) {
+        throw FileOperationException(
+          'Could not resolve unique name for copied file',
+        );
+      }
+      final destinationFile = File(path.join(targetDir.path, newName));
+      await writeBytesAtomic(destinationFile, bytes);
+      logger.i('File bytes copied to: ${destinationFile.path}');
+      return newName;
+    } on FileOperationException {
+      rethrow;
+    } catch (e) {
+      logger.e('Error during byte upload: $e');
+      throw FileOperationException('Failed to copy file bytes', e);
     }
   }
 

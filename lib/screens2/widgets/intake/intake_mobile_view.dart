@@ -5,6 +5,28 @@ import 'package:denik_zza/design_system/tokens/app_spacing.dart';
 import 'intake_file_status_bar.dart';
 import 'intake_page_indicator.dart';
 
+/// Wraps a child so [PageView] keeps it alive when scrolled off-screen.
+/// Without this, the form page gets disposed on navigation → field data lost.
+class _KeepAlivePage extends StatefulWidget {
+  final Widget child;
+  const _KeepAlivePage({required this.child});
+
+  @override
+  State<_KeepAlivePage> createState() => _KeepAlivePageState();
+}
+
+class _KeepAlivePageState extends State<_KeepAlivePage>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
+  }
+}
+
 /// Enables mouse and trackpad dragging for PageView on desktop or simulator.
 class MouseDragScrollBehavior extends MaterialScrollBehavior {
   @override
@@ -56,7 +78,9 @@ class IntakeMobileView extends StatelessWidget {
       children: [
         IntakeFileStatusBar(hasUploadedFile: hasUploadedFile),
         Expanded(
-          child: Stack(
+          child: SafeArea(
+            top: false,
+            child: Stack(
             children: [
               ScrollConfiguration(
                 behavior: MouseDragScrollBehavior(),
@@ -64,67 +88,71 @@ class IntakeMobileView extends StatelessWidget {
                   controller: pageController,
                   scrollDirection: Axis.horizontal,
                   children: [
-                    // Page 1: Form (vertically scrollable)
-                    SingleChildScrollView(
-                      padding: const EdgeInsets.only(top: AppSpacing.s),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          personRow,
-                          formWidget,
-                        ],
+                    // Page 1: Form (vertically scrollable) — keep alive so
+                    // field data survives navigation to the document page.
+                    _KeepAlivePage(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.only(
+                          top: AppSpacing.s,
+                          bottom: 48,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            personRow,
+                            formWidget,
+                          ],
+                        ),
                       ),
                     ),
                     // Page 2: File Viewer (full height)
-                    Column(
-                      children: [
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.only(top: AppSpacing.s),
-                            child: fileViewerWidget,
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: AppSpacing.s,
-                          ),
-                          child: Text(
-                            'Přejeďte zpět pro uložení',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: AppColors.greyText,
+                    _KeepAlivePage(
+                      child: Column(
+                        children: [
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: AppSpacing.s),
+                              child: fileViewerWidget,
                             ),
                           ),
-                        ),
-                      ],
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: AppSpacing.s,
+                            ),
+                            child: Text(
+                              'Přejeďte zpět pro uložení',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: AppColors.greyText,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
               ),
               // Left arrow button
               Positioned(
-                left: 4,
-                top: 0,
-                bottom: 40,
-                child: Center(
-                  child: IntakeArrowNavButton(
-                    icon: Icons.chevron_left,
-                    onPressed: _goToPreviousPage,
-                    tooltip: 'Předchozí stránka',
-                  ),
+                left: 8,
+                bottom: 4,
+                child: IntakeArrowNavButton(
+                  key: const Key('Intake_prev_page'),
+                  icon: Icons.chevron_left,
+                  onPressed: _goToPreviousPage,
+                  tooltip: 'Předchozí stránka',
                 ),
               ),
               // Right arrow button
               Positioned(
-                right: 4,
-                top: 0,
-                bottom: 40,
-                child: Center(
-                  child: IntakeArrowNavButton(
-                    icon: Icons.chevron_right,
-                    onPressed: _goToNextPage,
-                    tooltip: 'Další stránka',
-                  ),
+                right: 8,
+                bottom: 4,
+                child: IntakeArrowNavButton(
+                  key: const Key('Intake_next_page'),
+                  icon: Icons.chevron_right,
+                  onPressed: _goToNextPage,
+                  tooltip: 'Další stránka',
                 ),
               ),
               // Bottom clickable dots
@@ -137,6 +165,7 @@ class IntakeMobileView extends StatelessWidget {
                 ),
               ),
             ],
+          ),
           ),
         ),
       ],

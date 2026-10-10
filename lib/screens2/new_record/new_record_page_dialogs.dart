@@ -107,6 +107,7 @@ class NewRecordPageDialogs {
                 ),
                 const SizedBox(width: AppSpacing.s),
                 FilledButton(
+                  key: const Key('NewRecordPage_poznamka_bottomsheet_save'),
                   onPressed: () {
                     poznamkaController.text = tempController.text;
                     Navigator.pop(context);

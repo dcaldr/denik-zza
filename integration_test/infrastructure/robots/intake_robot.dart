@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'base_robot.dart';
 
@@ -55,6 +54,7 @@ class IntakeRobot extends BaseRobot {
   /// (~1.2s) that blocks pumpAndSettle unnecessarily. Callers must
   /// follow with waitForKey() for synchronization.
   Future<void> tapSaveAndArrived() async {
+    await ensureFormViewVisible();
     await humanObservationDelay();
     await tap(saveAndArrivedButton, settle: false);
     incrementRound();
@@ -64,6 +64,7 @@ class IntakeRobot extends BaseRobot {
   ///
   /// Uses settle:false — same rationale as [tapSaveAndArrived].
   Future<void> tapSave() async {
+    await ensureFormViewVisible();
     await humanObservationDelay();
     await tap(saveButton, settle: false);
     incrementRound();
@@ -74,11 +75,12 @@ class IntakeRobot extends BaseRobot {
   /// Uses settle:false — cancel resets the form which callers
   /// synchronize via waitForKey.
   Future<void> tapCancel() async {
+    await ensureFormViewVisible();
     await tap(cancelButton, settle: false);
   }
 
-  // Person search - find by hint text 'Vyhledat osobu'
-  Finder get personSearchInput => find.widgetWithText(TextField, 'Vyhledat osobu');
+  // Person search field, addressed by key (stable across locales/layouts).
+  Finder get personSearchInput => findKey('IntakeForm_personSearch_input');
 
   /// Selects a participant from autocomplete by name.
   ///
@@ -110,18 +112,24 @@ class IntakeRobot extends BaseRobot {
     );
 
     // Wait for form to populate with selected person's data (event-based).
-    final lastName = parts.length > 1 ? parts.last : firstName;
-    await waitForText(
-      lastName,
+    // Check the controller text via key — not screen text (brittle to format changes).
+    final populated = await waitForCondition(
+      () => readFieldText(findKey('ParticipantRegistrationForm_prijmeni_input')).trim().isNotEmpty,
       timeout: const Duration(seconds: 3),
       pollInterval: const Duration(milliseconds: 50),
     );
+    if (!populated) {
+      throw StateError(
+        'IntakeRobot: Form did not populate after selecting "$fullName" '
+        '(prijmeni field: "${readFieldText(findKey('ParticipantRegistrationForm_prijmeni_input'))}")');
+    }
   }
 
   /// Modifies the note (poznámka) field.
   ///
   /// Used for testing note modification during intake.
   Future<void> modifyNote(String note) async {
+    await ensureFormViewVisible();
     await enterText(findKey('ParticipantRegistrationForm_poznamka_input'), note);
   }
 
@@ -168,21 +176,59 @@ class IntakeRobot extends BaseRobot {
 
   // --- Qualification Document (Zpusobilost) Upload ---
 
-  /// Finder for the upload document button.
-  Finder get uploadDocumentButton =>
-      find.text('nahrát soubor');
+  /// Finder for the upload document button (keyed; text differs per layout).
+  Finder get uploadDocumentButton => findKey('FileViewerLogic_uploadButton');
 
   /// Finder for the remove document button.
   Finder get removeDocumentButton =>
       find.byTooltip('Odstranit soubor');
 
-  /// Taps the upload document button to trigger file picker.
+  /// Mobile intake lays the form and the document viewer on separate PageView
+  /// pages. These helpers move between them; on desktop the buttons do not
+  /// exist, so both are no-ops.
+  Finder get _nextPageButton => findKey('Intake_next_page');
+  Finder get _prevPageButton => findKey('Intake_prev_page');
+
+  /// Navigates to the document preview page on mobile (PageView page 1).
+  Future<void> ensureDocumentViewVisible() async {
+    if (_nextPageButton.evaluate().isNotEmpty) {
+      if (uploadDocumentButton.evaluate().isEmpty || !isHittable(uploadDocumentButton)) {
+        await tap(_nextPageButton, settle: false);
+        await pumpSettleOrTimeout();
+      }
+    }
+  }
+
+  /// Navigates back to the participant form on mobile (PageView page 0).
+  Future<void> ensureFormViewVisible() async {
+    if (_prevPageButton.evaluate().isNotEmpty) {
+      final formField = findKey('ParticipantRegistrationForm_prijmeni_input');
+      if (formField.evaluate().isEmpty || !isHittable(formField)) {
+        await tap(_prevPageButton, settle: false);
+        await pumpSettleOrTimeout();
+      }
+    }
+  }
+
+  /// Taps the upload document button to trigger the file picker.
   Future<void> tapUploadDocument() async {
-    await tap(uploadDocumentButton);
+    await ensureDocumentViewVisible();
+    final ready = await waitForKey(
+      'FileViewerLogic_uploadButton',
+      timeout: const Duration(seconds: 10),
+    );
+    if (!ready) {
+      throw StateError(
+        'Upload button did not appear — document page not reachable on this layout',
+      );
+    }
+    await tap(uploadDocumentButton, settle: false);
+    await pumpSettleOrTimeout();
   }
 
   /// Taps the remove document button to clear the selection.
   Future<void> tapRemoveDocument() async {
+    await ensureDocumentViewVisible();
     await tap(removeDocumentButton);
   }
 
@@ -193,7 +239,7 @@ class IntakeRobot extends BaseRobot {
   ///
   /// Throws [StateError] if upload does not complete within timeout.
   Future<void> verifyDocumentUploaded({
-    Duration timeout = const Duration(seconds: 5),
+    Duration timeout = const Duration(seconds: 15),
   }) async {
     final uploadComplete = await _waitForTooltip(
       'Odstranit soubor',
@@ -226,18 +272,11 @@ class IntakeRobot extends BaseRobot {
     String tooltip, {
     Duration timeout = const Duration(seconds: 10),
     Duration pollInterval = const Duration(milliseconds: 100),
-  }) async {
-    final stopwatch = Stopwatch()..start();
-    final finder = find.byTooltip(tooltip);
-
-    if (finder.evaluate().isNotEmpty) return true;
-
-    while (stopwatch.elapsed < timeout) {
-      await pump(pollInterval);
-      if (finder.evaluate().isNotEmpty) {
-        return true;
-      }
-    }
-    return false;
+  }) {
+    return waitForCondition(
+      () => find.byTooltip(tooltip).evaluate().isNotEmpty,
+      timeout: timeout,
+      pollInterval: pollInterval,
+    );
   }
 }

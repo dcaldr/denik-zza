@@ -37,14 +37,12 @@ class EventDetailRobot extends BaseRobot {
     // Guard: ensure EventDetail page is visible before interacting
     await verifyPageShown();
     final participantFinder = find.text(name);
-    if (participantFinder.evaluate().isNotEmpty) {
-      await tap(participantFinder);
-      return;
+    if (participantFinder.evaluate().isEmpty) {
+      await diagnostics.captureFailureArtifacts('participant_not_found_$name', tester);
+      throw TestFailure('Participant "$name" not found on EventDetail page. Captured diagnostics.');
     }
-
-    // If participant isn't visible, capture diagnostics to help debugging
-    await diagnostics.captureFailureArtifacts('participant_not_found_$name', tester);
-    throw TestFailure('Participant "$name" not found on EventDetail page. Captured diagnostics.');
+    // tap() auto-scrolls via the widget's own scrollable.
+    await tap(participantFinder);
   }
 
   Future<void> tapParticipantDetailButtonByIndex(int index) async {
@@ -82,18 +80,17 @@ class EventDetailRobot extends BaseRobot {
   Future<void> searchParticipant(String query) async {
     final searchField = findKey('EventDetail_searchField');
     await waitForKey('EventDetail_searchField', timeout: const Duration(seconds: 3));
+    // enterText taps-to-focus, retries, and throws if the text did not land.
     await enterText(searchField, query, settle: false);
-    // Wait until the search input reflects the query and one frame processes filtering.
-    await waitForFieldText('EventDetail_searchField', query);
-    await pump();
+    // Dismiss the keyboard so the filtered list is fully visible.
+    await unfocus();
   }
 
   /// Clears the search field.
   Future<void> clearSearch() async {
     final searchField = findKey('EventDetail_searchField');
     await enterText(searchField, '', settle: false);
-    await waitForFieldText('EventDetail_searchField', '');
-    await pump();
+    await unfocus();
   }
 
   /// Verifies empty-state label rendered by EventDetail search filtering.
@@ -103,20 +100,23 @@ class EventDetailRobot extends BaseRobot {
     expect(found, isTrue, reason: 'Expected EventDetail empty state for query "$query"');
   }
 
+  /// Waits until the field's controller holds [expectedText].
+  /// Kept for callers that verify text without owning the entry.
   Future<void> waitForFieldText(String fieldKey, String expectedText,
       {Duration timeout = const Duration(seconds: 3)}) async {
     final fieldFinder = findKey(fieldKey);
-    final sw = Stopwatch()..start();
-    while (sw.elapsed < timeout) {
-      if (fieldFinder.evaluate().isNotEmpty) {
-        final widget = fieldFinder.evaluate().first.widget;
-        if (widget is TextField && (widget.controller?.text ?? '') == expectedText) {
-          return;
-        }
-      }
-      await pumpSettleOrTimeout();
+    final reached = await waitForCondition(
+      () => fieldFinder.evaluate().isNotEmpty &&
+          readFieldText(fieldFinder) == expectedText,
+      timeout: timeout,
+      pollInterval: const Duration(milliseconds: 50),
+    );
+    if (!reached) {
+      throw TestFailure(
+        'Field "$fieldKey" did not reach expected text "$expectedText" '
+        'within timeout (holds "${readFieldText(fieldFinder)}")',
+      );
     }
-    throw TestFailure('Field "$fieldKey" did not reach expected text "$expectedText" within timeout');
   }
 
   /// Opens the app drawer and navigates to the intake form.
@@ -138,9 +138,9 @@ class EventDetailRobot extends BaseRobot {
         while (attempts < 3) {
           attempts++;
           if (find.byIcon(Icons.arrow_back).evaluate().isNotEmpty) {
-            await tapIgnoreHitTest(find.byIcon(Icons.arrow_back));
+            await tap(find.byIcon(Icons.arrow_back));
           } else if (find.byTooltip('Back').evaluate().isNotEmpty) {
-            await tapIgnoreHitTest(find.byTooltip('Back'));
+            await tap(find.byTooltip('Back'));
           } else {
             // Nothing to press - break and try opening drawer anyway
             break;

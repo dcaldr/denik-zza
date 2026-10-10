@@ -63,7 +63,9 @@ class _EventPrintFlowPageState extends State<SelectedAggregatedPrintPage> {
             ),
           ),
           const Divider(height: 1),
-          Padding(
+          SafeArea(
+            top: false,
+            child: Padding(
             padding: const EdgeInsets.all(AppSpacing.m),
             child: isMobile
                 ? Column(
@@ -154,6 +156,7 @@ class _EventPrintFlowPageState extends State<SelectedAggregatedPrintPage> {
                       ),
                     ],
                   ),
+          ),
           ),
         ],
       ),

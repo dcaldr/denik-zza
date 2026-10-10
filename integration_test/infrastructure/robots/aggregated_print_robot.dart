@@ -52,96 +52,63 @@ class AggregatedPrintRobot extends BaseRobot {
 
   Future<void> toggleSelectAll() async {
     final finder = _currentRouteSelectAllCheckbox();
-    await tester.ensureVisible(finder);
+    await ensureVisible(finder);
     await pumpSettleOrTimeout();
 
-    final checkboxBefore = tester.widget<Checkbox>(finder);
-    final valueBefore = checkboxBefore.value ?? false;
+    final valueBefore = tester.widget<Checkbox>(finder).value ?? false;
 
-    try {
-      await tap(finder, settle: false);
-    } catch (_) {
-      // Catch error during tap and use direct callback invocation
-    }
+    await tap(finder, settle: false);
     await pump();
 
-    final checkboxAfter = tester.widget<Checkbox>(finder);
-    final valueAfter = checkboxAfter.value ?? false;
-
-    if (valueAfter == valueBefore) {
-      final onChanged = checkboxAfter.onChanged;
-      expect(onChanged, isNotNull,
-          reason: 'Aggregated select-all checkbox should be enabled');
-      onChanged!.call(!valueBefore);
-    }
-
+    final valueAfter = tester.widget<Checkbox>(finder).value ?? false;
+    expect(valueAfter, isNot(valueBefore),
+        reason: 'Select-all checkbox did not toggle on a real tap');
     await pumpSettleOrTimeout();
   }
 
   Future<void> toggleParticipant(int participantId) async {
     final finder = findKey('Aggregated_participant_$participantId');
+    await ensureVisible(finder);
     expect(finder, findsOneWidget,
         reason: 'Participant $participantId not found in aggregated list');
 
-    // CheckboxListTile might need scrolling to tap
-    await tester.ensureVisible(finder);
-    await pumpSettleOrTimeout();
-
-    final tileBefore = tester.widget<CheckboxListTile>(finder);
-    final valueBefore = tileBefore.value ?? false;
+    final valueBefore = tester.widget<CheckboxListTile>(finder).value ?? false;
 
     await tap(finder, settle: false);
     await pump();
 
-    final tileAfter = tester.widget<CheckboxListTile>(finder);
-    final valueAfter = tileAfter.value ?? false;
-
-    if (valueAfter == valueBefore) {
-      final onChanged = tileAfter.onChanged;
-      expect(onChanged, isNotNull,
-          reason: 'Participant checkbox should be enabled');
-      onChanged!.call(!valueBefore);
-    }
-
+    final valueAfter = tester.widget<CheckboxListTile>(finder).value ?? false;
+    expect(valueAfter, isNot(valueBefore),
+        reason: 'Participant checkbox did not toggle on a real tap');
     await pumpSettleOrTimeout();
   }
 
   Future<void> tapPrintButton() async {
     const timeout = Duration(seconds: 15);
-    final stopwatch = Stopwatch()..start();
 
-    while (stopwatch.elapsed < timeout) {
+    final enabled = await waitForCondition(() {
       final finder = _currentRoutePrintButton();
-      if (finder.evaluate().isEmpty) {
-        await pumpSettleOrTimeout();
-        continue;
-      }
-
-      final button = tester.widget<FilledButton>(finder);
-      if (button.onPressed != null) {
-        await tester.ensureVisible(finder);
-        await pumpSettleOrTimeout();
-        try {
-          await tapIgnoreHitTest(finder, settle: false);
-          await pumpSettleOrTimeout();
-          if (find.text('Potvrzení hromadného tisku').evaluate().isEmpty) {
-            button.onPressed!.call();
-          }
-        } catch (_) {
-          // Windows desktop can expose a stale/non-hittable snapshot even though
-          // the active-route button is enabled. Fall back to direct callback.
-          button.onPressed!.call();
-        }
-        await pumpSettleOrTimeout();
-        return;
-      }
-
-      await pumpSettleOrTimeout();
+      if (finder.evaluate().isEmpty) return false;
+      final widget = tester.widget(finder);
+      return widget is FilledButton && widget.onPressed != null;
+    }, timeout: timeout);
+    if (!enabled) {
+      throw TestFailure(
+        'Aggregated print button did not become enabled within ${timeout.inSeconds}s.',
+      );
     }
 
-    throw TestFailure(
-      'Aggregated print button did not become enabled within ${timeout.inSeconds}s.',
+    await tap(_currentRoutePrintButton(), settle: false);
+
+    final dialogShown = await waitForCondition(
+      () => find.text('Potvrzení hromadného tisku').evaluate().isNotEmpty,
+      timeout: const Duration(seconds: 5),
     );
+    if (!dialogShown) {
+      throw TestFailure(
+        'Aggregated print confirmation dialog did not appear after tapping print',
+      );
+    }
   }
 
   // Dialog interactions
