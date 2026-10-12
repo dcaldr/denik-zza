@@ -4,24 +4,24 @@
 
 ---
 
-### 1. Intake Save Double-Tap Triggers False Error Toast
-* **Location:** [`lib/screens2/controllers/intake_controller.dart`](file:///d:/dev/my_flutter_projects/our-awesome-semestral/lib/screens2/controllers/intake_controller.dart#L104-L106) & [`lib/screens2/intake_form_improved.dart`](file:///d:/dev/my_flutter_projects/our-awesome-semestral/lib/screens2/intake_form_improved.dart#L175-L206)
-* **Description:** Rapidly double-tapping "Uložit a přišel" causes the second tap to hit `if (_isSaving) return false;` in `saveData`. `_handleSave` treats `false` as a failure and displays a red error toast (`"$participantName neuložen"`) right after the first tap successfully persisted the record to SQLite. The buttons are not disabled while `_isSaving` is true.
-* **Remediation Plan:** Disable action buttons when `_controller.isSaving` is true, or ignore duplicate taps gracefully without popping error toasts.
+### 1. Intake Save Double-Tap Triggers False Error Toast [RESOLVED]
+* **Location:** [`lib/screens2/intake_form_improved.dart`](file:///d:/dev/my_flutter_projects/our-awesome-semestral/lib/screens2/intake_form_improved.dart)
+* **Status:** ✅ **Vyřešeno.** Přidán synchronní guard `_isSaving` na začátek `_handleSave`. Duplicitní kliknutí je bezpečně ignorováno bez červené chybové hlášky.
+* **Test:** `test/screens2/intake_save_double_tap_test.dart`
 
 ---
 
-### 2. Silent Data Loss on Autocomplete Switch in Intake
-* **Location:** [`lib/screens2/intake_form_improved.dart`](file:///d:/dev/my_flutter_projects/our-awesome-semestral/lib/screens2/intake_form_improved.dart#L114-L128)
-* **Description:** Selecting another participant from autocomplete while the form has dirty edits immediately wipes the current form state without confirmation. `IntakeController.hasUnsavedChanges` exists in code ([L213-216](file:///d:/dev/my_flutter_projects/our-awesome-semestral/lib/screens2/controllers/intake_controller.dart#L213-L216)) but is never checked by the UI.
-* **Remediation Plan:** Check `hasUnsavedChanges` in `_onPersonSelected` and show a discard confirmation dialog if dirty.
+### 2. Silent Data Loss on Autocomplete Switch in Intake [RESOLVED]
+* **Location:** [`lib/screens2/intake_form_improved.dart`](file:///d:/dev/my_flutter_projects/our-awesome-semestral/lib/screens2/intake_form_improved.dart) & [`lib/screens2/widgets/person_autocomplete.dart`](file:///d:/dev/my_flutter_projects/our-awesome-semestral/lib/screens2/widgets/person_autocomplete.dart)
+* **Status:** ✅ **Vyřešeno.** Přidán discard confirmation dialog v `_onPersonSelected`. Při stisku „Zrušit“ se resetuje autocomplete klíč a znovunačte jméno aktivního účastníka přes `initialValue`.
+* **Test:** `test/screens2/intake_autocomplete_switch_test.dart`
 
 ---
 
-### 3. Silent Data Loss on Page Dismissal (Missing `PopScope`)
-* **Location:** [`lib/screens2/new_record/new_record_page.dart`](file:///d:/dev/my_flutter_projects/our-awesome-semestral/lib/screens2/new_record/new_record_page.dart#L464-L466) & [`lib/screens2/intake_form_improved.dart`](file:///d:/dev/my_flutter_projects/our-awesome-semestral/lib/screens2/intake_form_improved.dart#L228-L262)
-* **Description:** Tapping "Zavřít" or triggering Android/system back navigation calls `Navigator.pop(false)` immediately without checking for unsaved changes. Any uncommitted clinical notes or intake data are dropped silently without confirmation.
-* **Remediation Plan:** Wrap both screens with `PopScope` that checks dirty state and prompts before exiting.
+### 3. Silent Data Loss on Page Dismissal (Missing `PopScope`) [RESOLVED]
+* **Location:** [`lib/screens2/participant_registration_form.dart`](file:///d:/dev/my_flutter_projects/our-awesome-semestral/lib/screens2/participant_registration_form.dart)
+* **Status:** ✅ **Vyřešeno.** `ParticipantRegistrationPage` obalen do `PopScope(canPop: false)` s dynamickou detekcí `hasUnsavedChanges` přes textová pole i checkboxy a voláním `IntakeDialogs.showDiscardConfirmationDialog`.
+* **Test:** `test/screens2/participant_registration_pop_scope_test.dart`
 
 ---
 
@@ -64,3 +64,22 @@
 * **Location:** [`lib/print_ops2/print_center_controller.dart`](file:///d:/dev/my_flutter_projects/our-awesome-semestral/lib/print_ops2/print_center_controller.dart#L518-L575)
 * **Description:** `fetchParticipantPdfData`, `fetchRestrictionsForParticipant`, and `fetchMedicationsForParticipant` are uncalled in production UI and untested.
 * **Remediation Plan:** Remove or write dedicated unit tests if needed externally.
+
+---
+
+### 10. ActionDetail Participant Count Desynchronization on Return from Registration (Audit F1)
+* **Location:** [`lib/screens2/event_detail.dart`](file:///d:/dev/my_flutter_projects/our-awesome-semestral/lib/screens2/event_detail.dart) (`ActionDetail`)
+* **Description:** Returning from `ParticipantRegistrationPage` to `ActionDetail` leaves a stale participant count (e.g. shows 2 instead of 4) until the user manually navigates away and back.
+* **Remediation Plan:** Await `Navigator.push` result in `_onAddParticipant` and call `_loadParticipants()`, or bind the participant count to a reactive stream (`watchParticipantsByAction`) so the count updates immediately upon database changes.
+
+---
+
+### 11. Form Wipeout & Gating on Late Participant Selection in `NewRecordPage` [NOW FIX]
+* **Location:** [`lib/screens2/new_record/new_record_page.dart`](file:///d:/dev/my_flutter_projects/our-awesome-semestral/lib/screens2/new_record/new_record_page.dart#L135-L165)
+* **Status:** 🔴 **NOW Fix Planned (Failing RED Widget Test created)**
+* **Detail Doc:** [`docs/todos/now-fix-new-record-late-participant-selection.md`](file:///d:/dev/my_flutter_projects/our-awesome-semestral/docs/todos/now-fix-new-record-late-participant-selection.md)
+* **Failing Test:** `test/screens2/new_record/new_record_late_selection_test.dart`
+* **Description:** `_onParticipantSelected` unconditionally clears `_titleController`, `_temperatureController`, `_descriptionController` when initial participant is selected without checking `_selectedParticipant != null`. Additionally, text inputs are hard-disabled (`enabled: false`) prior to selecting a participant.
+* **Remediation Plan:** Only clear controllers on participant change (`isSwitching`), enable text input prior to participant selection.
+
+
