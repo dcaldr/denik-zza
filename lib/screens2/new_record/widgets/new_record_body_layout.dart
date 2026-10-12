@@ -54,6 +54,7 @@ class NewRecordBodyLayout extends StatelessWidget {
   final bool isSaving;
   final VoidCallback? onSave;
   final VoidCallback? onCancel;
+  final FocusNode? searchFocusNode;
 
   const NewRecordBodyLayout({
     super.key,
@@ -99,6 +100,7 @@ class NewRecordBodyLayout extends StatelessWidget {
     required this.isSaving,
     required this.onSave,
     required this.onCancel,
+    this.searchFocusNode,
   });
 
   @override
@@ -148,6 +150,7 @@ class NewRecordBodyLayout extends StatelessWidget {
       onParticipantTapped: onParticipantTapped,
       onRefresh: onRefresh,
       headerKey: headerKey,
+      searchFocusNode: searchFocusNode,
     );
 
     final historySection = NewRecordHistorySection(
@@ -165,17 +168,14 @@ class NewRecordBodyLayout extends StatelessWidget {
 
     final formSection = SizedBox(
       key: formContainerKey,
-      child: Opacity(
-        opacity: hasParticipant ? 1.0 : 0.4,
-        child: Form(
-          key: formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              formFields,
-            ],
-          ),
+      child: Form(
+        key: formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            formFields,
+          ],
         ),
       ),
     );
@@ -213,11 +213,11 @@ class NewRecordBodyLayout extends StatelessWidget {
     }
 
     // Desktop flex mode: history sizes to content up to maxHistoryHeight,
-    // avoiding empty grey void when few records exist, and capping when many exist.
+    // fitting ~3-4 records comfortably without causing page scroll or forcing form off-screen.
     final maxHistoryHeight = AppBreakpoints.getListHeight(
       context,
-      itemCount: 6,
-      peekRatio: 0.5,
+      itemCount: 4,
+      peekRatio: 0.0,
       dense: false,
     );
 

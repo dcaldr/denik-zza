@@ -10,6 +10,7 @@ class PersonAutocomplete extends StatefulWidget {
   final List<MemoryOsoba> availablePersons;
   final MemoryOsoba? selectedPerson;
   final Key? textFieldKey;
+  final FocusNode? focusNode;
 
   const PersonAutocomplete({
     super.key,
@@ -18,6 +19,7 @@ class PersonAutocomplete extends StatefulWidget {
     required this.availablePersons,
     this.selectedPerson,
     this.textFieldKey,
+    this.focusNode,
   });
 
   @override
@@ -25,27 +27,76 @@ class PersonAutocomplete extends StatefulWidget {
 }
 
 class _PersonAutocompleteState extends State<PersonAutocomplete> {
-  // Focus node supplied by Autocomplete.fieldViewBuilder; stored so
-  // optionsBuilder can show all entries when the field is focused.
-  FocusNode? _autocompleteFocusNode;
-  bool _focusListenerAttached = false;
-  VoidCallback? _focusListener;
+  FocusNode? _internalFocusNode;
+  late TextEditingController _textEditingController;
+
+  FocusNode get _effectiveFocusNode =>
+      widget.focusNode ?? (_internalFocusNode ??= FocusNode());
 
   // Show first name, last name for display string
   static String _displayStringForOption(MemoryOsoba option) =>
       '${option.jmeno} ${option.prijmeni}';
 
   @override
-  Widget build(BuildContext context) {
+  void initState() {
+    super.initState();
     final initialText = widget.selectedPerson != null &&
             widget.selectedPerson!.id != -1 &&
             (widget.selectedPerson!.jmeno.isNotEmpty ||
                 widget.selectedPerson!.prijmeni.isNotEmpty)
         ? '${widget.selectedPerson!.jmeno} ${widget.selectedPerson!.prijmeni}'.trim()
         : '';
+    _textEditingController = TextEditingController(text: initialText);
+    _effectiveFocusNode.addListener(_handleFocusChanged);
+  }
 
+  void _handleFocusChanged() {
+    if (_effectiveFocusNode.hasFocus && _textEditingController.text.isEmpty) {
+      // Flutter's RawAutocomplete only updates options if value.text != _lastFieldText.
+      // If _lastFieldText was already cached as empty while unfocused,
+      // briefly toggling a zero-width space ensures shouldUpdateOptions is true,
+      // opening the dropdown immediately on first focus.
+      _textEditingController.value = const TextEditingValue(text: '\u200B');
+      _textEditingController.value = TextEditingValue.empty;
+    }
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  @override
+  void didUpdateWidget(PersonAutocomplete oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.focusNode != widget.focusNode) {
+      (oldWidget.focusNode ?? _internalFocusNode)?.removeListener(_handleFocusChanged);
+      _effectiveFocusNode.addListener(_handleFocusChanged);
+    }
+    if (widget.selectedPerson != oldWidget.selectedPerson) {
+      final newText = widget.selectedPerson != null &&
+              widget.selectedPerson!.id != -1 &&
+              (widget.selectedPerson!.jmeno.isNotEmpty ||
+                  widget.selectedPerson!.prijmeni.isNotEmpty)
+          ? '${widget.selectedPerson!.jmeno} ${widget.selectedPerson!.prijmeni}'.trim()
+          : '';
+      if (_textEditingController.text != newText) {
+        _textEditingController.text = newText;
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _effectiveFocusNode.removeListener(_handleFocusChanged);
+    _internalFocusNode?.dispose();
+    _textEditingController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Autocomplete<MemoryOsoba>(
-      initialValue: TextEditingValue(text: initialText),
+      focusNode: _effectiveFocusNode,
+      textEditingController: _textEditingController,
       displayStringForOption: _displayStringForOption,
       optionsViewBuilder: (context, onSelected, options) {
         final dropdownWidth =
@@ -100,95 +151,70 @@ class _PersonAutocompleteState extends State<PersonAutocomplete> {
           ),
         );
       },
-          optionsBuilder: (TextEditingValue textEditingValue) {
-            // If the field is focused and empty, show all available persons
-            // so the user can pick without typing.
-            if (textEditingValue.text.isEmpty) {
-              if ((widget.availablePersons.isNotEmpty) &&
-                  (_autocompleteFocusNode?.hasFocus ?? false)) {
-                return widget.availablePersons;
-              }
+      optionsBuilder: (TextEditingValue textEditingValue) {
+        // If the field is focused and empty, show all available persons
+        // so the user can pick without typing.
+        if (textEditingValue.text.isEmpty) {
+          if (widget.availablePersons.isNotEmpty && _effectiveFocusNode.hasFocus) {
+            return widget.availablePersons;
+          }
 
-              return const Iterable<MemoryOsoba>.empty();
-            }
+          return const Iterable<MemoryOsoba>.empty();
+        }
 
-            // Handle empty available persons list
-            if (widget.availablePersons.isEmpty) {
-              return const Iterable<MemoryOsoba>.empty();
-            }
+        // Handle empty available persons list
+        if (widget.availablePersons.isEmpty) {
+          return const Iterable<MemoryOsoba>.empty();
+        }
 
-            final query = textEditingValue.text;
-            final results = widget.availablePersons
-                .where((MemoryOsoba person) => person.matchesQuery(query))
-                .toList();
+        final query = textEditingValue.text;
+        final results = widget.availablePersons
+            .where((MemoryOsoba person) => person.matchesQuery(query))
+            .toList();
 
-            return results;
-          },
-          onSelected: (MemoryOsoba person) {
-            widget.onPersonSelected(person);
-          },
-          fieldViewBuilder: (BuildContext context,
-              TextEditingController textEditingController,
-              FocusNode focusNode,
-              VoidCallback onFieldSubmitted) {
-            // Store the focus node provided by Autocomplete so optionsBuilder
-            // can know whether the field currently has focus.
-            _autocompleteFocusNode = focusNode;
-            if (!_focusListenerAttached) {
-              _focusListenerAttached = true;
-              _focusListener = () {
-                // Trigger rebuild so optionsBuilder can react to focus changes
-                if (mounted) {
-                  setState(() {});
-                }
-              };
-              _autocompleteFocusNode?.addListener(_focusListener!);
-            }
-
-            return ValueListenableBuilder<TextEditingValue>(
-              valueListenable: textEditingController,
-              builder: (context, value, _) {
-                return TextField(
-                  key: widget.textFieldKey ??
-                      const Key('IntakeForm_personSearch_input'),
-                  controller: textEditingController,
-                  focusNode: focusNode,
-                  decoration: InputDecoration(
-                    isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: value.text.isNotEmpty
-                        ? IconButton(
-                            key: const Key('IntakeForm_personSearch_clearButton'),
-                            icon: const Icon(Icons.clear, size: 18),
-                            tooltip: 'Vymazat',
-                            onPressed: () {
-                              textEditingController.clear();
-                            },
-                          )
-                        : null,
-                    hintText: 'Vyhledat osobu',
-                    border: OutlineInputBorder(
-                      borderRadius: AppRadii.inputRadius,
-                    ),
-                  ),
-                );
-              },
+        return results;
+      },
+      onSelected: (MemoryOsoba person) {
+        widget.onPersonSelected(person);
+      },
+      fieldViewBuilder: (BuildContext context,
+          TextEditingController textEditingController,
+          FocusNode focusNode,
+          VoidCallback onFieldSubmitted) {
+        return ValueListenableBuilder<TextEditingValue>(
+          valueListenable: textEditingController,
+          builder: (context, value, _) {
+            return TextField(
+              key: widget.textFieldKey ??
+                  const Key('IntakeForm_personSearch_input'),
+              controller: textEditingController,
+              focusNode: focusNode,
+              decoration: InputDecoration(
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: value.text.isNotEmpty
+                    ? IconButton(
+                        key: const Key('IntakeForm_personSearch_clearButton'),
+                        icon: const Icon(Icons.clear, size: 18),
+                        tooltip: 'Vymazat',
+                        onPressed: () {
+                          textEditingController.clear();
+                        },
+                      )
+                    : null,
+                hintText: 'Vyhledat osobu',
+                border: OutlineInputBorder(
+                  borderRadius: AppRadii.inputRadius,
+                ),
+              ),
             );
           },
         );
-  }
-
-  @override
-  void dispose() {
-    if (_autocompleteFocusNode != null && _focusListenerAttached) {
-      if (_focusListener != null) {
-        _autocompleteFocusNode?.removeListener(_focusListener!);
-      }
-    }
-    super.dispose();
+      },
+    );
   }
 }

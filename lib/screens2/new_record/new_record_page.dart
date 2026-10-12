@@ -70,6 +70,7 @@ class NewRecordPageState extends State<NewRecordPage> {
   final _headerKey = GlobalKey();
   final _historyHeaderKey = GlobalKey();
   final _formContainerKey = GlobalKey();
+  final _searchFocusNode = FocusNode();
 
   bool _isSaving = false;
   DateTime? _selectedDate;
@@ -110,6 +111,7 @@ class NewRecordPageState extends State<NewRecordPage> {
   }
 
   void _trackChanges() {
+    // ponytail: manual date/time change alone does not trigger unsaved dialog, matches search text behavior
     setState(() {
       _hasUnsavedChanges = _titleController.text.trim().isNotEmpty ||
           _temperatureController.text.trim().isNotEmpty ||
@@ -133,39 +135,81 @@ class NewRecordPageState extends State<NewRecordPage> {
   }
 
   void _onParticipantSelected(MemoryOsoba participant) async {
-    // Guard against accidental data override
+    final bool hadUnsavedChangesPrior = _hasUnsavedChanges;
+
+    // Větev 1: Záměna účastníka (Osoba A -> Osoba B s neuloženými změnami)
     if (_selectedParticipant != null && _hasUnsavedChanges) {
-      final confirmed =
-          await NewRecordPageDialogs.confirmParticipantChange(context);
-      if (confirmed != true) return; // User cancelled the change
+      final action = await NewRecordPageDialogs.showParticipantSwitchOptions(
+        context: context,
+        oldPersonName:
+            '${_selectedParticipant!.jmeno} ${_selectedParticipant!.prijmeni}',
+        newPersonName: '${participant.jmeno} ${participant.prijmeni}',
+      );
+
+      if (action == null || action == ParticipantSwitchAction.cancel) {
+        return; // User cancelled the change
+      }
+
+      if (!mounted) return;
+
+      if (action == ParticipantSwitchAction.discardAndStartNew) {
+        setState(() {
+          _selectedParticipant = participant;
+          _refreshCounter++;
+          _titleController.clear();
+          _temperatureController.clear();
+          _descriptionController.clear();
+          _poznamkaController.text = participant.poznamka ?? '';
+          _selectedDate = null;
+          _selectedTime = null;
+          _hasUnsavedChanges = false;
+          _showBirthdateInline = false;
+        });
+        _loadParticipantHealthData(participant.id);
+        return;
+      }
+
+      // action == ParticipantSwitchAction.transfer -> zachovat text a přenést
+      setState(() {
+        _selectedParticipant = participant;
+        _refreshCounter++;
+        _hasUnsavedChanges = true;
+        _showBirthdateInline = false;
+      });
+      _loadParticipantHealthData(participant.id);
+      return;
     }
 
+    // Větev 2: Prvotní výběr účastníka (nikdo -> Osoba A)
     setState(() {
       _selectedParticipant = participant;
       _refreshCounter++;
 
-      // Clear form when switching participants
-      _titleController.clear();
-      _temperatureController.clear();
-      _descriptionController.clear();
-
-      // Load participant's poznámka into the field
-      _poznamkaController.text = participant.poznamka ?? '';
-
-      // Only clear timestamp if there were unsaved changes
-      // Preserve manually set timestamps when no unsaved changes exist
-      if (_hasUnsavedChanges) {
-        _selectedDate = null;
-        _selectedTime = null;
+      // Text v kontrolerech ponecháváme, pokud byl rozepsán
+      if (_poznamkaController.text.trim().isEmpty) {
+        _poznamkaController.text = participant.poznamka ?? '';
       }
-
-      // Reset unsaved changes flag since we're starting fresh with new participant
-      _hasUnsavedChanges = false;
       _showBirthdateInline = false;
     });
 
-    // Load health data for new participant
-    _loadParticipantHealthData(participant.id);
+    // Načíst zdravotní data a při nalezení omezení/záznamů zobrazit varovný SnackBar
+    await _loadParticipantHealthData(participant.id);
+
+    if (mounted && hadUnsavedChangesPrior) {
+      final hasAllergiesOrMeds = _omezeniList.isNotEmpty || _lekyList.isNotEmpty;
+      if (hasAllergiesOrMeds) {
+        final messenger = ScaffoldMessenger.of(context);
+        messenger.removeCurrentSnackBar();
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text(
+              '⚠️ Účastník má evidované alergie nebo léky. Zkontrolujte prosím rozepsané ošetření.',
+            ),
+            duration: Duration(seconds: 4),
+          ),
+        );
+      }
+    }
   }
 
   void _onRefresh() {
@@ -180,6 +224,7 @@ class NewRecordPageState extends State<NewRecordPage> {
     _temperatureController.dispose();
     _descriptionController.dispose();
     _poznamkaController.dispose();
+    _searchFocusNode.dispose();
     super.dispose();
   }
 
@@ -609,8 +654,7 @@ class NewRecordPageState extends State<NewRecordPage> {
               selectedDate: _selectedDate,
               selectedTime: _selectedTime,
             ),
-            onSelectDateTime:
-                _selectedParticipant != null ? _selectDateTime : null,
+            onSelectDateTime: _selectDateTime,
             showDateTimeReset: _selectedDate != null || _selectedTime != null,
             onResetDateTime: () {
               setState(() {
@@ -674,6 +718,7 @@ class NewRecordPageState extends State<NewRecordPage> {
                 setState(() => _recordCount = count);
               }
             },
+            searchFocusNode: _searchFocusNode,
           );
         },
       ), // Close LayoutBuilder

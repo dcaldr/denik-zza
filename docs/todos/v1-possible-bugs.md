@@ -74,12 +74,10 @@
 
 ---
 
-### 11. Form Wipeout & Gating on Late Participant Selection in `NewRecordPage` [NOW FIX]
-* **Location:** [`lib/screens2/new_record/new_record_page.dart`](file:///d:/dev/my_flutter_projects/our-awesome-semestral/lib/screens2/new_record/new_record_page.dart#L135-L165)
-* **Status:** 🔴 **NOW Fix Planned (Failing RED Widget Test created)**
+### 11. Form Wipeout & Gating on Late Participant Selection in `NewRecordPage` [RESOLVED]
+* **Location:** [`lib/screens2/new_record/new_record_page.dart`](file:///d:/dev/my_flutter_projects/our-awesome-semestral/lib/screens2/new_record/new_record_page.dart)
+* **Status:** ✅ **Vyřešeno.** Vstupy jsou vždy editovatelné (`enabled: true`), odstraněna 40% opacita, nasazen schválený vodoznak (`opacity: 0.35`, `IgnorePointer`). Text se při prvním výběru nemaže a při záměně pacienta je k dispozici 3-stavový akční dialog (*Přenést ošetření*, *Zahodit a začít načisto*, *Zrušit*).
 * **Detail Doc:** [`docs/todos/now-fix-new-record-late-participant-selection.md`](file:///d:/dev/my_flutter_projects/our-awesome-semestral/docs/todos/now-fix-new-record-late-participant-selection.md)
-* **Failing Test:** `test/screens2/new_record/new_record_late_selection_test.dart`
-* **Description:** `_onParticipantSelected` unconditionally clears `_titleController`, `_temperatureController`, `_descriptionController` when initial participant is selected without checking `_selectedParticipant != null`. Additionally, text inputs are hard-disabled (`enabled: false`) prior to selecting a participant.
-* **Remediation Plan:** Only clear controllers on participant change (`isSwitching`), enable text input prior to participant selection.
+* **Test:** `test/screens2/new_record/new_record_late_selection_test.dart` (4/4 testů zelených)
 
 

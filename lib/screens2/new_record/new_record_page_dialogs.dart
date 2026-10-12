@@ -227,4 +227,57 @@ class NewRecordPageDialogs {
       },
     );
   }
+
+  /// 3-option dialog when switching from [oldPerson] to [newPerson] with unsaved changes.
+  static Future<ParticipantSwitchAction?> showParticipantSwitchOptions({
+    required BuildContext context,
+    required String oldPersonName,
+    required String newPersonName,
+  }) {
+    return showDialog<ParticipantSwitchAction>(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text('Změna účastníka: $oldPersonName ➔ $newPersonName'),
+          content: const Text(
+            'Ve formuláři máte rozepsané ošetření. Jak chcete pokračovat?',
+          ),
+          actionsOverflowDirection: VerticalDirection.up,
+          actions: [
+            TextButton(
+              key: const Key('switch_dialog_cancel_button'),
+              onPressed: () =>
+                  Navigator.of(context).pop(ParticipantSwitchAction.cancel),
+              child: const Text('Zrušit'),
+            ),
+            OutlinedButton.icon(
+              key: const Key('switch_dialog_discard_button'),
+              onPressed: () => Navigator.of(context)
+                  .pop(ParticipantSwitchAction.discardAndStartNew),
+              icon: const Icon(Icons.delete_outline, size: 16),
+              label: const Text('Zahodit změny a začít pro nového načisto'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Colors.red.shade700,
+              ),
+            ),
+            FilledButton.icon(
+              key: const Key('switch_dialog_transfer_button'),
+              onPressed: () =>
+                  Navigator.of(context).pop(ParticipantSwitchAction.transfer),
+              icon: const Icon(Icons.sync_alt, size: 16),
+              label: const Text('Přenést ošetření na nového účastníka (oprava překliku)'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Actions available when switching a participant with unsaved clinical notes.
+enum ParticipantSwitchAction {
+  transfer,
+  discardAndStartNew,
+  cancel,
 }

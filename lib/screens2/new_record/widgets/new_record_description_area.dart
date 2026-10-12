@@ -50,7 +50,7 @@ class NewRecordDescriptionArea extends StatelessWidget {
                 borderRadius: BorderRadius.circular(AppRadii.medium),
                 child: InkWell(
                   key: const Key('NewRecordPage_poznamka_icon'),
-                  onTap: isParticipantSelected ? onShowPoznamka : null,
+                  onTap: onShowPoznamka,
                   borderRadius: BorderRadius.circular(AppRadii.medium),
                   child: Tooltip(
                     message: poznamkaController.text.isNotEmpty
@@ -113,7 +113,7 @@ class NewRecordDescriptionArea extends StatelessWidget {
             child: TextFormField(
               key: const Key('NewRecordPage_poznamka_input'),
               controller: poznamkaController,
-              enabled: isParticipantSelected,
+              enabled: true,
               maxLines: null,
               minLines: null,
               expands: true,
@@ -172,21 +172,44 @@ class NewRecordDescriptionArea extends StatelessWidget {
     required EdgeInsets contentPadding,
     required TextStyle textStyle,
   }) {
-    return TextFormField(
-      key: const Key('NewRecordPage_description_input'),
-      controller: descriptionController,
-      enabled: isParticipantSelected,
-      maxLines: null,
-      minLines: null,
-      maxLength: 1024,
-      expands: true,
-      textAlignVertical: TextAlignVertical.top,
-      style: textStyle,
-      decoration: _buildDescriptionDecoration(
-        hintText: hintText,
-        contentPadding: contentPadding,
-      ),
-      validator: descriptionValidator,
+    return Stack(
+      children: [
+        TextFormField(
+          key: const Key('NewRecordPage_description_input'),
+          controller: descriptionController,
+          enabled: true,
+          maxLines: null,
+          minLines: null,
+          maxLength: 1024,
+          expands: true,
+          textAlignVertical: TextAlignVertical.top,
+          style: textStyle,
+          decoration: _buildDescriptionDecoration(
+            hintText: hintText,
+            contentPadding: contentPadding,
+          ),
+          validator: descriptionValidator,
+        ),
+        if (!isParticipantSelected && descriptionController.text.isEmpty)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Center(
+                child: Opacity(
+                  opacity: 0.35,
+                  child: Text(
+                    'Je doporučeno nejprve vybrat účastníka nahoře.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.blueDark,
+                      fontSize: 14,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 

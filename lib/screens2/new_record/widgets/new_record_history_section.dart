@@ -38,40 +38,29 @@ class NewRecordHistorySection extends StatelessWidget {
             onRecordsLoaded: onRecordsLoaded,
             physics: physics,
           )
-        : Container(
-            alignment: Alignment.center,
-            child: SingleChildScrollView(
-              physics: const NeverScrollableScrollPhysics(),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.person_search,
-                    size: 24,
-                    color: AppColors.greyTextLight,
+        : Padding(
+            padding: EdgeInsets.symmetric(
+              vertical: isCompact ? 8.0 : 12.0,
+              horizontal: 16.0,
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.history,
+                  size: isCompact ? 14 : 16,
+                  color: AppColors.greyTextLight,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Historie úrazů se zobrazí po výběru účastníka',
+                  style: TextStyle(
+                    fontSize: isCompact ? 11 : 12,
+                    color: AppColors.greyText,
+                    fontWeight: FontWeight.w500,
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Nejprve vyberte účastníka',
-                    style: TextStyle(
-                      fontSize: isCompact ? 10 : 12,
-                      color: AppColors.greyText,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  if (!isCompact) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      'Po výběru účastníka se zde zobrazí\njejí historie úrazů',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: AppColors.greyText,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
+                ),
+              ],
             ),
           );
 

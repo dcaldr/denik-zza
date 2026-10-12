@@ -25,6 +25,7 @@ class NewRecordHeaderSection extends StatelessWidget {
   final ValueChanged<MemoryOsoba>? onParticipantTapped;
   final VoidCallback onRefresh;
   final GlobalKey headerKey;
+  final FocusNode? searchFocusNode;
 
   const NewRecordHeaderSection({
     super.key,
@@ -43,16 +44,17 @@ class NewRecordHeaderSection extends StatelessWidget {
     this.onParticipantTapped,
     required this.onRefresh,
     required this.headerKey,
+    this.searchFocusNode,
   });
 
   @override
   Widget build(BuildContext context) {
     final onParticipantTap = (hasParticipant && selectedParticipant != null)
         ? () => onParticipantTapped?.call(selectedParticipant!)
-        : null;
+        : () => searchFocusNode?.requestFocus();
 
     final avatarButton = Tooltip(
-      message: 'Upravit účastníka',
+      message: hasParticipant ? 'Upravit účastníka' : 'Vyhledat účastníka',
       child: InkWell(
         key: const Key('NewRecordPage_participant_icon_button'),
         onTap: onParticipantTap,
@@ -155,7 +157,7 @@ class NewRecordHeaderSection extends StatelessWidget {
     );
 
     final tightNameBlock = Tooltip(
-      message: 'Upravit účastníka',
+      message: hasParticipant ? 'Upravit účastníka' : 'Vyhledat účastníka',
       child: InkWell(
         key: const Key('NewRecordPage_participant_header'),
         onTap: onParticipantTap,
@@ -226,6 +228,7 @@ class NewRecordHeaderSection extends StatelessWidget {
                 PersonAutocomplete(
                   key: const Key('NewRecordPage_participantAutocomplete'),
                   textFieldKey: const Key('NewRecordPage_personSearch_input'),
+                  focusNode: searchFocusNode,
                   onPersonSelected: onParticipantSelected,
                   onRefresh: onRefresh,
                   availablePersons: availableParticipants,
@@ -246,6 +249,7 @@ class NewRecordHeaderSection extends StatelessWidget {
                   child: PersonAutocomplete(
                     key: const Key('NewRecordPage_participantAutocomplete'),
                     textFieldKey: const Key('NewRecordPage_personSearch_input'),
+                    focusNode: searchFocusNode,
                     onPersonSelected: onParticipantSelected,
                     onRefresh: onRefresh,
                     availablePersons: availableParticipants,

@@ -55,6 +55,8 @@ class NewRecordActionButtons extends StatelessWidget {
   }
 
   Widget _buildSaveButton(BuildContext context) {
+    final bool canSave = onSave != null;
+
     return FilledButton.icon(
       key: const Key('NewRecordPage_save_button'),
       onPressed: isSaving ? null : onSave,
@@ -69,7 +71,9 @@ class NewRecordActionButtons extends StatelessWidget {
             )
           : const Icon(Icons.save, size: 18),
       label: Text(
-        isSaving ? 'Ukládání...' : 'Uložit do deníku',
+        isSaving
+            ? 'Ukládání...'
+            : (canSave ? 'Uložit do deníku' : 'Vyberte účastníka k uložení'),
         style: const TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w600,

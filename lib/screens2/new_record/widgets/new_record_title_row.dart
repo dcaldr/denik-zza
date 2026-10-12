@@ -123,7 +123,7 @@ class NewRecordTitleRow extends StatelessWidget {
     return TextFormField(
       key: const Key('NewRecordPage_title_input'),
       controller: titleController,
-      enabled: isParticipantSelected,
+      enabled: true,
       maxLines: 1,
       maxLength: 200,
       style: (isCompact
@@ -139,9 +139,8 @@ class NewRecordTitleRow extends StatelessWidget {
           color: AppColors.blueDark,
           fontWeight: FontWeight.w500,
         ),
-        hintText: isParticipantSelected
-            ? 'Povinné - typ úrazu nebo stížnosti (např. "Odřenina kolena", "Bolest hlavy")'
-            : 'Vyberte účastníka pro pokračování',
+        hintText:
+            'Povinné - typ úrazu nebo stížnosti (např. "Odřenina kolena", "Bolest hlavy")',
         hintStyle: TextStyle(
           color: AppColors.greyText,
           fontStyle: FontStyle.italic,
@@ -195,7 +194,7 @@ class NewRecordTitleRow extends StatelessWidget {
       child: TextFormField(
         key: const Key('NewRecordPage_temperature_input'),
         controller: temperatureController,
-        enabled: isParticipantSelected,
+        enabled: true,
         maxLines: 1,
         style: (isCompact
                 ? AppTypography.desktopTextTheme.bodyMedium
@@ -299,7 +298,7 @@ class NewRecordTitleRow extends StatelessWidget {
       message: 'Čas záznamu',
       child: InkWell(
         key: const Key('datetime_change_button'),
-        onTap: isParticipantSelected ? onSelectDateTime : null,
+        onTap: onSelectDateTime,
         borderRadius: AppRadii.containerRadius,
         child: Container(
           padding: EdgeInsets.symmetric(
@@ -328,9 +327,7 @@ class NewRecordTitleRow extends StatelessWidget {
                   style: TextStyle(
                     fontSize: isCompact ? 11 : 12,
                     fontWeight: FontWeight.w500,
-                    color: isParticipantSelected
-                      ? AppColors.lightColorScheme.onSurface
-                      : AppColors.greyTextLight,
+                    color: AppColors.lightColorScheme.onSurface,
                   ),
                 ),
               ),
@@ -338,7 +335,7 @@ class NewRecordTitleRow extends StatelessWidget {
                 const SizedBox(width: 4),
                 InkWell(
                   key: const Key('datetime_reset_button'),
-                  onTap: isParticipantSelected ? onResetDateTime : null,
+                  onTap: onResetDateTime,
                   child: Icon(
                     Icons.refresh,
                     size: isCompact ? 14 : 16,
