@@ -14,6 +14,7 @@ class IntakePersonRow extends StatelessWidget {
   final PersonSelectedCallback onPersonSelected;
   final IntakeRefreshCallback onRefresh;
   final List<MemoryOsoba> availablePersons;
+  final MemoryOsoba? selectedPerson;
   final int? arrivedCount;
   final int? totalCount;
 
@@ -22,6 +23,7 @@ class IntakePersonRow extends StatelessWidget {
     required this.onPersonSelected,
     required this.onRefresh,
     required this.availablePersons,
+    this.selectedPerson,
     this.arrivedCount,
     this.totalCount,
   });
@@ -155,6 +157,7 @@ class IntakePersonRow extends StatelessWidget {
               onPersonSelected: onPersonSelected,
               onRefresh: onRefresh,
               availablePersons: availablePersons,
+              selectedPerson: selectedPerson,
             ),
           ),
           if (_total > 0) ...[

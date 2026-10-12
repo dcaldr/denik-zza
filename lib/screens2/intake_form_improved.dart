@@ -31,6 +31,7 @@ class _NewIntakeFormImprovedState extends State<NewIntakeFormImproved> {
 
   Key _personAutocompleteKey = UniqueKey();
   bool _isLoading = true;
+  bool _isSaving = false;
 
   @override
   void initState() {
@@ -113,7 +114,14 @@ class _NewIntakeFormImprovedState extends State<NewIntakeFormImproved> {
         content: 'Změnou účastníka se ztratí neuložené změny ve formuláři. Chcete pokračovat?',
         confirmLabel: 'Přepnout účastníka',
       );
-      if (!discard) return;
+      if (!discard) {
+        if (mounted) {
+          setState(() {
+            _personAutocompleteKey = UniqueKey();
+          });
+        }
+        return;
+      }
     }
     try {
       await _controller.selectPerson(person);
@@ -131,51 +139,58 @@ class _NewIntakeFormImprovedState extends State<NewIntakeFormImproved> {
   }
 
   Future<void> _handleSave(bool markAsArrived) async {
-    if (_controller.isSaving) return;
-    final currentEventId =
-        await EventService().getCurrentEventId();
-    if (!mounted) return;
-    if (currentEventId == null) {
-      _showError('Nejprve vytvořte akci');
-      return;
+    if (_isSaving || _controller.isSaving) return;
+    _isSaving = true;
+    try {
+      final currentEventId =
+          await EventService().getCurrentEventId();
+      if (!mounted) return;
+      if (currentEventId == null) {
+        _showError('Nejprve vytvořte akci');
+        return;
+      }
+
+      // Extract form data first so it can populate selectedPerson if null
+      // (e.g. after cancel+refill where reset() nulls the controller).
+      final formData = _participantFormKey.currentState?.createMemoryOsoba();
+      if (formData != null) {
+        _controller.updatePersonData(formData);
+      }
+
+      if (_controller.selectedPerson == null) {
+        _showError('Vyberte účastníka');
+        return;
+      }
+
+      final participantName = _controller.selectedPerson != null
+          ? '${_controller.selectedPerson!.jmeno} ${_controller.selectedPerson!.prijmeni}'.trim()
+          : 'Účastník';
+      final isFemale =
+          _controller.selectedPerson?.pohlavi == MemoryOsoba.POHLAVI_ZENA;
+
+      final success = await _controller.saveData(markAsArrived);
+      if (!mounted) return;
+
+      final String message;
+      final IconData icon;
+      final Color iconColor;
+      if (success) {
+        message = markAsArrived
+            ? '$participantName ${isFemale ? 'přišla' : 'přišel'}'
+            : '$participantName ${isFemale ? 'uložena' : 'uložen'}';
+        icon = markAsArrived ? Icons.check_circle : Icons.save;
+        iconColor = markAsArrived ? Colors.green.shade600 : Colors.blue.shade600;
+      } else {
+        message = '$participantName ${isFemale ? 'neuložena' : 'neuložen'}';
+        icon = Icons.error_outline;
+        iconColor = Colors.red.shade600;
+      }
+      CenterToast.show(context, message, icon: icon, iconColor: iconColor);
+    } finally {
+      if (mounted) {
+        _isSaving = false;
+      }
     }
-
-    // Extract form data first so it can populate selectedPerson if null
-    // (e.g. after cancel+refill where reset() nulls the controller).
-    final formData = _participantFormKey.currentState?.createMemoryOsoba();
-    if (formData != null) {
-      _controller.updatePersonData(formData);
-    }
-
-    if (_controller.selectedPerson == null) {
-      _showError('Vyberte účastníka');
-      return;
-    }
-
-    final participantName = _controller.selectedPerson != null
-        ? '${_controller.selectedPerson!.jmeno} ${_controller.selectedPerson!.prijmeni}'.trim()
-        : 'Účastník';
-    final isFemale =
-        _controller.selectedPerson?.pohlavi == MemoryOsoba.POHLAVI_ZENA;
-
-    final success = await _controller.saveData(markAsArrived);
-    if (!mounted) return;
-
-    final String message;
-    final IconData icon;
-    final Color iconColor;
-    if (success) {
-      message = markAsArrived
-          ? '$participantName ${isFemale ? 'přišla' : 'přišel'}'
-          : '$participantName ${isFemale ? 'uložena' : 'uložen'}';
-      icon = markAsArrived ? Icons.check_circle : Icons.save;
-      iconColor = markAsArrived ? Colors.green.shade600 : Colors.blue.shade600;
-    } else {
-      message = '$participantName ${isFemale ? 'neuložena' : 'neuložen'}';
-      icon = Icons.error_outline;
-      iconColor = Colors.red.shade600;
-    }
-    CenterToast.show(context, message, icon: icon, iconColor: iconColor);
   }
 
   @override
@@ -192,6 +207,7 @@ class _NewIntakeFormImprovedState extends State<NewIntakeFormImproved> {
           key: _personAutocompleteKey,
           onPersonSelected: _onPersonSelected,
           onRefresh: _refreshPage,
+          selectedPerson: _controller.selectedPerson,
           availablePersons: _controller.availablePersons,
           arrivedCount: _controller.arrivedParticipantsCount,
           totalCount: _controller.totalParticipantsCount,

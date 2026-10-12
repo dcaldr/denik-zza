@@ -18,6 +18,7 @@ import 'package:denik_zza/design_system/tokens/app_radii.dart';
 import 'package:denik_zza/design_system/widgets/center_toast.dart';
 import 'package:denik_zza/screens2/widgets/memory_restriction_widget.dart';
 import 'package:denik_zza/screens2/widgets/zza_scrollable.dart';
+import 'package:denik_zza/screens2/widgets/intake/intake_dialogs.dart';
 import 'package:denik_zza/utils/app_logger.dart';
 
 class ParticipantRegistrationForm extends StatefulWidget {
@@ -133,13 +134,11 @@ class ParticipantRegistrationFormState
     widget.onValidate?.call(validateForm);
   }
 
-  /// Whether user has entered any unsaved participant data into text fields.
+  /// Whether user has entered any unsaved participant data into text fields or checkboxes.
   bool get hasUnsavedChanges {
-    final jmeno = _controllers['jmeno']?.text.trim() ?? '';
-    final prijmeni = _controllers['prijmeni']?.text.trim() ?? '';
-    final rC = _controllers['cisloPojisteni']?.text.trim() ?? '';
-    final telefon = _controllers['telefonRodice']?.text.trim() ?? '';
-    return jmeno.isNotEmpty || prijmeni.isNotEmpty || rC.isNotEmpty || telefon.isNotEmpty;
+    return _zpusobilost ||
+        _bezinfekcnost ||
+        _controllers.values.any((c) => c.text.trim().isNotEmpty);
   }
 
   void clearFields() {
@@ -844,84 +843,106 @@ class _ParticipantRegistrationPageState
   Widget build(BuildContext context) {
     final canPop = Navigator.of(context).canPop();
 
-    return Scaffold(
-      appBar: AppBar(
-        leading: canPop
-            ? IconButton(
-                key: const Key('ParticipantRegistrationPage_back_button'),
-                icon: const Icon(Icons.arrow_back),
-                tooltip: 'Zpět',
-                onPressed: () => Navigator.of(context).maybePop(),
-              )
-            : null,
-        title: const Text('Registrace Účastníka'),
-        actions: [
-          IconButton(
-            key: const Key('ParticipantRegistrationPage_refresh_button'),
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Vymazat formulář',
-            onPressed: () {
-              _formKey.currentState?.clearFields();
-              _formKey.currentState?.setState(() {});
-            },
-          ),
-        ],
-      ),
-      drawer: canPop ? null : const AppDrawer(),
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final _ = constraints.maxWidth; // Reserved for future responsive use
-          final screenHeight = MediaQuery.sizeOf(context).height;
-
-          // Layout: Scrollable if short height OR mobile width (1 column forces height stretch)
-          final useScrollableLayout =
-              AppBreakpoints.isCompactHeight(screenHeight) ||
-              constraints.maxWidth < AppBreakpoints.mobile;
-
-          // Form widget without local theme override (inherits global ZzaTheme)
-          final formWidget = ParticipantRegistrationForm(
-            key: _formKey,
-            enableStickyFooter: !useScrollableLayout,
-          );
-
-          if (useScrollableLayout) {
-            // Scrollable layout (mobile/laptop)
-            // Form handles its own button (with correct 'Registrovat'/'Uložit změny' text)
-            return ZzaScrollable(
-              controller: _scrollController,
-              child: SingleChildScrollView(
-                key: const Key('ParticipantRegistrationPage_scrollable'),
-                controller: _scrollController,
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                child: Padding(
-                  padding: AppSpacing.screenPadding,
-                  child: formWidget,
-                ),
-              ),
-            );
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final hasChanges = _formKey.currentState?.hasUnsavedChanges ?? false;
+        if (!hasChanges) {
+          if (context.mounted) {
+            Navigator.of(context).pop();
           }
+          return;
+        }
+        final discard = await IntakeDialogs.showDiscardConfirmationDialog(
+          context,
+          title: 'Neuložené změny',
+          content: 'Máte neuložené změny. Opravdu chcete odejít?',
+          confirmLabel: 'Odejít',
+        );
+        if (discard && context.mounted) {
+          Navigator.of(context).pop();
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          leading: canPop
+              ? IconButton(
+                  key: const Key('ParticipantRegistrationPage_back_button'),
+                  icon: const Icon(Icons.arrow_back),
+                  tooltip: 'Zpět',
+                  onPressed: () => Navigator.of(context).maybePop(),
+                )
+              : null,
+          title: const Text('Registrace Účastníka'),
+          actions: [
+            IconButton(
+              key: const Key('ParticipantRegistrationPage_refresh_button'),
+              icon: const Icon(Icons.refresh),
+              tooltip: 'Vymazat formulář',
+              onPressed: () {
+                _formKey.currentState?.clearFields();
+                _formKey.currentState?.setState(() {});
+              },
+            ),
+          ],
+        ),
+        drawer: canPop ? null : const AppDrawer(),
+        body: LayoutBuilder(
+          builder: (context, constraints) {
+            final _ = constraints.maxWidth; // Reserved for future responsive use
+            final screenHeight = MediaQuery.sizeOf(context).height;
 
-          // Fixed layout (desktop with sticky footer)
-          return Padding(
-            padding: AppSpacing.screenPadding,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: formWidget),
-                const SizedBox(height: 16),
-                Align(
-                  alignment: Alignment.bottomCenter,
-                  child: FilledButton(
-                    key: const Key('ParticipantRegistrationPage_submit_button'),
-                    onPressed: () => _formKey.currentState?._submitForm(),
-                    child: const Text('Registrovat'),
+            // Layout: Scrollable if short height OR mobile width (1 column forces height stretch)
+            final useScrollableLayout =
+                AppBreakpoints.isCompactHeight(screenHeight) ||
+                constraints.maxWidth < AppBreakpoints.mobile;
+
+            // Form widget without local theme override (inherits global ZzaTheme)
+            final formWidget = ParticipantRegistrationForm(
+              key: _formKey,
+              enableStickyFooter: !useScrollableLayout,
+            );
+
+            if (useScrollableLayout) {
+              // Scrollable layout (mobile/laptop)
+              // Form handles its own button (with correct 'Registrovat'/'Uložit změny' text)
+              return ZzaScrollable(
+                controller: _scrollController,
+                child: SingleChildScrollView(
+                  key: const Key('ParticipantRegistrationPage_scrollable'),
+                  controller: _scrollController,
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  child: Padding(
+                    padding: AppSpacing.screenPadding,
+                    child: formWidget,
                   ),
                 ),
-              ],
-            ),
-          );
-        },
+              );
+            }
+
+            // Fixed layout (desktop with sticky footer)
+            return Padding(
+              padding: AppSpacing.screenPadding,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: formWidget),
+                  const SizedBox(height: 16),
+                  Align(
+                    alignment: Alignment.bottomCenter,
+                    child: FilledButton(
+                      key: const Key('ParticipantRegistrationPage_submit_button'),
+                      onPressed: () => _formKey.currentState?._submitForm(),
+                      child: const Text('Registrovat'),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }

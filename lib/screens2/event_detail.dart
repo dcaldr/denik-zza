@@ -85,7 +85,7 @@ class _ActionDetailState extends State<ActionDetail> with RouteAware {
     } catch (e) {
       _logger.w('Failed to reload action details: $e');
     }
-    _loadParticipants();
+    await _loadParticipants();
   }
 
   Future<void> _loadParticipants() async {
@@ -133,8 +133,18 @@ class _ActionDetailState extends State<ActionDetail> with RouteAware {
     return participants.where((p) => p.matchesQuery(_searchQuery)).toList();
   }
 
-  void _navigateToAddParticipant() => Navigator.push(context,
-      NamedPageRoute(routeName: 'ParticipantRegistrationPageScreen', builder: (_) => const ParticipantRegistrationPage()));
+  Future<void> _navigateToAddParticipant() async {
+    await Navigator.push(
+      context,
+      NamedPageRoute(
+        routeName: 'ParticipantRegistrationPageScreen',
+        builder: (_) => const ParticipantRegistrationPage(),
+      ),
+    );
+    if (mounted) {
+      await _refreshEvent();
+    }
+  }
 
   Future<void> _navigateToCsvImport() async {
     final result = await Navigator.push<CsvFinalizeResult?>(

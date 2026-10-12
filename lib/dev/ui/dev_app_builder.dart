@@ -44,6 +44,7 @@ MaterialApp buildDevApp({
     locale: ZzaAppConfig.supportedLocales.first,
     supportedLocales: ZzaAppConfig.supportedLocales,
     localizationsDelegates: ZzaAppConfig.delegates,
+    navigatorObservers: ZzaAppConfig.navigatorObservers,
     theme: DevTheme.theme,
     home: home,
   );
@@ -67,6 +68,7 @@ MaterialApp buildDevAppWithBanner({
     locale: ZzaAppConfig.supportedLocales.first,
     supportedLocales: ZzaAppConfig.supportedLocales,
     localizationsDelegates: ZzaAppConfig.delegates,
+    navigatorObservers: ZzaAppConfig.navigatorObservers,
     theme: DevTheme.theme,
     home: DevBannerWrapper(
       message: bannerMessage,

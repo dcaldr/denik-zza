@@ -8,6 +8,7 @@ class PersonAutocomplete extends StatefulWidget {
   final PersonSelectedCallback onPersonSelected;
   final IntakeRefreshCallback onRefresh;
   final List<MemoryOsoba> availablePersons;
+  final MemoryOsoba? selectedPerson;
   final Key? textFieldKey;
 
   const PersonAutocomplete({
@@ -15,6 +16,7 @@ class PersonAutocomplete extends StatefulWidget {
     required this.onPersonSelected,
     required this.onRefresh,
     required this.availablePersons,
+    this.selectedPerson,
     this.textFieldKey,
   });
 
@@ -35,7 +37,15 @@ class _PersonAutocompleteState extends State<PersonAutocomplete> {
 
   @override
   Widget build(BuildContext context) {
+    final initialText = widget.selectedPerson != null &&
+            widget.selectedPerson!.id != -1 &&
+            (widget.selectedPerson!.jmeno.isNotEmpty ||
+                widget.selectedPerson!.prijmeni.isNotEmpty)
+        ? '${widget.selectedPerson!.jmeno} ${widget.selectedPerson!.prijmeni}'.trim()
+        : '';
+
     return Autocomplete<MemoryOsoba>(
+      initialValue: TextEditingValue(text: initialText),
       displayStringForOption: _displayStringForOption,
       optionsViewBuilder: (context, onSelected, options) {
         final dropdownWidth =
