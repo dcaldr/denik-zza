@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
+import 'package:denik_zza/design_system/tokens/app_breakpoints.dart';
 import 'package:denik_zza/design_system/tokens/app_spacing.dart';
 import 'package:denik_zza/screens2/participant_registration_form.dart';
 import 'package:denik_zza/screens2/services/participant_registration_service.dart';
@@ -117,32 +118,39 @@ class _ParticipantEditPageState extends State<ParticipantEditPage> {
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
-          return Padding(
-            padding: AppSpacing.screenPadding,
-            child: Column(
-              children: [
-                Expanded(
-                  child: SingleChildScrollView(
-                    child: _participantRegistrationForm ?? const SizedBox(),
-                  ),
-                ),
-                AppSpacing.mediumGap,
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: AppBreakpoints.contentMaxWidth,
+              ),
+              child: Padding(
+                padding: AppSpacing.screenPadding,
+                child: Column(
                   children: [
-                    OutlinedButton(
-                      onPressed: () => Navigator.of(context).pop(false),
-                      child: const Text('Zrušit'),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        child: _participantRegistrationForm ?? const SizedBox(),
+                      ),
                     ),
-                    const SizedBox(width: AppSpacing.m),
-                    FilledButton(
-                      key: const Key('ParticipantEditPage_submit_button'),
-                      onPressed: _isSaving ? null : _handleSave,
-                      child: const Text('Uložit změny'),
+                    AppSpacing.mediumGap,
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        OutlinedButton(
+                          onPressed: () => Navigator.of(context).pop(false),
+                          child: const Text('Zrušit'),
+                        ),
+                        const SizedBox(width: AppSpacing.m),
+                        FilledButton(
+                          key: const Key('ParticipantEditPage_submit_button'),
+                          onPressed: _isSaving ? null : _handleSave,
+                          child: const Text('Uložit změny'),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              ],
+              ),
             ),
           );
         },

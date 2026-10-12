@@ -3,6 +3,7 @@ import 'package:denik_zza/screens2/widgets/custom_date_picker.dart';
 import 'package:denik_zza/screens2/widgets/restrictions_widget.dart';
 import 'package:denik_zza/screens2/services/participant_registration_service.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
 import 'package:denik_zza/screens2/services/event_service.dart';
@@ -422,7 +423,7 @@ class ParticipantRegistrationFormState
         final theme = Theme.of(context);
         final localTheme = theme.copyWith(
           inputDecorationTheme: theme.inputDecorationTheme.copyWith(
-            isDense: AppBreakpoints.isCompactHeight(MediaQuery.sizeOf(context).height),
+            isDense: true,
             contentPadding: AppSpacing.getFormFieldPadding(context),
           ),
         );
@@ -632,13 +633,69 @@ class ParticipantRegistrationFormState
     return Column(children: rows);
   }
 
+  static final TextInputFormatter _genderInputFormatter =
+      TextInputFormatter.withFunction((oldValue, newValue) {
+    // 1. Detect single-character Backspace deletion (newValue is 1 char shorter prefix):
+    // never re-expand while the user is backspacing through the word!
+    if (newValue.text.length == oldValue.text.length - 1 &&
+        oldValue.text.startsWith(newValue.text)) {
+      return newValue;
+    }
+
+    // 2. Allow quick numeric override at the end of an already-completed label
+    if (oldValue.text == 'Muž' && newValue.text == 'Muž2') {
+      return const TextEditingValue(
+        text: 'Žena',
+        selection: TextSelection.collapsed(offset: 4),
+      );
+    }
+    if (oldValue.text == 'Žena' && newValue.text == 'Žena1') {
+      return const TextEditingValue(
+        text: 'Muž',
+        selection: TextSelection.collapsed(offset: 3),
+      );
+    }
+
+    // 3. Prevent "Mužuž" / "Ženaena" when user keeps typing rest of the word
+    // after 'm'/'z' already autocompleted to 'Muž'/'Žena'
+    final normalized = TextTools.normText(newValue.text);
+    if (oldValue.text == 'Muž' &&
+        RegExp(r'^muz[uz]*$').hasMatch(normalized)) {
+      return const TextEditingValue(
+        text: 'Muž',
+        selection: TextSelection.collapsed(offset: 3),
+      );
+    }
+    if (oldValue.text == 'Žena' &&
+        RegExp(r'^zena[ena]*$').hasMatch(normalized)) {
+      return const TextEditingValue(
+        text: 'Žena',
+        selection: TextSelection.collapsed(offset: 4),
+      );
+    }
+
+    // 4. Standard token expansion ('1', 'm', 'muž', '2', 'ž', 'žena', etc.)
+    final formatted = TextTools.formatGenderLabel(newValue.text);
+    if (formatted.isNotEmpty && formatted != newValue.text) {
+      return TextEditingValue(
+        text: formatted,
+        selection: TextSelection.collapsed(offset: formatted.length),
+      );
+    }
+
+    return newValue;
+  });
+
   Widget _buildTextField(String key, String labelText, String? validatorText,
       {int? maxLines = 1, int? minLines, String? hintText}) {
     final bool isRequired = MemoryOsoba.isParticipantFieldRequired(key);
+    final bool isGender = key == 'pohlavi';
     return TextFormField(
       key: Key('ParticipantRegistrationForm_${key}_input'),
       controller: _controllers[key],
-      onChanged: key == 'pohlavi' ? _normalizeGenderDisplay : null,
+      inputFormatters: isGender ? [_genderInputFormatter] : null,
+      onEditingComplete: isGender ? _finalizeGenderDisplay : null,
+      onTapOutside: isGender ? (_) => _finalizeGenderDisplay() : null,
       decoration: InputDecoration(
         labelText: isRequired ? '$labelText *' : labelText,
         hintText: hintText,
@@ -663,17 +720,12 @@ class ParticipantRegistrationFormState
     );
   }
 
-  void _normalizeGenderDisplay(String value) {
-    final normalized = TextTools.formatGenderLabel(value);
-    if (normalized.isEmpty || normalized == value) {
-      return;
-    }
-
+  void _finalizeGenderDisplay() {
     final controller = _controllers['pohlavi'];
-    if (controller == null) {
-      return;
-    }
-
+    if (controller == null) return;
+    final value = controller.text;
+    final normalized = TextTools.formatGenderLabel(value);
+    if (normalized.isEmpty || normalized == value) return;
     controller.value = controller.value.copyWith(
       text: normalized,
       selection: TextSelection.collapsed(offset: normalized.length),
@@ -914,31 +966,45 @@ class _ParticipantRegistrationPageState
                   controller: _scrollController,
                   keyboardDismissBehavior:
                       ScrollViewKeyboardDismissBehavior.onDrag,
-                  child: Padding(
-                    padding: AppSpacing.screenPadding,
-                    child: formWidget,
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxWidth: AppBreakpoints.contentMaxWidth,
+                      ),
+                      child: Padding(
+                        padding: AppSpacing.screenPadding,
+                        child: formWidget,
+                      ),
+                    ),
                   ),
                 ),
               );
             }
 
             // Fixed layout (desktop with sticky footer)
-            return Padding(
-              padding: AppSpacing.screenPadding,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(child: formWidget),
-                  const SizedBox(height: 16),
-                  Align(
-                    alignment: Alignment.bottomCenter,
-                    child: FilledButton(
-                      key: const Key('ParticipantRegistrationPage_submit_button'),
-                      onPressed: () => _formKey.currentState?._submitForm(),
-                      child: const Text('Registrovat'),
-                    ),
+            return Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: AppBreakpoints.contentMaxWidth,
+                ),
+                child: Padding(
+                  padding: AppSpacing.screenPadding,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(child: formWidget),
+                      const SizedBox(height: 16),
+                      Align(
+                        alignment: Alignment.bottomCenter,
+                        child: FilledButton(
+                          key: const Key('ParticipantRegistrationPage_submit_button'),
+                          onPressed: () => _formKey.currentState?._submitForm(),
+                          child: const Text('Registrovat'),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             );
           },

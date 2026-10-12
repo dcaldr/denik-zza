@@ -41,8 +41,11 @@ class CustomDatePicker extends StatelessWidget {
       decoration: InputDecoration(
         labelText: labelText,
         hintText: 'DD.MM.RRRR',
+        suffixIconConstraints: const BoxConstraints(minWidth: 36, minHeight: 0),
         suffixIcon: IconButton(
-          icon: const Icon(Icons.calendar_today),
+          icon: const Icon(Icons.calendar_today, size: 18),
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 36, minHeight: 0),
           onPressed: () => _selectDate(context),
         ),
       ),

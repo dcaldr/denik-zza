@@ -37,6 +37,17 @@ void main() {
       final buttonFinder =
           find.byKey(const Key('ParticipantRegistrationPage_submit_button'));
       expect(buttonFinder, findsOneWidget);
+
+      // Date picker with suffix icon must match adjacent text field height
+      final dateHeight = tester
+          .getSize(find.byKey(
+              const Key('ParticipantRegistrationForm_datumNarozeni_input')))
+          .height;
+      final genderHeight = tester
+          .getSize(
+              find.byKey(const Key('ParticipantRegistrationForm_pohlavi_input')))
+          .height;
+      expect(dateHeight, equals(genderHeight));
     });
 
     testWidgets(

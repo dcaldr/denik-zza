@@ -240,7 +240,7 @@ void main() {
   });
 
   group('Autocomplete Logic', () {
-    testWidgets('safety guard: existing gender selection is NOT overridden by RC',
+    testWidgets('safety guard: existing gender selection is NOT overridden by RC and saves correctly',
         (tester) async {
       await tester.binding.setSurfaceSize(testSurfaceSize);
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -250,9 +250,16 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      await tester.enterText(
+        find.byKey(const Key('ParticipantRegistrationForm_jmeno_input')),
+        'Jan',
+      );
+      await tester.enterText(
+        find.byKey(const Key('ParticipantRegistrationForm_prijmeni_input')),
+        'Novák',
+      );
+
       // 1. Manually select "Muž" (Male)
-      // Note: "Muž" behaves as default in logic sometimes, so explicitly setting it is safer
-      // Only set if field is empty, but here we want to force it.
       await tester.enterText(
         find.byKey(const Key('ParticipantRegistrationForm_pohlavi_input')),
         'Muž',
@@ -260,22 +267,26 @@ void main() {
       await tester.pumpAndSettle();
 
       // 2. Enter Female RC (855512/0006 -> Female)
-      // Intrinsic Gender: Female
       await tester.enterText(
         find.byKey(const Key('ParticipantRegistrationForm_cisloPojisteni_input')),
         '855512/0006',
       );
       await tester.pumpAndSettle();
 
-      // 3. Assert Gender is STILL "Muž" (Not overridden)
-      final pohlaviField = tester.widget<TextFormField>(
-        find.byKey(const Key('ParticipantRegistrationForm_pohlavi_input')),
-      );
-      expect(pohlaviField.controller?.text, 'Muž',
+      // 3. Assert Gender is STILL visible as "Muž" and persists to DB on submit
+      expect(find.text('Muž'), findsOneWidget,
           reason: 'Existing gender selection should be protected from autofill');
+
+      await tester.tap(
+        find.byKey(const Key('ParticipantRegistrationForm_submit_button')),
+      );
+      await tester.pumpAndSettle();
+
+      final participants = await database.getAllParticipants();
+      expect(participants.single.gender, 1);
     });
 
-    testWidgets('preservation: manual change after autofill is preserved',
+    testWidgets('preservation: manual change after autofill is preserved and saved to DB',
         (tester) async {
       await tester.binding.setSurfaceSize(testSurfaceSize);
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -285,33 +296,150 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // 1. Enter Female RC (855512/0006) into EMPTY form
+      await tester.enterText(
+        find.byKey(const Key('ParticipantRegistrationForm_jmeno_input')),
+        'Eva',
+      );
+      await tester.enterText(
+        find.byKey(const Key('ParticipantRegistrationForm_prijmeni_input')),
+        'Nováková',
+      );
+
+      // 1. Enter Female RC (855512/0006) into EMPTY form -> autofills "Žena"
       await tester.enterText(
         find.byKey(const Key('ParticipantRegistrationForm_cisloPojisteni_input')),
         '855512/0006',
       );
       await tester.pumpAndSettle();
-
-      // 2. Assert Autofill Happened (Gender = Žena)
-      var pohlaviField = tester.widget<TextFormField>(
-        find.byKey(const Key('ParticipantRegistrationForm_pohlavi_input')),
-      );
-      expect(pohlaviField.controller?.text, 'Žena',
+      expect(find.text('Žena'), findsOneWidget,
           reason: 'Should autofill Female for this RC');
 
-      // 3. Manually Override to "Muž"
+      // 2. Manually Override to "Muž"
       await tester.enterText(
         find.byKey(const Key('ParticipantRegistrationForm_pohlavi_input')),
         'Muž',
       );
       await tester.pumpAndSettle();
-
-      // 4. Assert Manual Change Persists
-      pohlaviField = tester.widget<TextFormField>(
-        find.byKey(const Key('ParticipantRegistrationForm_pohlavi_input')),
-      );
-      expect(pohlaviField.controller?.text, 'Muž',
+      expect(find.text('Muž'), findsOneWidget,
           reason: 'Manual override should persist');
+
+      // 3. Submit and verify DB saved the overridden gender
+      await tester.tap(
+        find.byKey(const Key('ParticipantRegistrationForm_submit_button')),
+      );
+      await tester.pumpAndSettle();
+
+      final participants = await database.getAllParticipants();
+      expect(participants.single.gender, 1);
+    });
+
+    testWidgets(
+        'gender shortcut and backspace: typing "1" expands to "Muž", Backspace deletes cleanly without snapback, and retyping "2" saves Female to DB',
+        (tester) async {
+      await tester.binding.setSurfaceSize(testSurfaceSize);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        const BaseTestWidget(child: ParticipantRegistrationForm()),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byKey(const Key('ParticipantRegistrationForm_jmeno_input')),
+        'Klara',
+      );
+      await tester.enterText(
+        find.byKey(const Key('ParticipantRegistrationForm_prijmeni_input')),
+        'Svobodová',
+      );
+
+      final pohlaviFinder =
+          find.byKey(const Key('ParticipantRegistrationForm_pohlavi_input'));
+
+      // 1. Type '1' -> autocompletes to 'Muž'
+      await tester.enterText(pohlaviFinder, '1');
+      await tester.pump();
+      expect(find.text('Muž'), findsOneWidget);
+
+      // 2. Backspace 'Muž' -> 'Mu' -> 'M' -> '' without snapping back to 'Muž'
+      await tester.enterText(pohlaviFinder, 'Mu');
+      await tester.pump();
+      expect(find.text('Mu'), findsOneWidget);
+      expect(find.text('Muž'), findsNothing);
+
+      await tester.enterText(pohlaviFinder, 'M');
+      await tester.pump();
+      expect(
+        find.text('M'),
+        findsOneWidget,
+        reason: 'Deleting down to "M" must not re-trigger autocomplete to "Muž"',
+      );
+      expect(find.text('Muž'), findsNothing);
+
+      await tester.enterText(pohlaviFinder, '');
+      await tester.pump();
+      expect(find.text('M'), findsNothing);
+
+      // 3. Type '2' -> autocompletes to 'Žena' and saves to DB
+      await tester.enterText(pohlaviFinder, '2');
+      await tester.pump();
+      expect(find.text('Žena'), findsOneWidget);
+
+      await tester.tap(
+        find.byKey(const Key('ParticipantRegistrationForm_submit_button')),
+      );
+      await tester.pumpAndSettle();
+
+      final participants = await database.getAllParticipants();
+      expect(participants.single.gender, 2);
+    });
+
+    testWidgets(
+        'gender letter typing: typing "m" expands to "Muž" and continuing to type "u" and "ž" does not produce "Mužuž" and saves Male to DB',
+        (tester) async {
+      await tester.binding.setSurfaceSize(testSurfaceSize);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        const BaseTestWidget(child: ParticipantRegistrationForm()),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byKey(const Key('ParticipantRegistrationForm_jmeno_input')),
+        'Karel',
+      );
+      await tester.enterText(
+        find.byKey(const Key('ParticipantRegistrationForm_prijmeni_input')),
+        'Čapek',
+      );
+
+      final pohlaviFinder =
+          find.byKey(const Key('ParticipantRegistrationForm_pohlavi_input'));
+
+      await tester.enterText(pohlaviFinder, 'm');
+      await tester.pump();
+      expect(find.text('Muž'), findsOneWidget);
+
+      // User didn't notice autocomplete and continues typing 'u' -> 'Mužu'
+      await tester.enterText(pohlaviFinder, 'Mužu');
+      await tester.pump();
+      expect(find.text('Muž'), findsOneWidget);
+      expect(find.text('Mužu'), findsNothing);
+
+      // User continues typing 'ž' -> 'Mužž'
+      await tester.enterText(pohlaviFinder, 'Mužž');
+      await tester.pump();
+      expect(find.text('Muž'), findsOneWidget);
+
+      // Submit and verify DB saved Male (1)
+      await tester.tap(
+        find.byKey(const Key('ParticipantRegistrationForm_submit_button')),
+      );
+      await tester.pumpAndSettle();
+
+      final participants = await database.getAllParticipants();
+      expect(participants.single.gender, 1);
     });
   });
 }

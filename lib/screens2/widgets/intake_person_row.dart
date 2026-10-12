@@ -49,17 +49,9 @@ class IntakePersonRow extends StatelessWidget {
         return AlertDialog(
           key: const Key('IntakePersonRow_notArrivedDialog'),
           shape: RoundedRectangleBorder(borderRadius: AppRadii.cardRadius),
-          title: Row(
-            children: [
-              const Icon(Icons.people_outline, color: AppColors.primary),
-              const SizedBox(width: AppSpacing.s),
-              Expanded(
-                child: Text(
-                  'Kdo ještě nepřišel (${notArrived.length})',
-                  style: Theme.of(dialogContext).textTheme.titleMedium,
-                ),
-              ),
-            ],
+          title: Text(
+            'Kdo ještě nepřišel (${notArrived.length})',
+            style: Theme.of(dialogContext).textTheme.titleMedium,
           ),
           content: ConstrainedBox(
             constraints: BoxConstraints(
@@ -83,37 +75,22 @@ class IntakePersonRow extends StatelessWidget {
                     dense: true,
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.s,
-                      vertical: AppSpacing.xs,
-                    ),
-                    leading: CircleAvatar(
-                      radius: 16,
-                      backgroundColor:
-                          Theme.of(context).colorScheme.primaryContainer,
-                      child: Text(
-                        person.jmeno.isNotEmpty
-                            ? person.jmeno[0].toUpperCase()
-                            : '?',
-                        style: TextStyle(
-                          color:
-                              Theme.of(context).colorScheme.onPrimaryContainer,
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                      vertical: 0,
                     ),
                     title: Text(
                       '${person.jmeno} ${person.prijmeni}',
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                           ),
+                      overflow: TextOverflow.ellipsis,
                     ),
                     subtitle: Text(
                       '${birthDateStr != null ? "$birthDateStr | " : ""}ID: ${person.id}',
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
                             color: AppColors.greyText,
                           ),
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    trailing: const Icon(Icons.arrow_forward_ios, size: 14),
                     onTap: () {
                       Navigator.of(dialogContext).pop();
                       onPersonSelected(person);
@@ -191,17 +168,7 @@ class _ArrivalProgressBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isCompleted = arrived >= total;
-
-    final backgroundColor = isCompleted
-        ? AppColors.greenBackground
-        : AppColors.blueBackground;
-    final borderColor = isCompleted
-        ? AppColors.greenBorder
-        : AppColors.blueBorderLight;
-    final textColor = isCompleted
-        ? AppColors.greenText
-        : AppColors.blueDark;
-
+    final textColor = isCompleted ? AppColors.greenText : AppColors.greyText;
     final label = isMobile ? '$arrived / $total' : 'Přišlo: $arrived / $total';
 
     return Material(
@@ -211,37 +178,19 @@ class _ArrivalProgressBadge extends StatelessWidget {
         borderRadius: AppRadii.inputRadius,
         child: Tooltip(
           message: 'Zobrazit nepřišlé účastníky',
-          child: Container(
+          child: Padding(
             key: const Key('IntakePersonRow_arrival_progress_badge'),
-            height: 48,
             padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.m,
+              horizontal: AppSpacing.s,
+              vertical: AppSpacing.xs,
             ),
-            decoration: BoxDecoration(
-              color: backgroundColor,
-              borderRadius: AppRadii.inputRadius,
-              border: Border.all(color: borderColor),
-            ),
-            alignment: Alignment.center,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Icon(
-                  isCompleted ? Icons.check_circle_outline : Icons.people_outline,
-                  size: 18,
-                  color: textColor,
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: textColor,
-                  ),
-                ),
-              ],
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: textColor,
+              ),
             ),
           ),
         ),
