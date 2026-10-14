@@ -46,7 +46,7 @@ void main() {
   // Global disposal handled by flutter_test_config.dart; per-test dispose removed.
 
   group('ParticipantRegistrationService - NEW Participant', () {
-    testWidgets('saves new participant and returns new ID', (tester) async {
+    test('saves new participant and returns new ID', () async {
       // Create new participant (id == -1)
       final newParticipant = MemoryOsoba.fullNamed(
         id: -1,
@@ -92,7 +92,7 @@ void main() {
       expect(savedParticipant.address, equals('Nový Svět 2, Praha'));
     });
 
-    testWidgets('saves medications when adding new participant', (tester) async {
+    test('saves medications when adding new participant', () async {
       final newParticipant = MemoryOsoba.fullNamed(
         id: -1,
         jmeno: 'Alena',
@@ -139,7 +139,7 @@ void main() {
       expect(meds.first.nazev, equals('Ibalgin 400mg'));
     });
 
-    testWidgets('saves restrictions when adding new participant', (tester) async {
+    test('saves restrictions when adding new participant', () async {
       final newParticipant = MemoryOsoba.fullNamed(
         id: -1,
         jmeno: 'Petr',
@@ -188,7 +188,7 @@ void main() {
   });
 
   group('ParticipantRegistrationService - EDIT Participant', () {
-    testWidgets('updates existing participant and returns same ID', (tester) async {
+    test('updates existing participant and returns same ID', () async {
       // First: insert a participant to edit
       final insertedId = await database.addParticipant(ParticipantsCompanion(
         firstName: const Value('Karel'),
@@ -239,7 +239,7 @@ void main() {
       expect(updated.note, equals('Aktualizováno'));
     });
 
-    testWidgets('returns null if updateParticipant fails', (tester) async {
+    test('returns null if updateParticipant fails', () async {
       // Create a participant with invalid ID (no such participant)
       final invalidParticipant = MemoryOsoba.fullNamed(
         id: 99999, // Non-existent ID
@@ -278,7 +278,7 @@ void main() {
   });
 
   group('ParticipantRegistrationService - Edge Cases', () {
-    testWidgets('saves participant when restrictions logic is empty', (tester) async {
+    test('saves participant when restrictions logic is empty', () async {
       final newParticipant = MemoryOsoba.fullNamed(
         id: -1,
         jmeno: 'Tomáš',
@@ -322,7 +322,7 @@ void main() {
       expect(restrictions.isEmpty, isTrue);
     });
 
-    testWidgets('editing existing participant resets wasPrinted and records isPrinted', (tester) async {
+    test('editing existing participant resets wasPrinted and records isPrinted', () async {
       final insertedId = await database.addParticipant(ParticipantsCompanion(
         firstName: const Value('Martin'),
         lastName: const Value('Kovář'),

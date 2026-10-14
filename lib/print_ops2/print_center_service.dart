@@ -29,36 +29,34 @@ class PrintCenterService {
     return _db.watchParticipantsByCurrentEvent();
   }
 
+  /// Computes derived print state for a single person and their records.
+  static PersonPrintState derivePersonPrintState(
+      MemoryOsoba person, List<MemoryZaznam> records) {
+    final sortedRecords = List.of(records);
+    sortRecordsByTime(sortedRecords);
+    final template = GeneratePdfTemplate.named(
+      osoba: person,
+      zaznamList: sortedRecords,
+    );
+    final canAppend = template.canAppend();
+    final flags = sortedRecords.map((r) => r.isPrinted).toList();
+    final isSequenceValid = import_utils.isSequenceValid(flags);
+
+    return PersonPrintState(
+      person: person,
+      records: sortedRecords,
+      appendPossible: canAppend,
+      hasSequenceIssue: !isSequenceValid,
+    );
+  }
+
   /// Watches combined print states for all participants in the current event.
   ///
   /// This merges participant data with their records and computes derivation logic
   /// (append possibility, sequence validity) in a single reactive stream.
   Stream<List<PersonPrintState>> watchPersonPrintStates() {
     return _db.watchPersonDetailsByCurrentEvent().map((rows) {
-      return rows.map((row) {
-        final records = row.records;
-        // Sort records by time for consistent logic
-        sortRecordsByTime(records);
-
-        // Compute derived state
-        // 1. Append possibility
-        final template = GeneratePdfTemplate.named(
-          osoba: row.person,
-          zaznamList: List.of(records),
-        );
-        final canAppend = template.canAppend();
-
-        // 2. Sequence validity
-        final flags = records.map((r) => r.isPrinted).toList();
-        final isSequenceValid = import_utils.isSequenceValid(flags);
-
-        return PersonPrintState(
-          person: row.person,
-          records: records,
-          appendPossible: canAppend,
-          hasSequenceIssue: !isSequenceValid,
-        );
-      }).toList();
+      return rows.map((row) => derivePersonPrintState(row.person, row.records)).toList();
     }).distinct((prev, curr) {
       if (identical(prev, curr)) return true;
       if (prev.length != curr.length) return false;

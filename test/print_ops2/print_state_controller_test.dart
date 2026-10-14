@@ -5,10 +5,6 @@ import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_zaznam.dart';
 
 import 'package:denik_zza/print_ops2/models/person_print_state.dart';
-import 'package:denik_zza/print_ops2/generate_pdf_template.dart';
-import 'package:denik_zza/print_ops2/print_utils.dart' as print_utils;
-import 'package:denik_zza/utils/record_sort_utils.dart';
-
 import 'package:denik_zza/dev/utils/pdf_test_helper.dart';
 
 class FakePrintCenterService extends PrintCenterService {
@@ -36,20 +32,7 @@ class FakePrintCenterService extends PrintCenterService {
     return stream.map((pList) {
       return pList.map((person) {
         final recs = records[person.id] ?? <MemoryZaznam>[];
-        sortRecordsByTime(recs);
-        final template = GeneratePdfTemplate.named(
-          osoba: person,
-          zaznamList: List.of(recs),
-        );
-        final canAppend = template.canAppend();
-        final flags = recs.map((r) => r.isPrinted).toList();
-        final isSequenceValid = print_utils.isSequenceValid(flags);
-        return PersonPrintState(
-          person: person,
-          records: recs,
-          appendPossible: canAppend,
-          hasSequenceIssue: !isSequenceValid,
-        );
+        return PrintCenterService.derivePersonPrintState(person, recs);
       }).toList();
     });
   }

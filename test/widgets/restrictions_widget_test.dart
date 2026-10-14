@@ -83,7 +83,10 @@ void main() {
         debugLabel: 'add restriction via button',
       );
 
-      // Verify item appears in the list by checking logic
+      // Verify item appears in the UI and logic
+      await tester.pumpAndSettle();
+      expect(find.text('Alergie na ořechy'), findsOneWidget);
+      expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
       expect(omezeniLogic.items, contains('Alergie na ořechy'));
       expect(omezeniLogic.items.length, 1);
     });
@@ -119,7 +122,9 @@ void main() {
         debugLabel: 'reject duplicate',
       );
 
-      // Should only appear once in logic
+      // Should only appear once in UI and in logic
+      await tester.pumpAndSettle();
+      expect(find.text('Diabetes'), findsOneWidget);
       expect(omezeniLogic.items.where((item) => item == 'Diabetes').length, 1);
     });
 
@@ -145,7 +150,9 @@ void main() {
         debugLabel: 'ignore empty entry',
       );
 
-      // Nothing should be added
+      // Nothing should be added to UI or logic
+      await tester.pumpAndSettle();
+      expect(find.byType(ListTile), findsNothing);
       expect(omezeniLogic.items, isEmpty);
     });
   });

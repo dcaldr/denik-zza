@@ -57,12 +57,9 @@ void main() {
           .whereType<PdfStrokePathCommand>()
           .length;
 
-      // With single-box layout, we expect fewer border operations
-      // than per-record boxing (which would have N borders for N records).
-      // The exact count depends on the header and record layout,
-      // but it should be less than 10 for 2 records in a single box.
-      // Per-record boxing would produce ~6+ strokes (1 per record box).
-      expect(strokeCount, lessThan(10));
+      // Ensure borders are actually drawn (not empty) and bounded to single-box layout
+      expect(strokeCount, greaterThan(0), reason: 'Borders must be rendered on the page');
+      expect(strokeCount, lessThan(10), reason: 'Single-box layout should produce bounded border operations');
     });
 
     test('person name appears in generated PDF', () async {
