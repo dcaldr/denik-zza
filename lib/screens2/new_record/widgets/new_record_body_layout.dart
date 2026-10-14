@@ -212,13 +212,13 @@ class NewRecordBodyLayout extends StatelessWidget {
       );
     }
 
-    // Desktop flex mode: history sizes to content up to maxHistoryHeight,
-    // fitting ~3-4 records comfortably without causing page scroll or forcing form off-screen.
-    final maxHistoryHeight = AppBreakpoints.getListHeight(
+    // Desktop flex mode: history takes space for ~3-4 records minimum (even when empty/few items)
+    // and grows as needed when more records exist until hitting available screen space (no page scroll).
+    final minHistoryHeight = AppBreakpoints.getListHeight(
       context,
-      itemCount: 4,
-      peekRatio: 0.0,
-      dense: false,
+      itemCount: 3,
+      peekRatio: 0.5,
+      dense: true,
     );
 
     return Padding(
@@ -231,7 +231,7 @@ class NewRecordBodyLayout extends StatelessWidget {
           Flexible(
             fit: FlexFit.loose,
             child: ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: maxHistoryHeight),
+              constraints: BoxConstraints(minHeight: minHistoryHeight),
               child: historySection,
             ),
           ),

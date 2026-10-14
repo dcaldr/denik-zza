@@ -136,20 +136,24 @@ class NewRecordDescriptionArea extends StatelessWidget {
                   fontSize: 11,
                 ),
                 filled: true,
-                fillColor: AppColors.yellowBackground,
+                fillColor: AppColors.yellowBackground.withValues(alpha: 0.45),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadii.medium),
-                  borderSide:
-                      BorderSide(color: AppColors.yellowBorder, width: 1.5),
+                  borderSide: BorderSide(
+                    color: AppColors.yellowBorder.withValues(alpha: 0.5),
+                    width: 1,
+                  ),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadii.medium),
-                  borderSide:
-                      BorderSide(color: AppColors.yellowBorder, width: 1.5),
+                  borderSide: BorderSide(
+                    color: AppColors.yellowBorder.withValues(alpha: 0.5),
+                    width: 1,
+                  ),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadii.medium),
-                  borderSide: BorderSide(color: AppColors.yellowText, width: 2),
+                  borderSide: BorderSide(color: AppColors.yellowText, width: 1.5),
                 ),
                 contentPadding: const EdgeInsets.all(AppSpacing.m),
                 alignLabelWithHint: true,

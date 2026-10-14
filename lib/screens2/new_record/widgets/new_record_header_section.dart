@@ -204,20 +204,10 @@ class NewRecordHeaderSection extends StatelessWidget {
       key: headerKey,
       padding: AppSpacing.containerPadding,
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-          colors: [
-            Theme.of(context).colorScheme.primaryContainer,
-            Theme.of(context)
-                .colorScheme
-                .primaryContainer
-                .withValues(alpha: 0.5),
-          ],
-        ),
+        color: AppColors.blueBackgroundLight,
         borderRadius: AppRadii.containerRadius,
         border: Border.all(
-          color: Theme.of(context).colorScheme.primary,
+          color: AppColors.blueBorderLight,
           width: 1,
         ),
       ),

@@ -573,8 +573,11 @@ void main() {
         final historySection = find.byType(NewRecordHistorySection);
         expect(historySection, findsOneWidget);
         final sectionSize = tester.getSize(historySection);
-        expect(sectionSize.height, lessThan(80.0),
-            reason: 'Empty history placeholder must be compact so it does not waste vertical space');
+        // Minimum height for ~3-4 items (approx 120-160px), not huge (>250px) and not tiny (<100px)
+        expect(sectionSize.height, greaterThanOrEqualTo(110.0),
+            reason: 'Empty history placeholder must reserve space for ~3-4 records');
+        expect(sectionSize.height, lessThan(180.0),
+            reason: 'Empty history placeholder must not hog the entire screen');
 
         // 2. On 1280x720 desktop, page scroll extent must not exist or be 0
         final primaryScrollables = find.byWidgetPredicate(
@@ -595,7 +598,7 @@ void main() {
     );
 
     testWidgets(
-      'History sizing & overflow: adapts height for 1 item and caps at max height for 10 items without page scroll',
+      'History sizing & overflow: reserves 3-4 item space for 1 item and grows for 10 items until hitting available space without page scroll',
       (tester) async {
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
@@ -623,10 +626,12 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Check history section height with 1 item
+        // Check history section height with 1 item (should hold the ~3-4 item minimum height)
         final historySection = find.byType(NewRecordHistorySection);
         expect(historySection, findsOneWidget);
         final heightWith1 = tester.getSize(historySection).height;
+        expect(heightWith1, greaterThanOrEqualTo(110.0));
+        expect(heightWith1, lessThan(180.0));
 
         // 2. Add 9 more records (total 10 items)
         for (int i = 2; i <= 10; i++) {
@@ -649,11 +654,9 @@ void main() {
 
         final heightWith10 = tester.getSize(historySection).height;
 
-        // Height with 10 must be capped (around ~180-240px, capped at 4 items)
+        // Height with 10 grows beyond the 3-4 item minimum up to available flex space
         expect(heightWith10, greaterThan(heightWith1),
-            reason: 'History height must expand when records are added');
-        expect(heightWith10, lessThanOrEqualTo(240.0),
-            reason: 'History height must be capped at ~4 items and not push form offscreen');
+            reason: 'History height must grow beyond the 3-4 item baseline when more records exist');
 
         // Verify there is internal scrollable for history list
         final listScrollables = find.descendant(

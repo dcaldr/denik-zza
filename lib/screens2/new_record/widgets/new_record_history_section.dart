@@ -76,10 +76,11 @@ class NewRecordHistorySection extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.greyBackground,
         borderRadius: BorderRadius.circular(8.0),
-        border: Border.all(color: AppColors.greyBorderDark, width: 1),
+        border: Border.all(color: AppColors.greyBorder, width: 1),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Container(
             key: historyHeaderKey,
@@ -114,6 +115,7 @@ class NewRecordHistorySection extends StatelessWidget {
             ),
           ),
           historyContent,
+          if (selectedParticipant == null) const SizedBox(height: 8),
         ],
       ),
     );
