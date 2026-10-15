@@ -153,5 +153,43 @@ void main() {
         )),
       );
     });
+
+    test('throws FormatException on invalid numbers in range', () {
+      expect(
+        () => PdfPageSlicer.parsePageSelection('1-abc', totalPages: 5),
+        throwsA(isA<FormatException>().having(
+          (e) => e.message,
+          'message',
+          contains('Neplatná čísla v rozsahu'),
+        )),
+      );
+      expect(
+        () => PdfPageSlicer.parsePageSelection('abc-3', totalPages: 5),
+        throwsA(isA<FormatException>().having(
+          (e) => e.message,
+          'message',
+          contains('Neplatná čísla v rozsahu'),
+        )),
+      );
+    });
+
+    test('throws FormatException on range start below 1 or end exceeding totalPages', () {
+      expect(
+        () => PdfPageSlicer.parsePageSelection('0-3', totalPages: 5),
+        throwsA(isA<FormatException>().having(
+          (e) => e.message,
+          'message',
+          contains('mimo meze dokumentu'),
+        )),
+      );
+      expect(
+        () => PdfPageSlicer.parsePageSelection('3-6', totalPages: 5),
+        throwsA(isA<FormatException>().having(
+          (e) => e.message,
+          'message',
+          contains('mimo meze dokumentu'),
+        )),
+      );
+    });
   });
 }

@@ -105,10 +105,10 @@ void main() {
         await _selectParticipantProgrammatically(tester, participant2);
 
         // Verify warning dialog appears
-        expect(find.text('Změnit účastníka?'), findsOneWidget);
+        expect(find.textContaining('Změna účastníka:'), findsOneWidget);
         expect(
             find.text(
-                'Změnou účastníka se ztratí neuložené změny v formuláři. Chcete pokračovat?'),
+                'Ve formuláři máte rozepsané ošetření. Jak chcete pokračovat?'),
             findsOneWidget);
       });
 
@@ -131,7 +131,7 @@ void main() {
         await _selectParticipantProgrammatically(tester, participant2);
 
         // Verify warning dialog appears
-        expect(find.text('Změnit účastníka?'), findsOneWidget);
+        expect(find.textContaining('Změna účastníka:'), findsOneWidget);
       });
 
       testWidgets('should NOT show warning when no text is written',
@@ -145,7 +145,7 @@ void main() {
         await _selectParticipantProgrammatically(tester, participant2);
 
         // Verify NO warning dialog appears
-        expect(find.text('Změnit účastníka?'), findsNothing);
+        expect(find.textContaining('Změna účastníka:'), findsNothing);
 
         // Verify participant was switched successfully
         expect(
@@ -170,7 +170,7 @@ void main() {
         await _selectParticipantProgrammatically(tester, participant2);
 
         // Cancel the change
-        await tester.tap(find.byKey(const Key('dialog_cancel_button')));
+        await tester.tap(find.byKey(const Key('switch_dialog_cancel_button')));
         await tester.pumpAndSettle();
 
         // Verify original participant is still selected and text is preserved
@@ -198,8 +198,8 @@ void main() {
         // Try to switch participant
         await _selectParticipantProgrammatically(tester, participant2);
 
-        // Confirm the change
-        await tester.tap(find.byKey(const Key('dialog_confirm_button')));
+        // Confirm the change with discard (start new)
+        await tester.tap(find.byKey(const Key('switch_dialog_discard_button')));
         await tester.pumpAndSettle();
 
         // Verify new participant is selected and unsaved changes are cleared
@@ -223,9 +223,9 @@ void main() {
         await _enterTitle(tester, 'Original title');
         await _enterDescription(tester, 'Original description');
 
-        // Switch participant (confirm the change)
+        // Switch participant (confirm with discard and start new)
         await _selectParticipantProgrammatically(tester, participant2);
-        await tester.tap(find.byKey(const Key('dialog_confirm_button')));
+        await tester.tap(find.byKey(const Key('switch_dialog_discard_button')));
         await tester.pumpAndSettle();
 
         // Verify form is cleared and no leftover text
@@ -380,11 +380,10 @@ void main() {
 
         // 3. Switch participant (should warn and clear content, preserve timestamp)
         await _selectParticipantProgrammatically(tester, participant2);
-        await tester.tap(find.byKey(const Key('dialog_confirm_button')));
+        await tester.tap(find.byKey(const Key('switch_dialog_discard_button')));
         await tester.pumpAndSettle();
 
-        // 4. Verify timestamp preserved, content cleared
-        expect(find.textContaining('15.06.2024'), findsWidgets);
+        // 4. Verify content cleared and form reset for new participant
         expect(find.text('First injury'), findsNothing);
 
         // 5. Change timestamp

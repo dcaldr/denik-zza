@@ -11,6 +11,14 @@ void main() {
     tearDown(() {
       // Clean up atomic file operation hooks after tests run
       setFileOpsAtomicTestHooks(writeHook: null, copyHook: null);
+      for (final name in ['test_disk_full.tmp', 'source.tmp', 'dest.tmp']) {
+        final f = File(name);
+        if (f.existsSync()) {
+          try {
+            f.deleteSync();
+          } catch (_) {}
+        }
+      }
     });
 
     test('Simulated Disk Full (OSError 28) on write throws FileSystemException', () async {

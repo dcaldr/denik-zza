@@ -78,5 +78,21 @@ void main(){
 
      // loggerNoStack.i(result?.persons.toString());
     });
+
+    test('parseLine bounds checking ignores out-of-range defIdx', () async {
+      final inputParser = InputParser();
+      final answer = await inputParser.parseLine({
+        -1: 'ignored_negative',
+        0: 'Jan',
+        inputParser.definition.length - 1: 'valid_last',
+        inputParser.definition.length: 'ignored_overflow',
+        inputParser.definition.length + 5: 'ignored_overflow_far',
+      });
+      expect(answer.dataMap.containsKey(-1), isFalse);
+      expect(answer.dataMap.containsKey(inputParser.definition.length), isFalse);
+      expect(answer.dataMap.containsKey(inputParser.definition.length + 5), isFalse);
+      expect(answer.dataMap.containsKey(0), isTrue);
+      expect(answer.dataMap.containsKey(inputParser.definition.length - 1), isTrue);
+    });
   });
 }

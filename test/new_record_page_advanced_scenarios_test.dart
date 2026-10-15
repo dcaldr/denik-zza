@@ -38,7 +38,7 @@ void main() {
 
     group('Warning Behavior Tests', () {
       testWidgets(
-          'SCENARIO: Write text first → Warning should appear until participant selected',
+          'SCENARIO: Late selection - text can be written before participant is selected',
           (WidgetTester tester) async {
         // Start with no participant
         await tester.pumpWidget(
@@ -46,19 +46,17 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // 1. Try to write in form (should see warning state)
-        expect(find.text('Nejprve vyberte účastníka'), findsWidgets);
-
-        // 2. The form area should show the warning opacity
+        // 1. Form fields are accessible and interactive
         final formArea = find.textContaining('Nadpis');
         expect(formArea, findsOneWidget);
 
-        // 3. Try to interact with disabled form
-        final titleFields = find.byType(TextFormField);
-        if (titleFields.evaluate().isNotEmpty) {
-          // Form is there but should be in warning state
-          expect(find.text('Nejprve vyberte účastníka'), findsWidgets);
-        }
+        // 2. Can enter title text even without participant
+        final titleField = find.byKey(const Key('NewRecordPage_title_input'));
+        await tester.enterText(titleField, 'Pád z kola');
+        await tester.pumpAndSettle();
+
+        expect(find.text('Pád z kola'), findsOneWidget);
+        expect(find.text('Neuloženo'), findsOneWidget);
       });
 
       testWidgets('SCENARIO: Form enables properly after participant selection',
@@ -71,9 +69,6 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Should NOT show warning
-        expect(find.text('Nejprve vyberte účastníka'), findsNothing);
-
         // Form should be fully functional
         expect(
             find.textContaining('${participant.jmeno} ${participant.prijmeni}'),
@@ -83,20 +78,18 @@ void main() {
       });
 
       testWidgets(
-          'SCENARIO: Save attempt without participant shows proper warning',
+          'SCENARIO: Save button is disabled without participant',
           (WidgetTester tester) async {
         await tester.pumpWidget(
           MaterialApp(home: const NewRecordPage()),
         );
         await tester.pumpAndSettle();
 
-        // Try to save
-        final saveButton = find.byKey(const Key('NewRecordPage_save_button'));
-        await tester.tap(saveButton);
-        await tester.pumpAndSettle();
-
-        // Should show warning (either in snackbar or dialog)
-        expect(find.text('Nejprve vyberte účastníka'), findsWidgets);
+        // Save button is disabled when no participant
+        final saveButtonFinder = find.byKey(const Key('NewRecordPage_save_button'));
+        expect(saveButtonFinder, findsOneWidget);
+        final button = tester.widget<FilledButton>(saveButtonFinder);
+        expect(button.onPressed, isNull);
       });
     });
 
@@ -275,23 +268,23 @@ void main() {
 
     group('Edge Case Combinations', () {
       testWidgets(
-          'COMBINATION: No participant + form interaction + save attempt',
+          'COMBINATION: No participant + form interaction preserves text and keeps save disabled',
           (WidgetTester tester) async {
         await tester.pumpWidget(
           MaterialApp(home: const NewRecordPage()),
         );
         await tester.pumpAndSettle();
 
-        // 1. Verify warning state
-        expect(find.text('Nejprve vyberte účastníka'), findsWidgets);
-
-        // 2. Try to save anyway
-        final saveButton = find.byKey(const Key('NewRecordPage_save_button'));
-        await tester.tap(saveButton);
+        // 1. Type text into title
+        final titleField = find.byKey(const Key('NewRecordPage_title_input'));
+        await tester.enterText(titleField, 'Kousnutí vosou');
         await tester.pumpAndSettle();
 
-        // 3. Should still show warning
-        expect(find.text('Nejprve vyberte účastníka'), findsWidgets);
+        expect(find.text('Kousnutí vosou'), findsOneWidget);
+
+        // 2. Save button remains disabled until participant is selected
+        final saveButton = tester.widget<FilledButton>(find.byKey(const Key('NewRecordPage_save_button')));
+        expect(saveButton.onPressed, isNull);
       });
 
       testWidgets(

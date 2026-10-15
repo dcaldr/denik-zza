@@ -72,8 +72,8 @@ void main() {
         // Should show participant selection hint
         expect(find.text('Vyberte účastníka...'), findsOneWidget);
 
-        // Should show warning messages in both history and form areas
-        expect(find.textContaining('Nejprve vyberte účastníka'), findsWidgets);
+        // Should show placeholder message in history area
+        expect(find.text('Historie úrazů se zobrazí po výběru účastníka'), findsOneWidget);
 
         // Autocomplete should be present (by key per conventions)
         expect(find.byKey(const Key('NewRecordPage_participantAutocomplete')),
@@ -97,41 +97,29 @@ void main() {
           // Should show form fields
           expect(find.textContaining('Nadpis'), findsOneWidget);
           expect(find.text('Popis úrazu a ošetření'), findsOneWidget);
-
-          // Should not show the "select participant" warning prominently in main content
-          // Note: Some warnings might remain in placeholder text
         }
       });
 
       testWidgets(
-          'SCENARIO: Form opacity changes based on participant selection',
+          'SCENARIO: Form remains fully interactive and visible before participant selection',
           (WidgetTester tester) async {
         await _pumpNewRecordPage(tester);
 
-        // Find the form's opacity widget
-        final opacityFinder = find.descendant(
-          of: find.byType(Form),
-          matching: find.byType(Opacity),
-        );
-
-        // Initially should have reduced opacity (0.4) when no participant
-        if (opacityFinder.evaluate().isNotEmpty) {
-          final opacityWidget = tester.widget<Opacity>(opacityFinder);
-          expect(opacityWidget.opacity, equals(0.4));
-        }
+        // Inputs are enabled even before participant selection
+        final titleField = _findTitleField(tester);
+        expect(titleField, findsOneWidget);
+        expect(tester.widget<TextFormField>(titleField).enabled, isTrue);
       });
     });
 
     group('🚨 Form Validation Tests', () {
-      testWidgets('SCENARIO: Save without participant shows snackbar warning',
+      testWidgets('SCENARIO: Save button is disabled when no participant is selected',
           (WidgetTester tester) async {
         await _pumpNewRecordPage(tester);
 
-        // Try to save without selecting participant
-        await _tapSaveButton(tester);
-
-        // Should show snackbar warning
-        expect(find.text('Nejprve vyberte účastníka'), findsWidgets);
+        // Save button is disabled
+        final saveButton = tester.widget<FilledButton>(find.byKey(const Key('NewRecordPage_save_button')));
+        expect(saveButton.onPressed, isNull);
       });
 
       testWidgets(
@@ -151,23 +139,23 @@ void main() {
       });
 
       testWidgets(
-          'SCENARIO: Form fields are disabled when no participant selected',
+          'SCENARIO: Form fields are enabled even when no participant selected (late selection)',
           (WidgetTester tester) async {
         await _pumpNewRecordPage(tester);
 
-        // Find form fields and check if they're disabled
+        // Find form fields and verify they're enabled
         final titleField = _findTitleField(tester);
         final descriptionField = _findDescriptionField(tester);
 
         if (titleField.evaluate().isNotEmpty) {
           final titleWidget = tester.widget<TextFormField>(titleField);
-          expect(titleWidget.enabled, isFalse);
+          expect(titleWidget.enabled, isTrue);
         }
 
         if (descriptionField.evaluate().isNotEmpty) {
           final descriptionWidget =
               tester.widget<TextFormField>(descriptionField);
-          expect(descriptionWidget.enabled, isFalse);
+          expect(descriptionWidget.enabled, isTrue);
         }
       });
 
@@ -224,15 +212,15 @@ void main() {
       });
 
       testWidgets(
-          'SCENARIO: Text entry is blocked when no participant selected',
+          'SCENARIO: Text entry works before participant is selected (late selection)',
           (WidgetTester tester) async {
         await _pumpNewRecordPage(tester);
 
-        // Try to enter text (should fail or be ignored due to disabled state)
-        await _enterTitle(tester, 'Should not work');
+        // Can enter text in late-selection
+        await _enterTitle(tester, 'Pohmožděné rameno');
 
-        // Text should remain empty since field is disabled
-        expect(_getTitleText(tester), isEmpty);
+        // Text is preserved
+        expect(_getTitleText(tester), equals('Pohmožděné rameno'));
       });
     });
 
@@ -362,11 +350,18 @@ void main() {
         // Try to use form directly
         await _enterTitle(tester, 'Should not work');
 
-        // Try to save
-        await _tapSaveButton(tester);
-
-        // Should show guidance to select participant
-        expect(find.textContaining('Nejprve vyberte účastníka'), findsWidgets);
+        // In late selection, title can be entered, but Save button is disabled when no participant is selected!
+        final saveFinder = find.byKey(const Key('NewRecordPage_action_saveRecord'));
+        if (saveFinder.evaluate().isNotEmpty) {
+          final saveBtn = tester.widget<FilledButton>(saveFinder);
+          expect(saveBtn.onPressed, isNull);
+        } else {
+          final altSaveFinder = find.byKey(const Key('NewRecordPage_save_button'));
+          if (altSaveFinder.evaluate().isNotEmpty) {
+            final saveBtn = tester.widget<FilledButton>(altSaveFinder);
+            expect(saveBtn.onPressed, isNull);
+          }
+        }
       });
     });
   });

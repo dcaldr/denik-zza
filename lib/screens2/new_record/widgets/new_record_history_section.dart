@@ -52,12 +52,15 @@ class NewRecordHistorySection extends StatelessWidget {
                   color: AppColors.greyTextLight,
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  'Historie úrazů se zobrazí po výběru účastníka',
-                  style: TextStyle(
-                    fontSize: isCompact ? 11 : 12,
-                    color: AppColors.greyText,
-                    fontWeight: FontWeight.w500,
+                Flexible(
+                  child: Text(
+                    'Historie úrazů se zobrazí po výběru účastníka',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: isCompact ? 11 : 12,
+                      color: AppColors.greyText,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
               ],

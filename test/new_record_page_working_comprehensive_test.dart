@@ -91,9 +91,9 @@ void main() {
         expect(find.text('Vyberte účastníka...'), findsOneWidget);
 
         // Should show placeholder message in history area
-        expect(find.text('Nejprve vyberte účastníka'), findsWidgets);
+        expect(find.text('Historie úrazů se zobrazí po výběru účastníka'), findsOneWidget);
 
-        // Form should be present but disabled (via opacity)
+        // Form should be present and interactive
         expect(find.textContaining('Nadpis'), findsOneWidget);
         expect(find.text('Popis úrazu a ošetření'), findsOneWidget);
       });
@@ -129,13 +129,11 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Try to save without selecting participant
-        final saveButton = find.byKey(const Key('NewRecordPage_save_button'));
-        await tester.tap(saveButton);
-        await tester.pumpAndSettle();
-
-        // Should show snackbar with warning
-        expect(find.text('Nejprve vyberte účastníka'), findsWidgets);
+        // Save button is disabled when no participant is selected
+        final saveButtonFinder = find.byKey(const Key('NewRecordPage_save_button'));
+        expect(saveButtonFinder, findsOneWidget);
+        final button = tester.widget<FilledButton>(saveButtonFinder);
+        expect(button.onPressed, isNull);
       });
 
       testWidgets('should validate required title field',

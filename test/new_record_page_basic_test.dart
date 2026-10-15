@@ -123,7 +123,7 @@ void main() {
     });
 
     testWidgets(
-        'should show warning when no participant is selected and trying to save',
+        'save button is disabled when no participant is selected',
         (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -132,13 +132,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Try to save without selecting participant
-      final saveButton = find.byKey(const Key('NewRecordPage_save_button'));
-      await tester.tap(saveButton);
-      await tester.pumpAndSettle();
-
-      // Should show participant selection warning
-      expect(find.text('Nejprve vyberte účastníka'), findsWidgets);
+      final saveButtonFinder = find.byKey(const Key('NewRecordPage_save_button'));
+      expect(saveButtonFinder, findsOneWidget);
+      final button = tester.widget<FilledButton>(saveButtonFinder);
+      expect(button.onPressed, isNull);
     });
   });
 }

@@ -5,8 +5,10 @@ import 'package:denik_zza/database/drift_database_connector.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_akce.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
 import 'package:denik_zza/input/csv_review_models.dart';
+import 'package:denik_zza/input/file_manager.dart';
 import 'package:denik_zza/input/input_parser.dart';
 import 'package:denik_zza/services/csv_import_service.dart';
+import 'package:denik_zza/services/models/csv_import_payload.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -162,6 +164,75 @@ void main() {
         } finally {
           await tempDir.delete(recursive: true);
         }
+      });
+
+      test('loadCsvFromPayload delegates to loadCsv when payload has path', () async {
+        final payload = CsvImportPayload.fromPath(
+          path: 'test/data/first.csv',
+          displayName: 'first.csv',
+        );
+        final session = await service.loadCsvFromPayload(payload);
+        expect(session.review.rows, isNotEmpty);
+      });
+
+      test('loadCsvFromPayload loads bytes correctly', () async {
+        FileManager(testOutputPath: 'test/test_outputs');
+        try {
+          final bytes = await File('test/data/first.csv').readAsBytes();
+          final payload = CsvImportPayload.fromBytes(
+            bytes: bytes,
+            displayName: 'test_bytes.csv',
+          );
+
+          final session = await service.loadCsvFromPayload(payload);
+          expect(session.review.rows, isNotEmpty);
+          expect(session.personResult.goodPersons, isNotEmpty);
+        } finally {
+          FileManager(isTesting: true);
+        }
+      });
+
+      test('finalizeImport correctly respects rejected decisions', () async {
+        final tempDir = await Directory.systemTemp.createTemp('csv_reject_');
+        try {
+          final csvFile = File('${tempDir.path}/reject.csv');
+          await csvFile.writeAsString(
+            'jméno,příjmení,rodné číslo,způsobilost,pojišťovna\n'
+            'Jan,Hus,1306102567,1,ozp\n'
+            'Petr,Novotny,1405102567,1,vzp\n'
+          );
+
+          final CsvImportSession session = await customService.loadCsv(csvFile.path);
+          expect(session.review.rows.length, 2);
+
+          // Approve first, reject second
+          final decisions = <int, CsvRowDecision>{
+            session.review.rows[0].originalIndex: CsvRowDecision.approved,
+            session.review.rows[1].originalIndex: CsvRowDecision.rejected,
+          };
+
+          final result = await customService.finalizeImport(
+            session: session,
+            decisions: decisions,
+          );
+
+          expect(result.approvedCount, 1);
+          expect(result.rejectedCount, 1);
+          expect(result.savedCount, 1);
+          expect(result.failedCount, 0);
+
+          final participants = await dbConnector.getParticipantsByCurrentEvent();
+          expect(participants.length, 1);
+          expect(participants.first.jmeno, 'Jan');
+        } finally {
+          await tempDir.delete(recursive: true);
+        }
+      });
+
+      test('findPotentialDuplicates returns empty map when database has no participants', () async {
+        final CsvImportSession session = await customService.loadCsv('test/data/first.csv');
+        final dupes = await customService.findPotentialDuplicates(session: session);
+        expect(dupes, isEmpty);
       });
     });
   });

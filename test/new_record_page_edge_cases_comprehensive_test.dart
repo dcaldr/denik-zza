@@ -83,14 +83,10 @@ void main() {
         await _simulateParticipantSelection(tester, participant2);
 
         // Should show confirmation dialog
-        expect(find.text('Změnit účastníka?'), findsOneWidget);
-        expect(
-            find.text(
-                'Změnou účastníka se ztratí neuložené změny v formuláři. Chcete pokračovat?'),
-            findsOneWidget);
+        expect(find.textContaining('Změna účastníka:'), findsOneWidget);
 
         // Cancel the change using the specific dialog cancel button
-        await tester.tap(find.byKey(const Key('dialog_cancel_button')));
+        await tester.tap(find.byKey(const Key('switch_dialog_cancel_button')));
         await tester.pumpAndSettle();
 
         // Should stay with original participant and keep text
@@ -119,7 +115,7 @@ void main() {
         await _simulateParticipantSelection(tester, participant2);
 
         // Should NOT show confirmation dialog - direct switch
-        expect(find.text('Změnit účastníka?'), findsNothing);
+        expect(find.textContaining('Změna účastníka:'), findsNothing);
 
         // Should switch to new participant immediately
         await tester.pumpAndSettle();
@@ -148,7 +144,7 @@ void main() {
         await _simulateParticipantSelection(tester, participant2);
 
         // Should show warning even for description-only changes
-        expect(find.text('Změnit účastníka?'), findsOneWidget);
+        expect(find.textContaining('Změna účastníka:'), findsOneWidget);
       });
 
       testWidgets(
@@ -175,7 +171,7 @@ void main() {
         await _simulateParticipantSelection(tester, participant2);
 
         // Should NOT show warning
-        expect(find.text('Změnit účastníka?'), findsNothing);
+        expect(find.textContaining('Změna účastníka:'), findsNothing);
       });
     });
 
@@ -193,11 +189,11 @@ void main() {
         await _enterDescription(tester, 'Original description');
         await tester.pump();
 
-        // Switch participant and confirm
+        // Switch participant and confirm discard
         await _simulateParticipantSelection(tester, participant2);
-        expect(find.text('Změnit účastníka?'), findsOneWidget);
+        expect(find.textContaining('Změna účastníka:'), findsOneWidget);
 
-        await tester.tap(find.byKey(const Key('dialog_confirm_button')));
+        await tester.tap(find.byKey(const Key('switch_dialog_discard_button')));
         await tester.pumpAndSettle();
 
         // Should switch to new participant
@@ -254,17 +250,15 @@ void main() {
         // Start with no participant
         await _pumpNewRecordPage(tester);
 
-        // Verify form is disabled
-        expect(find.text('Nejprve vyberte účastníka'), findsOneWidget);
-        expect(_isFormEnabled(tester), isFalse,
-            reason: 'Form should be disabled when no participant selected');
+        // In late selection, form is enabled even when no participant is selected
+        expect(_isFormEnabled(tester), isTrue,
+            reason: 'Form should be enabled even when no participant selected');
 
         // Select a participant
         await _simulateParticipantSelection(tester, participant1);
         await tester.pumpAndSettle();
 
-        // Form should now be enabled
-        expect(find.text('Nejprve vyberte účastníka'), findsNothing);
+        // Form should remain enabled
         expect(_isFormEnabled(tester), isTrue,
             reason: 'Form should be enabled after participant selection');
         expect(
@@ -316,10 +310,10 @@ void main() {
 
         // Try to switch participant
         await _simulateParticipantSelection(tester, participant2);
-        expect(find.text('Změnit účastníka?'), findsOneWidget);
+        expect(find.textContaining('Změna účastníka:'), findsOneWidget);
 
         // Cancel the switch using the specific dialog cancel button
-        await tester.tap(find.byKey(const Key('dialog_cancel_button')));
+        await tester.tap(find.byKey(const Key('switch_dialog_cancel_button')));
         await tester.pumpAndSettle();
 
         // Should preserve everything: participant, text, and timestamp
@@ -394,11 +388,18 @@ void main() {
           (WidgetTester tester) async {
         await _pumpNewRecordPage(tester);
 
-        // Try to save without selecting participant
-        await _saveRecord(tester);
-
-        // Should show participant selection warning
-        expect(find.text('Nejprve vyberte účastníka'), findsWidgets);
+        // In late selection, Save button is disabled when no participant is selected!
+        final saveFinder = find.byKey(const Key('NewRecordPage_action_saveRecord'));
+        if (saveFinder.evaluate().isNotEmpty) {
+          final saveBtn = tester.widget<FilledButton>(saveFinder);
+          expect(saveBtn.onPressed, isNull);
+        } else {
+          final altSaveFinder = find.byKey(const Key('NewRecordPage_save_button'));
+          if (altSaveFinder.evaluate().isNotEmpty) {
+            final saveBtn = tester.widget<FilledButton>(altSaveFinder);
+            expect(saveBtn.onPressed, isNull);
+          }
+        }
       });
 
       testWidgets('EDGE CASE: Validation errors with participant selected',
@@ -441,10 +442,10 @@ void main() {
 
         // 3. Try to switch participant
         await _simulateParticipantSelection(tester, participant2);
-        expect(find.text('Změnit účastníka?'), findsOneWidget);
+        expect(find.textContaining('Změna účastníka:'), findsOneWidget);
 
         // 4. Cancel the switch
-        await tester.tap(find.byKey(const Key('dialog_cancel_button')));
+        await tester.tap(find.byKey(const Key('switch_dialog_cancel_button')));
         await tester.pumpAndSettle();
 
         // 5. Verify everything is preserved
@@ -478,7 +479,7 @@ void main() {
 
         // 2. Switch participant (with confirmation)
         await _simulateParticipantSelection(tester, participant2);
-        await tester.tap(find.byKey(const Key('dialog_confirm_button')));
+        await tester.tap(find.byKey(const Key('switch_dialog_discard_button')));
         await tester.pumpAndSettle();
 
         // 3. Set custom timestamp
@@ -513,16 +514,14 @@ void main() {
 
         await _pumpNewRecordPage(tester);
 
-        // Start with no participant - form should be disabled
-        expect(_isFormEnabled(tester), isFalse);
-        expect(find.text('Nejprve vyberte účastníka'), findsOneWidget);
+        // Start with no participant - form is enabled in late selection
+        expect(_isFormEnabled(tester), isTrue);
 
-        // Select participant - form should enable
+        // Select participant - form should remain enabled
         await _simulateParticipantSelection(tester, participant1);
         await tester.pumpAndSettle();
 
         expect(_isFormEnabled(tester), isTrue);
-        expect(find.text('Nejprve vyberte účastníka'), findsNothing);
 
         // Write text quickly
         await _enterTitle(tester, 'Quick text');

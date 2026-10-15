@@ -62,10 +62,7 @@ void main() {
         expect(find.text('Nový záznam úrazu'), findsOneWidget);
         expect(find.text('Účastník'), findsOneWidget);
         expect(find.text('Vyberte účastníka...'), findsOneWidget);
-        expect(find.text('Nejprve vyberte účastníka'), findsOneWidget);
-
-        // Form should be disabled
-        expect(find.text('Nejprve vyberte účastníka'), findsOneWidget);
+        expect(find.text('Historie úrazů se zobrazí po výběru účastníka'), findsOneWidget);
       });
 
       testWidgets('should load correctly with pre-selected participant',
@@ -138,10 +135,10 @@ void main() {
         await tester.pumpAndSettle();
 
         // Should show confirmation dialog
-        expect(find.text('Změnit účastníka?'), findsOneWidget);
+        expect(find.textContaining('Změna účastníka:'), findsOneWidget);
         expect(
             find.text(
-                'Změnou účastníka se ztratí neuložené změny v formuláři. Chcete pokračovat?'),
+                'Ve formuláři máte rozepsané ošetření. Jak chcete pokračovat?'),
             findsOneWidget);
       });
 
@@ -159,7 +156,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Cancel the change
-        await tester.tap(find.byKey(const Key('dialog_cancel_button')));
+        await tester.tap(find.byKey(const Key('switch_dialog_cancel_button')));
         await tester.pumpAndSettle();
 
         // Should still show original participant

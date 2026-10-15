@@ -346,14 +346,14 @@ void main() {
       await tester.pumpWidget(createTestableWidget());
       await tester.pumpAndSettle();
 
-      // DateTime button exists but is disabled
+      // DateTime button exists and is interactive in late-selection flow
       final datetimeButton = find.byKey(const Key('datetime_change_button'));
       expect(datetimeButton, findsOneWidget);
 
       final inkWell = tester.widget<InkWell>(datetimeButton);
-      expect(inkWell.onTap, isNull,
+      expect(inkWell.onTap, isNotNull,
           reason:
-              'DateTime area should be disabled when no participant selected');
+              'DateTime area should be accessible in late-selection');
     });
 
     group('Datetime Reset Button -', () {
@@ -402,11 +402,11 @@ void main() {
             reason:
                 'Autocomplete must have TextField for typing participant name');
 
-        // Contract: When no participant selected, datetime controls disabled
+        // Contract: When no participant is yet selected, datetime controls are accessible in late-selection
         final datetimeButton = find.byKey(const Key('datetime_change_button'));
         final inkWell = tester.widget<InkWell>(datetimeButton);
-        expect(inkWell.onTap, isNull,
-            reason: 'Datetime must be disabled without participant');
+        expect(inkWell.onTap, isNotNull,
+            reason: 'Datetime is accessible in late selection flow');
 
         // Contract: Reset button only shows when datetime modified (currently impossible without participant)
         expect(find.byKey(const Key('datetime_reset_button')), findsNothing,
