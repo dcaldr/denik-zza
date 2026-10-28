@@ -26,10 +26,12 @@ flutter_launcher_icons:
     background_color: "#1E88E5"
     theme_color: "#1E88E5"
 
-  # Windows Configuration (inherits root image_path)
+  # Windows Configuration
+  # Vypnuto v balíčku (flutter_launcher_icons generuje pouze 1 rozměr 48px).
+  # Pro ostré zobrazení na všech DPI a rozlišeních používáme tool/generate_windows_icon.dart
+  # (vrstvy: 16, 24, 32, 48, 64, 128, 256 px).
   windows:
-    generate: true
-    icon_size: 48 # min:48, max:256, default: 48
+    generate: false
 
   # macOS Configuration (inherits root image_path)
   macos:

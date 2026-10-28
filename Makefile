@@ -42,7 +42,7 @@ else
     TEST_REPORTER := failures-only
 endif
 
-.PHONY: help check check-available clean release release-available manifest \
+.PHONY: help check check-available clean release release-available manifest icons \
         bench-e2e-windows bench-e2e-android bench-e2e-linux \
         windows-all windows-inno windows-msix windows-zip \
         android-all android-apk android-aab web linux-wsl linux-all
@@ -52,6 +52,7 @@ help:
 	@echo   make check              - Staticka analyza + Drift + testy (inkrementalni)
 	@echo   make check VERBOSE=1    - Plny vystup testu
 	@echo   make check-available    - Overi kody a vypise stav vsech dostupnych toolchainu
+	@echo   make icons              - Vygeneruje ikony pro vsechny platformy (vcetne multi-res Windows ICO)
 	@echo   make release            - Sestavi vsechny lokalne dostupne platformy + manifest
 	@echo   make manifest           - Pouze prepocita SHA-256 a vygeneruje manifest z dist/
 	@echo   make bench-e2e-windows  - E2E Canary benchmark na Windows
@@ -64,6 +65,14 @@ help:
 	@echo   make web                - Web SPA release archiv
 	@echo   make linux-wsl          - Linux balicek pres WSL (pokud je dostupne)
 	@echo   make clean              - Vymaze zkompilovane vystupy i checkpointy
+
+# Generování aplikačních ikon (flutter_launcher_icons pro mobil/web + multi-res ICO pro Windows)
+icons:
+	@$(DART) run flutter_launcher_icons
+	@$(DART) run tool/generate_windows_icon.dart
+
+windows/runner/resources/app_icon.ico: assets/icon_creation/form_bandage_icon_full_big.png
+	@$(DART) run tool/generate_windows_icon.dart
 
 # 1. Quality Gates (Fail-Fast, ani tuk na analyzu, drift integrace)
 $(STATE_DIR)/quality_gates.stamp: $(LIB_SOURCES) $(TEST_SOURCES) pubspec.yaml
@@ -106,7 +115,7 @@ $(STATE_DIR)/e2e_canary.stamp: $(STATE_DIR)/e2e_canary_windows.stamp
 	@$(call TOUCH,$@)
 
 # 3. Windows Binárka
-build/windows/x64/runner/Release/denik_zza.exe: $(STATE_DIR)/quality_gates.stamp
+build/windows/x64/runner/Release/denik_zza.exe: $(STATE_DIR)/quality_gates.stamp windows/runner/resources/app_icon.ico
 	@echo === [3/5] Kompilace Windows Release (--analyze-size) ===
 	flutter build windows --release --analyze-size --code-size-directory=$(DIST_DIR)/metrics/windows
 

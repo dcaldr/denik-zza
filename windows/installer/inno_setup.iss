@@ -1,4 +1,4 @@
-﻿; Inno Setup Script pro aplikaci Deník ZZA
+; Inno Setup Script pro aplikaci Deník ZZA
 ; Dokumentace: https://jrsoftware.org/ishelp/
 
 #define MyAppName "Deník ZZA"
@@ -74,3 +74,26 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilen
 [Run]
 ; Volitelná možnost spustit aplikaci po dokončení instalace
 Description: "{cm:LaunchProgram,{#MyAppName}}"; Filename: "{app}\{#MyAppExeName}"; Flags: nowait postinstall skipifsilent
+
+[Code]
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  UserDataPath: string;
+begin
+  if CurUninstallStep = usPostUninstall then
+  begin
+    UserDataPath := ExpandConstant('{userdocs}\{#MyAppName}');
+    if DirExists(UserDataPath) then
+    begin
+      // DŮLEŽITÉ: Bezpečnost dat má přednost! Výchozí volba je "Ne" (ponechat data).
+      // Uživatel je dotázán na smazání složky v Dokumentech pouze při interaktivní odinstalaci.
+      if SuppressibleMsgBox(
+        'Přejete si smazat také zdravotnické záznamy a data Deníku ZZA uložená ve složce Dokumenty?' + #13#10 + #13#10 +
+        'Zvolte "Ne", pokud si přejete data ponechat pro budoucí použití či zálohu.',
+        mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
+      begin
+        DelTree(UserDataPath, True, True, True);
+      end;
+    end;
+  end;
+end;
