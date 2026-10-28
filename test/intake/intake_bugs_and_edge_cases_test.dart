@@ -204,10 +204,10 @@ void main() {
     });
 
     // -------------------------------------------------------------------------
-    // 3. Intake One-Way Arrival Latch (reproducing Bug #5)
+    // 3. Intake Arrival Toggle & Reversal (resolving Bug #5)
     // -------------------------------------------------------------------------
     test(
-        'Bug #5: Intake one-way arrival latch - saveData(true) sets prisel=true, subsequent saveData(false) does not revert it',
+        'Bug #5 resolved: saveData(true) sets prisel=true, subsequent saveData(false) reverts it to false',
         () async {
       final db = DatabaseWrapper.getDatabase();
 
@@ -252,20 +252,28 @@ void main() {
       await controller.selectPerson(personAfterSave1);
       expect(controller.selectedPerson?.prisel, isTrue);
 
-      // Now call saveData(false)
+      // Now call saveData(false) to revert arrival status
       final save2Success = await controller.saveData(false);
       expect(save2Success, isTrue);
 
-      // Assert participant STILL has prisel == true in SQLite
-      // (documenting that saveData(false) does not revert arrival status: one-way latch)
+      // Assert participant now has prisel == false in SQLite (reversal verified!)
       final personAfterSave2 =
           (await db.getParticipantsByCurrentEvent()).firstWhere((p) => p.id == createdId);
       expect(
         personAfterSave2.prisel,
-        isTrue,
+        isFalse,
         reason:
-            'Bug #5: saveData(false) only sets prisel=true when markAsArrived is true, and never resets it to false. It is a one-way latch.',
+            'Bug #5 resolved: saveData(false) reverts prisel to false.',
       );
+
+      // Re-select and verify saveData() with no argument preserves prisel == false
+      await controller.selectPerson(personAfterSave2);
+      expect(controller.selectedPerson?.prisel, isFalse);
+      final save3Success = await controller.saveData();
+      expect(save3Success, isTrue);
+      final personAfterSave3 =
+          (await db.getParticipantsByCurrentEvent()).firstWhere((p) => p.id == createdId);
+      expect(personAfterSave3.prisel, isFalse);
 
       controller.dispose();
     });

@@ -26,6 +26,11 @@ class ParticipantService {
     return _db.watchParticipantsByCurrentEvent();
   }
 
+  /// Updates participant details in the database.
+  Future<int> updateParticipant(MemoryOsoba participant) async {
+    return await _db.updateParticipant(osoba: participant);
+  }
+
   Future<List<MemoryZaznam>> getParticipantRecords(int participantId) async {
     final records = await _db.getRecordsByParticipantID(participantId);
     return records..sort((a, b) {

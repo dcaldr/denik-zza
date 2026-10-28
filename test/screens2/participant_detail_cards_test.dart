@@ -111,6 +111,29 @@ void main() {
       expect(setClipboardCalls[0].arguments['text'], '+420 777 123 456');
       expect(setClipboardCalls[1].arguments['text'], '100515/1234');
     });
+
+    testWidgets('displays arrival status and triggers onToggleArrival', (tester) async {
+      final nonArrived = MemoryOsoba.basic('Eva', 'Zelená');
+      nonArrived.id = 2;
+      nonArrived.prisel = false;
+
+      bool toggled = false;
+      await tester.pumpWidget(
+        wrapWithMaterial(
+          ParticipantDetailInfoCard(
+            participant: nonArrived,
+            onToggleArrival: () => toggled = true,
+          ),
+        ),
+      );
+
+      expect(find.text('Zatím nedorazil'), findsOneWidget);
+      final toggleBtn = find.byKey(const Key('ParticipantDetail_toggleArrival_button'));
+      expect(toggleBtn, findsOneWidget);
+      await tester.tap(toggleBtn);
+      await tester.pump();
+      expect(toggled, isTrue);
+    });
   });
 
   group('ParticipantDetailPage Integration', () {
@@ -145,6 +168,28 @@ void main() {
       expect(find.byType(BirthdayBadge), findsOneWidget);
     });
 
+    testWidgets('toggles arrival status in database when toggle button clicked', (tester) async {
+      final db = DatabaseWrapper.getDatabase();
+      final participants = await db.getParticipantsByCurrentEvent();
+      final p = participants.first;
+      final initialArrival = p.prisel;
+
+      await tester.pumpWidget(
+        wrapWithMaterial(
+          ParticipantDetailPage(participant: p),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final toggleBtn = find.byKey(const Key('ParticipantDetail_toggleArrival_button'));
+      expect(toggleBtn, findsOneWidget);
+      await tester.tap(toggleBtn);
+      await tester.pumpAndSettle();
+
+      final updated = await db.getOsobaById(p.id);
+      expect(updated.prisel, !initialArrival);
+    });
+
     testWidgets('embeds RecordListWidget and handles records display', (tester) async {
       final db = DatabaseWrapper.getDatabase();
       final participants = await db.getParticipantsByCurrentEvent();
@@ -157,14 +202,14 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.byType(RecordListWidget), findsOneWidget);
-      expect(find.byKey(const Key('ParticipantDetail_scroll_list')), findsOneWidget);
-
-      // Scroll to bottom to reveal action buttons
       final listFinder = find.byKey(const Key('ParticipantDetail_scroll_list'));
-      await tester.drag(listFinder, const Offset(0, -500));
+      expect(listFinder, findsOneWidget);
+
+      // Scroll to reveal RecordListWidget and action buttons
+      await tester.drag(listFinder, const Offset(0, -300));
       await tester.pumpAndSettle();
 
+      expect(find.byType(RecordListWidget), findsOneWidget);
       expect(find.byKey(const Key('ParticipantDetail_newRecord_button')), findsOneWidget);
       expect(find.byKey(const Key('ParticipantDetail_print_button')), findsOneWidget);
     });

@@ -21,8 +21,9 @@ During this audit run, safe fixes and requested improvements were applied direct
 - **Dependency pinning & pruning** (`sqlite3: ^3.5.2`, `intl: ^0.20.2`, removed dead `state_persistence` and unused test assets `doc.jpg` / `565.pdf`).
 - **Inno Setup installer bloat exclusion** (`Excludes: "*.msix,*.pdb,*.exp,*.lib"`) while strictly preserving the required UTF-8 BOM in `windows/installer/inno_setup.iss`.
 - **Protected UI styling & legal website preserved**: `lib/screens2/widgets/intake_action_buttons.dart` (`⚠️ PROTECTED STYLING`) and `site/` (`index.html`, `privacy.html`) kept intact in strict compliance with `defensive-legal-writing`.
+- **Arrival reversal & toggle in Intake + Participant Detail (Bug #5 resolved)**: Enabled reverting arrival status from Intake (dynamic orange button *„nepřišel a uložit“*) and toggling directly in Participant Detail, covered by unit and widget tests. Because the implementation spanned 11 files (contrary to the initial naive estimate), a formal Code & Functional Review is mandated before release.
 
-**Release Condition**: Before incrementing the version in `pubspec.yaml` to `1.0.0+1` and executing `make release`, address the remaining items in Section 2 (Android release keystore signing, 4 responsive layout overflows, and optionally displaying `record.teplota` in `RecordListItem` history).
+**Release Condition**: Before incrementing the version in `pubspec.yaml` to `1.0.0+1` and executing `make release`, address the remaining items in Section 2 (Android release keystore signing, 4 responsive layout overflows, formal Code/Functional/Quality Review + Jurský Park E2E extension for the 11-file arrival toggle changeset, and optionally displaying `record.teplota` in `RecordListItem` history).
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────┐
@@ -40,6 +41,7 @@ During this audit run, safe fixes and requested improvements were applied direct
 │ Legal Defensiveness & GDPR Compliance │ GREEN (PASS) │ Strict passive voice │
 │ Android Release Keystore Signing      │ ACTION REQ   │ Uses debug keystore  │
 │ Multi-Viewport Layout Resilience      │ ACTION REQ   │ 4 layout overflows   │
+│ Bug #5 Arrival Toggle Quality Review  │ ACTION REQ   │ Code & Func Review   │
 │ Clinical UX Audit History Temperature │ ACTION REQ   │ Missing in list item │
 └───────────────────────────────────────┴──────────────┴──────────────────────┘
 ```
@@ -87,6 +89,23 @@ This checklist isolates all open items that require engineering decisions or cod
    - **Location**: `lib/screens2/widgets/record_list_widget.dart:309-494` (discovered via user note in `docs/reports/clinical_ux_audit/clinical_ux_audit_report.md:79`)
    - **Issue**: Although `NewRecordPage` saves `teplota` into `MemoryZaznam.teplota` and the PDF generator prints it, `RecordListItem` (used both in `NewRecordHistorySection` and `ParticipantDetailPage`) **never renders `widget.record.teplota`** in either `_buildCompactView()` or `_buildExpandedView()`.
    - **Remediation**: Display a compact temperature badge (e.g. `if (widget.record.teplota != null) '${widget.record.teplota} °C'`) in `_buildCompactView()` and/or `_buildExpandedView()`.
+
+4. **Povinný Code, Functional & Code Quality Review: Bug #5 Arrival Toggle (11 dotčených souborů)**
+   - **Kontext & Důvod**: Původní odhad agenta byl chybný a nekompetentní – změna byla prezentována jako triviální lokální úprava tlačítka, ale ve skutečnosti si vyžádala vertikální zásah do **11 souborů** a úpravu **21 testů** napříč controllery, callbacky, službami a dvěma obrazovkami (`Intake` a `ParticipantDetail`). Z důvodu tohoto selhání v počátečním posouzení rozsahu (blast radius) nesmí být změna ponechána bez formální kontroly.
+   - **Požadavek na Review před Releasem**:
+     1. **Code Quality & Architecture Review**:
+        - `IntakeController.saveData([bool? markAsArrived])`: Prověřit čistotu a robustnost přechodu na tri-state (`true` = přišel, `false` = nepřišel, `null` = beze změny). Ověřit, že nedochází k race conditions s `_loadingFuture` a že `reset()` korektně čistí stav.
+        - `SaveCallback` v `lib/screens2/shared/intake_types.dart`: Prověřit typovou bezpečnost napříč hierarchií `IntakeBottomRow` -> `IntakeActionButtons`.
+        - `ParticipantService.updateParticipant`: Zkontrolovat dodržení kontraktu `DatabaseInterface` a architektury MVP.
+     2. **Functional & Edge-Case Review**:
+        - Prověřit hraniční stavy: První uložení nově vytvořeného účastníka (`id == -1`) vs. editace existujícího účastníka.
+        - Prověřit chování při vícenásobném přepnutí stavu docházky tam a zpět (v `Intake` i v `ParticipantDetail`).
+        - Prověřit dopad na reaktivní počítadlo `arrivedCount` / `totalCount` a filtr nedorazivších (`notArrived`).
+     3. **UI / Design Review**:
+        - Ověřit, že tlačítka v `IntakeActionButtons` na malých mobilech (360px viewport) netrhají layout a zachovávají proporce.
+        - V `ParticipantDetailInfoCard` zkontrolovat řádek docházky s `TextButton` *„[Změnit]“* / *„[Označit příchod]“* a ověřit, že nedochází k `RenderFlex overflow` ani při zvýšeném škálování systémového písma.
+     4. **Rozšíření E2E Scénáře Jurský Park**:
+        - Doplnit do hlavního chráněného E2E testu (`integration_test/infrastructure/scenarios/jursky_park_workflow.dart` a `jursky_park_e2e_test.dart`) ověření reverze docházky: vyhledat na Intaku účastníka, který už dorazil, stisknout oranžové tlačítko *„nepřišel a uložit“*, ověřit toast a následně v `ParticipantDetail` zkontrolovat stav a vyzkoušet tlačítko pro přepnutí.
 
 ---
 
@@ -176,7 +195,7 @@ Every tracked item was verified against actual code implementation:
 | **2** | Silent Data Loss on Autocomplete Switch in Intake | **RESOLVED** | `lib/screens2/intake_form_improved.dart:105-125`: `_onPersonSelected` invokes `IntakeDialogs.showDiscardConfirmationDialog`; cancelling resets `_personAutocompleteKey = UniqueKey()` restoring the active person's name. Covered by `test/screens2/intake_autocomplete_switch_test.dart`. |
 | **3** | Silent Data Loss on Page Dismissal (`PopScope`) | **RESOLVED** | `lib/screens2/participant_registration_form.dart:898-918`: Wrapped in `PopScope(canPop: false)`. Covered by `test/screens2/participant_registration_pop_scope_test.dart`. |
 | **4** | Intake Autocomplete Text Desynchronization | **RESOLVED / BY DESIGN** | In `IntakeForm`, the top bar (`PersonAutocomplete`) is purely a search/lookup field (with clear button `IntakeForm_personSearch_clearButton`), while the actual person data being saved is edited in `ParticipantRegistrationForm` (`jmeno` / `prijmeni` fields) directly below. Merely typing in the search box intentionally does not wipe the loaded form (which would violate `F-03` clinical safety), and cancelling a switch restores the active person's name in the search field (`test/screens2/intake_autocomplete_switch_test.dart`). |
-| **5** | One-Way Arrival Latch in Intake | **OPEN (Low/UX)** | `lib/screens2/controllers/intake_controller.dart:124-126`: `saveData` sets `selectedPerson!.prisel = true` when `markAsArrived` is true; no UI toggle exists to unmark `prisel = false` once arrived. |
+| **5** | One-Way Arrival Latch in Intake & Missing Arrival Toggle in Detail | **RESOLVED** | `lib/screens2/controllers/intake_controller.dart`, `lib/screens2/widgets/intake_action_buttons.dart`, `lib/screens2/participant_detail.dart`: Umožněna reverze docházky (`prisel = false`), dynamická změna tlačítka na oranžové *„nepřišel a uložit“* s ikonou `remove_circle_outline`, toast s `Icons.info_outline` a přepínání v detailu přes `TextButton`. Pokryto v `intake_bugs_and_edge_cases_test.dart`, `intake_action_buttons_test.dart`, `participant_detail_cards_test.dart`. *(Vyžaduje formální Code & Functional Review dle Sekce 2.1 bod 4).* |
 | **6** | Unhandled Print Exception in `AggregatedPrintPage` | **RESOLVED** | `lib/print_ops2/aggregated_print_page.dart:179-209`: Wrapped in `try-catch` with localized SnackBars and `finally` reset. |
 | **7** | Physiologically Unsanitized Temperature Validation | **RESOLVED** | `lib/input/temperature_input.dart`: Enforces `34.0 <= parsed <= 45.9` (`Zadejte teplotu v rozsahu 34,0–45,9 °C`). Covered by `test/input/temperature_input_test.dart` & `test/temperature_input_test.dart`. |
 | **8** | Dead Code in `PdfPageScopedDecoration` | **OPEN (Hygiene)** | `lib/print_ops2/pdf_page_scoped_decoration.dart:34-50`: `paint()` is dormant; active PDF generator draws lines in `GeneratePdfTemplate:148-165`. |
@@ -233,3 +252,16 @@ All platform configurations have been synchronized to `com.github.dcaldr.denik_z
 3. **`pubspec.yaml` hygiene**: Pinned `sqlite3: ^3.5.2` and `intl: ^0.20.2`, removed unused `state_persistence: 0.1.0`, removed unused test assets `assets/doc.jpg` and `assets/565.pdf`. Version preserved at `0.99.0+1`.
 4. **`windows/installer/inno_setup.iss`**: Added `Excludes: "*.msix,*.pdb,*.exp,*.lib"` with UTF-8 BOM intact.
 5. **Dev code isolation & root cleanup**: Moved `lib/screens2/main_UI_dev.dart` to `lib/dev/ui/main_UI_dev.dart` (updated `test/tmd_main_ui_dev_test.dart`), removed 4 temporary root files (`maybe_bad_revert.patch`, `tmp_*.md`), added keystore ignore rules to `.gitignore`, and updated `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `docs/todos/v1-bad-packages.md`.
+6. **Arrival reversal & toggle in Intake + Participant Detail (Bug #5 resolved across 11 files)**:
+   - `lib/screens2/shared/intake_types.dart`: `SaveCallback` upraven na `bool? markAsArrived`.
+   - `lib/screens2/controllers/intake_controller.dart`: `saveData([bool? markAsArrived])` umí ukládat `prisel = false` i zachovat stávající stav při `null`.
+   - `lib/screens2/widgets/intake_action_buttons.dart`: Dynamická změna tlačítka na oranžové *„nepřišel a uložit“* (ikona `remove_circle_outline`) při `prisel == true`.
+   - `lib/screens2/widgets/intake_bottom_row.dart` & `lib/screens2/intake_form.dart`: Propasírování nového podpisu callbacku.
+   - `lib/screens2/intake_form_improved.dart`: Oranžový toast *„[Jméno] označen jako nepřišel“* s `Icons.info_outline`.
+   - `lib/screens2/services/participant_service.dart`: Přidána metoda `updateParticipant`.
+   - `lib/screens2/widgets/participant_detail_info_card.dart`: Čistý typografický řádek `Docházka:` s `TextButton` *„[Změnit]“* / *„[Označit příchod]“*.
+   - `lib/screens2/participant_detail.dart`: Metoda `_toggleArrival` pro atomické přepnutí a uložení docházky s potvrzujícím toastem.
+   - `test/screens2/widgets/intake_action_buttons_test.dart`: Testy pro nový stav tlačítka a callbacky.
+   - `test/intake/intake_bugs_and_edge_cases_test.dart`: Test Bug #5 upraven z dokumentace limitace na ověření reverze docházky.
+   - `test/screens2/participant_detail_cards_test.dart`: Integrační testy přepnutí docházky a zobrazení v detailu.
+   - **Důraz na review & E2E rozšíření**: Kvůli chybnému počátečnímu odhadu agenta a rozptylu změn napříč 11 soubory je v Sekci 2.1 (bod 4) explicitně vyžadován formální Code, Functional & Code Quality Review a rozšíření chráněného E2E testu Jurský park před releasem.

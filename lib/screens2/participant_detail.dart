@@ -5,6 +5,7 @@ import 'package:denik_zza/database/in_memory_structures_tmp/memory_lek.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_omezeni.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
 import 'package:denik_zza/design_system/tokens/app_spacing.dart';
+import 'package:denik_zza/design_system/widgets/center_toast.dart';
 import 'package:denik_zza/print_ops2/person_mode_flow_page.dart';
 import 'package:denik_zza/print_ops2/print_center_controller.dart';
 import 'package:denik_zza/print_ops2/print_center_service.dart';
@@ -76,6 +77,45 @@ class _ParticipantDetailPageState extends State<ParticipantDetailPage> {
     }
   }
 
+  Future<void> _toggleArrival() async {
+    final updated = _currentParticipant;
+    final newStatus = !updated.prisel;
+    updated.prisel = newStatus;
+
+    try {
+      await _participantService.updateParticipant(updated);
+      if (!mounted) return;
+      setState(() {
+        _currentParticipant = updated;
+      });
+
+      final isFemale = updated.pohlavi == MemoryOsoba.POHLAVI_ZENA;
+      final String message;
+      final IconData icon;
+      final Color iconColor;
+
+      if (newStatus) {
+        message = '${updated.jmeno} ${updated.prijmeni} ${isFemale ? 'přišla' : 'přišel'}';
+        icon = Icons.check_circle;
+        iconColor = Colors.green.shade600;
+      } else {
+        message = '${updated.jmeno} ${updated.prijmeni} ${isFemale ? 'označena jako nepřišla' : 'označen jako nepřišel'}';
+        icon = Icons.info_outline;
+        iconColor = Colors.orange.shade600;
+      }
+
+      CenterToast.show(context, message, icon: icon, iconColor: iconColor);
+    } catch (_) {
+      if (!mounted) return;
+      CenterToast.show(
+        context,
+        'Nepodařilo se změnit stav docházky',
+        icon: Icons.error_outline,
+        iconColor: Colors.red.shade600,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -119,7 +159,10 @@ class _ParticipantDetailPageState extends State<ParticipantDetailPage> {
         child: ListView(
           key: const Key('ParticipantDetail_scroll_list'),
           children: [
-            ParticipantDetailInfoCard(participant: _currentParticipant),
+            ParticipantDetailInfoCard(
+              participant: _currentParticipant,
+              onToggleArrival: _isParticipantValid ? _toggleArrival : null,
+            ),
             const SizedBox(height: AppSpacing.s),
             ParticipantDetailHealthCard(omezeniList: _omezeniList, lekyList: _lekyList),
             const SizedBox(height: AppSpacing.m),
@@ -140,40 +183,40 @@ class _ParticipantDetailPageState extends State<ParticipantDetailPage> {
                 FilledButton.icon(
                   key: const Key('ParticipantDetail_newRecord_button'),
                   onPressed: _isParticipantValid
-                      ? () async {
-                          final result = await Navigator.of(context).push(
-                            NamedPageRoute(
-                              routeName: 'NewRecordPageScreen',
-                              builder: (context) => NewRecordPage(participant: _currentParticipant),
-                            ),
-                          );
-                          if (result == true && context.mounted) {
-                            _fetchDetails();
-                          }
+                    ? () async {
+                        final result = await Navigator.of(context).push(
+                          NamedPageRoute(
+                            routeName: 'NewRecordPageScreen',
+                            builder: (context) => NewRecordPage(participant: _currentParticipant),
+                          ),
+                        );
+                        if (result == true && context.mounted) {
+                          _fetchDetails();
                         }
-                      : null,
+                      }
+                    : null,
                   icon: const Icon(Icons.add),
                   label: const Text('Nový záznam'),
                 ),
                 FilledButton.icon(
                   key: const Key('ParticipantDetail_print_button'),
                   onPressed: _isParticipantValid
-                      ? () {
-                          final service = PrintCenterService();
-                          final controller = PrintCenterController(service);
-                          controller.init();
-                          Navigator.push(
-                            context,
-                            NamedPageRoute(
-                              routeName: 'PersonAndModeFlowPageScreen',
-                              builder: (_) => ChangeNotifierProvider.value(
-                                value: controller,
-                                child: PersonAndModeFlowPage(initialParticipant: _currentParticipant),
-                              ),
+                    ? () {
+                        final service = PrintCenterService();
+                        final controller = PrintCenterController(service);
+                        controller.init();
+                        Navigator.push(
+                          context,
+                          NamedPageRoute(
+                            routeName: 'PersonAndModeFlowPageScreen',
+                            builder: (_) => ChangeNotifierProvider.value(
+                              value: controller,
+                              child: PersonAndModeFlowPage(initialParticipant: _currentParticipant),
                             ),
-                          );
-                        }
-                      : null,
+                          ),
+                        );
+                      }
+                    : null,
                   icon: const Icon(Icons.print),
                   label: const Text('Tisknout záznamy'),
                 ),

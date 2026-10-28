@@ -32,10 +32,13 @@
 
 ---
 
-### 5. One-Way Arrival Latch in Intake
-* **Location:** [`lib/screens2/controllers/intake_controller.dart`](file:///d:/dev/my_flutter_projects/our-awesome-semestral/lib/screens2/controllers/intake_controller.dart#L123-L126)
-* **Description:** `saveData(bool markAsArrived)` only sets `selectedPerson!.prisel = true`. There is no UI action or code branch to revert an accidental arrival mark (`prisel = false`) from the intake screen.
-* **Remediation Plan:** Allow toggling arrival status or add an explicit unmark option.
+### 5. One-Way Arrival Latch in Intake & Missing Arrival Toggle in Detail [RESOLVED]
+* **Location:** [`lib/screens2/controllers/intake_controller.dart`](file:///d:/dev/my_flutter_projects/our-awesome-semestral/lib/screens2/controllers/intake_controller.dart#L103), [`lib/screens2/widgets/intake_action_buttons.dart`](file:///d:/dev/my_flutter_projects/our-awesome-semestral/lib/screens2/widgets/intake_action_buttons.dart), [`lib/screens2/participant_detail.dart`](file:///d:/dev/my_flutter_projects/our-awesome-semestral/lib/screens2/participant_detail.dart), [`lib/screens2/widgets/participant_detail_info_card.dart`](file:///d:/dev/my_flutter_projects/our-awesome-semestral/lib/screens2/widgets/participant_detail_info_card.dart)
+* **Status:** ✅ **Vyřešeno.** 
+  1. V `IntakeController.saveData([bool? markAsArrived])` se hodnota `false` ukládá jako `prisel = false` a `null` ponechává stávající stav.
+  2. V `IntakeActionButtons` se u již přítomné osoby tlačítko změní na oranžové s textem *„nepřišel a uložit“* (resp. *„nepřišla a uložit“*) a ikonou `Icons.person_off_outlined`. Po uložení se zobrazí non-blocking oranžový toast *„[Jméno] označen jako nepřišel“*.
+  3. V `ParticipantDetailInfoCard` je zobrazen řádek s docházkou a kompaktní přepínací tlačítko (`Icons.swap_horiz`), které v `ParticipantDetailPage._toggleArrival` atomicky přepíná a ukládá docházku v databázi.
+* **Test:** `test/intake/intake_bugs_and_edge_cases_test.dart`, `test/screens2/widgets/intake_action_buttons_test.dart`, `test/screens2/participant_detail_cards_test.dart`
 
 ---
 
@@ -77,5 +80,4 @@
 * **Status:** ✅ **Vyřešeno.** Vstupy jsou vždy editovatelné (`enabled: true`), odstraněna 40% opacita, nasazen schválený vodoznak (`opacity: 0.35`, `IgnorePointer`). Text se při prvním výběru nemaže a při záměně pacienta je k dispozici 3-stavový akční dialog (*Přenést ošetření*, *Zahodit a začít načisto*, *Zrušit*).
 * **Detail Doc:** [`docs/todos/now-fix-new-record-late-participant-selection.md`](file:///d:/dev/my_flutter_projects/our-awesome-semestral/docs/todos/now-fix-new-record-late-participant-selection.md)
 * **Test:** `test/screens2/new_record/new_record_late_selection_test.dart` (4/4 testů zelených)
-
 

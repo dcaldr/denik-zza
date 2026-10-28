@@ -6,10 +6,10 @@ import 'package:denik_zza/screens2/widgets/intake_bottom_row.dart';
 void main() {
   final participant = MemoryOsoba.basic('Test', 'Participant');
 
-  Widget buildTestWidget() {
+  Widget buildTestWidget({MemoryOsoba? person}) {
     return MaterialApp(
       home: IntakeBottomRow(
-        selectedPerson: participant,
+        selectedPerson: person ?? participant,
         handleSave: (_) async {},
         onCancel: () {},
       ),
@@ -65,7 +65,7 @@ void main() {
         home: IntakeBottomRow(
           selectedPerson: participant,
           handleSave: (arrived) async {
-            calls.add(arrived ? 'arrived' : 'saved');
+            calls.add(arrived == true ? 'arrived' : (arrived == false ? 'not_arrived' : 'saved'));
           },
           onCancel: () => calls.add('cancelled'),
         ),
@@ -78,5 +78,31 @@ void main() {
     await tester.pump();
 
     expect(calls, ['arrived', 'saved', 'cancelled']);
+  });
+
+  testWidgets('shows orange not-arrived button when person already arrived',
+      (tester) async {
+    final arrivedPerson = MemoryOsoba.basic('Arrived', 'Person');
+    arrivedPerson.prisel = true;
+
+    final calls = <bool?>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: IntakeBottomRow(
+          selectedPerson: arrivedPerson,
+          handleSave: (arrived) async {
+            calls.add(arrived);
+          },
+          onCancel: () {},
+        ),
+      ),
+    );
+
+    expect(find.text('nepřišel a uložit'), findsOneWidget);
+
+    await tester.tap(button('IntakeForm_saveAndArrived_button'));
+    await tester.pump();
+
+    expect(calls, [false]);
   });
 }

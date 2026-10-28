@@ -99,8 +99,11 @@ class IntakeController extends SafeChangeNotifier {
   bool _isSaving = false;
   bool get isSaving => _isSaving;
 
-  /// Handle save operation
-  Future<bool> saveData(bool markAsArrived) async {
+  /// Handle save operation.
+  /// If [markAsArrived] is true, sets prisel = true.
+  /// If [markAsArrived] is false, sets prisel = false.
+  /// If [markAsArrived] is null, leaves prisel unchanged.
+  Future<bool> saveData([bool? markAsArrived]) async {
     if (_isSaving) return false;
     _isSaving = true;
     notifyListeners();
@@ -120,9 +123,9 @@ class IntakeController extends SafeChangeNotifier {
           selectedPerson?.potvrzeniPath = filePath;
         }
         
-        // Set arrived status if requested
-        if (markAsArrived) {
-          selectedPerson!.prisel = true;
+        // Update arrived status if requested (true = arrived, false = not arrived, null = keep existing)
+        if (markAsArrived != null) {
+          selectedPerson!.prisel = markAsArrived;
         }
         
         final db = DatabaseWrapper.getDatabase();

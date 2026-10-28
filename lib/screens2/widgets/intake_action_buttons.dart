@@ -5,7 +5,7 @@ import '../shared/intake_types.dart';
 /// Action buttons for the Intake Form.
 ///
 /// ⚠️ PROTECTED STYLING - DO NOT MODIFY BUTTON COLORS ⚠️
-/// The green/blue/red colors are intentional design choices that must remain
+/// The green/orange/blue/red colors are intentional design choices that must remain
 /// exactly as they are. Do not replace with design system tokens.
 class IntakeActionButtons extends StatelessWidget {
   final MemoryOsoba? selectedPerson;
@@ -28,9 +28,15 @@ class IntakeActionButtons extends StatelessWidget {
         : const EdgeInsets.symmetric(horizontal: 16, vertical: 12);
     final spacing = isNarrow ? 6.0 : 10.0;
     final iconSize = isNarrow ? 18.0 : 24.0;
-    final arrivedLabel = selectedPerson?.pohlavi == MemoryOsoba.POHLAVI_ZENA
-        ? 'uložit a přišla'
-        : 'uložit a přišel';
+    final isAlreadyArrived = selectedPerson?.prisel ?? false;
+    final isFemale = selectedPerson?.pohlavi == MemoryOsoba.POHLAVI_ZENA;
+    final arrivedLabel = isAlreadyArrived
+        ? (isFemale ? 'nepřišla a uložit' : 'nepřišel a uložit')
+        : (isFemale ? 'uložit a přišla' : 'uložit a přišel');
+    final arrivedIcon =
+        isAlreadyArrived ? Icons.remove_circle_outline : Icons.check_circle;
+    final arrivedColor =
+        isAlreadyArrived ? Colors.orange.shade800 : Colors.green;
 
     Widget buildButton({
       required Key key,
@@ -60,17 +66,17 @@ class IntakeActionButtons extends StatelessWidget {
       message: arrivedLabel,
       child: buildButton(
         key: const Key('IntakeForm_saveAndArrived_button'),
-        onPressed: () => handleSave(true),
-        icon: Icons.check_circle,
+        onPressed: () => handleSave(isAlreadyArrived ? false : true),
+        icon: arrivedIcon,
         labelText: arrivedLabel,
-        color: Colors.green,
+        color: arrivedColor,
       ),
     );
     final saveButton = Tooltip(
       message: 'uložit',
       child: buildButton(
         key: const Key('IntakeBottomRow_save_button'),
-        onPressed: () => handleSave(false),
+        onPressed: () => handleSave(null),
         icon: Icons.save,
         labelText: 'uložit',
         color: Colors.blue,

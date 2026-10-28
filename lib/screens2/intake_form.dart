@@ -109,7 +109,7 @@ class _OldIntakeFormState extends State<OldIntakeForm> {
     }
   }
 
-  Future<void> _handleSave(bool markAsArrived) async {
+  Future<void> _handleSave([bool? markAsArrived]) async {
     if (_validateParticipantForm?.call() ?? false) {
       if (selectedPerson != null) {
         // Restrictions are now handled automatically by ParticipantRegistrationForm
@@ -125,7 +125,7 @@ class _OldIntakeFormState extends State<OldIntakeForm> {
 
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(markAsArrived ? 'uložit a přišel' : 'uložit')),
+            SnackBar(content: Text(markAsArrived == true ? 'uložit a přišel' : 'uložit')),
           );
         }
 

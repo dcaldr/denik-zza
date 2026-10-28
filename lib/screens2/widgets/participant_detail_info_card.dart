@@ -9,10 +9,12 @@ import 'package:denik_zza/design_system/widgets/center_toast.dart';
 
 class ParticipantDetailInfoCard extends StatelessWidget {
   final MemoryOsoba participant;
+  final VoidCallback? onToggleArrival;
 
   const ParticipantDetailInfoCard({
     super.key,
     required this.participant,
+    this.onToggleArrival,
   });
 
   String _formatBirthDate(DateTime? date) {
@@ -71,8 +73,55 @@ class ParticipantDetailInfoCard extends StatelessWidget {
               'Způsobilost:',
               participant.zpusobilost == true ? 'Ano' : 'Ne',
             ),
+            _buildArrivalRow(context),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildArrivalRow(BuildContext context) {
+    final isArrived = participant.prisel;
+    final isFemale = participant.pohlavi == MemoryOsoba.POHLAVI_ZENA;
+    final statusText = isArrived
+        ? (isFemale ? 'Přítomna' : 'Přítomen')
+        : (isFemale ? 'Zatím nedorazila' : 'Zatím nedorazil');
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2.0),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text('Docházka:', style: Theme.of(context).textTheme.bodyMedium),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                statusText,
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      color: isArrived ? Colors.green.shade800 : Colors.orange.shade900,
+                      fontWeight: FontWeight.w600,
+                    ),
+              ),
+              if (onToggleArrival != null) ...[
+                const SizedBox(width: AppSpacing.s),
+                TextButton(
+                  key: const Key('ParticipantDetail_toggleArrival_button'),
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  onPressed: onToggleArrival,
+                  child: Text(
+                    isArrived ? 'Změnit' : 'Označit příchod',
+                    style: const TextStyle(fontSize: 13),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
       ),
     );
   }

@@ -138,7 +138,7 @@ class _NewIntakeFormImprovedState extends State<NewIntakeFormImproved> {
     }
   }
 
-  Future<void> _handleSave(bool markAsArrived) async {
+  Future<void> _handleSave(bool? markAsArrived) async {
     if (_isSaving || _controller.isSaving) return;
     _isSaving = true;
     try {
@@ -175,11 +175,20 @@ class _NewIntakeFormImprovedState extends State<NewIntakeFormImproved> {
       final IconData icon;
       final Color iconColor;
       if (success) {
-        message = markAsArrived
-            ? '$participantName ${isFemale ? 'přišla' : 'přišel'}'
-            : '$participantName ${isFemale ? 'uložena' : 'uložen'}';
-        icon = markAsArrived ? Icons.check_circle : Icons.save;
-        iconColor = markAsArrived ? Colors.green.shade600 : Colors.blue.shade600;
+        if (markAsArrived == true) {
+          message = '$participantName ${isFemale ? 'přišla' : 'přišel'}';
+          icon = Icons.check_circle;
+          iconColor = Colors.green.shade600;
+        } else if (markAsArrived == false) {
+          message =
+              '$participantName ${isFemale ? 'označena jako nepřišla' : 'označen jako nepřišel'}';
+          icon = Icons.info_outline;
+          iconColor = Colors.orange.shade600;
+        } else {
+          message = '$participantName ${isFemale ? 'uložena' : 'uložen'}';
+          icon = Icons.save;
+          iconColor = Colors.blue.shade600;
+        }
       } else {
         message = '$participantName ${isFemale ? 'neuložena' : 'neuložen'}';
         icon = Icons.error_outline;
