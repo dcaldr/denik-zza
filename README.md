@@ -14,8 +14,8 @@ Hlavní a nejjednodušší způsob instalace je (zatím) podívat se do záložk
 
 * **Počítač nebo notebook – Windows / Linux (Doporučené hlavní zařízení – o dost lepší)**:
   - Ideální na stůl do táborové ošetřovny. Poskytuje plnohodnotnou klávesnici pro pohodlné a rychlé psaní zpráv, velký displej pro přehledné formuláře i tiskové náhledy a spolehlivé kabelové či síťové spojení s tiskárnou.
-  - **Windows**: Stáhněte instalátor `DenikZZA_Setup_v*.exe` a dokončete standardního průvodce.
-  - **Linux**: K dispozici balíček pro Linux.
+  - **Windows**: K dispozici je klasický instalátor `DenikZZA_Setup_v*.exe`, balíček `.msix` nebo přenosný (portable) archiv `.zip` bez nutnosti instalace.
+  - **Linux**: K dispozici je 64bitový archiv `.tar.gz` (přenosný balíček pro Linux x86_64).
 * **Tablet – Android (Mobilnější alternativa – horší ergonomie)**:
   - Vhodný především pro mobilitu (např. odbavení dětí při příchodu u autobusu či v terénu). Pro delší zápisy zpráv na ošetřovně a tisk je však dotyková klávesnice a menší obrazovka méně pohodlná.
   - Stáhněte balíček `.apk` a nainstalujte jej do zařízení.
@@ -98,12 +98,13 @@ Zdravotnický deník pracuje s nejcitlivějšími údaji dětí (rodná čísla,
 - **Nulová telemetrie (Zero-Telemetry)**: Žádný Google Analytics, Sentry ani jiné sledovací knihovny. Aplikace sama neodesílá žádná data ze zařízení.
 - **Plná kontrola nad daty**: Všechna data jsou uložena výhradně v lokální SQLite databázi (Drift) v zařízení. Správcem osobních údajů je výhradně provozovatel akce.
 - **Zálohy a systémové prostředí**: Za případné automatické zálohy na úrovni operačního systému (např. cloudová záloha celého zařízení přes účet Google na Androidu) či zabezpečení exportovaných PDF souborů odpovídá nastavení a správa konkrétního zařízení.
+- **Tiskový spooler a fyzické papírové výstupy**: Při tisku a generování dokumentů dochází k předání dat tiskovému spooleru operačního systému a vyrovnávací paměti tiskárny, které fungují mimo dosah aplikace. Za fyzické zabezpečení vytištěných papírových listů, šanonu ošetřovny i bezpečné nakládání s tiskovými výstupy odpovídá provozovatel akce.
 
 ---
 
 ## Pro vývojáře
 
-Aplikace je postavena na frameworku **Flutter** (`>=3.2.3`), relační databázi **SQLite / Drift** a vlastním tiskovém enginu.
+Aplikace je postavena na frameworku **Flutter** (3.44.8+, s požadavkem Dart SDK `sdk: '>=3.2.3 <4.0.0'` v `pubspec.yaml`), relační databázi **SQLite / Drift** a vlastním tiskovém enginu.
 
 Před přispíváním do repozitáře si prosím přečtěte pravidla v **[CONTRIBUTING.md](CONTRIBUTING.md)** a historii verzí v **[CHANGELOG.md](CHANGELOG.md)**.
 
@@ -113,7 +114,7 @@ Před přispíváním do repozitáře si prosím přečtěte pravidla v **[CONTR
 flutter pub get
 
 # Vygenerování Drift databázových tříd (povinné po naklonování)
-flutter pub run build_runner build --delete-conflicting-outputs
+dart run build_runner build --delete-conflicting-outputs
 
 # Spuštění aplikace na Windows
 flutter run -d windows

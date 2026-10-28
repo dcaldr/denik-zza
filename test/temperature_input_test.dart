@@ -11,6 +11,8 @@ void main() {
     });
 
     test('accepts valid values', () {
+      expect(TemperatureInput.validateOptional('34'), isNull);
+      expect(TemperatureInput.validateOptional('34.0'), isNull);
       expect(TemperatureInput.validateOptional('37'), isNull);
       expect(TemperatureInput.validateOptional('37.0'), isNull);
       expect(TemperatureInput.validateOptional('37.00'), isNull);
@@ -20,10 +22,14 @@ void main() {
       expect(TemperatureInput.validateOptional('37,0'), isNull);
       expect(TemperatureInput.validateOptional('37,5'), isNull);
       expect(TemperatureInput.validateOptional('36,09'), isNull);
+      expect(TemperatureInput.validateOptional('45.9'), isNull);
+      expect(TemperatureInput.validateOptional('45,90'), isNull);
     });
 
     test('rejects invalid values', () {
       expect(TemperatureInput.validateOptional('3'), isNotNull);
+      expect(TemperatureInput.validateOptional('33.9'), isNotNull);
+      expect(TemperatureInput.validateOptional('46.0'), isNotNull);
       expect(TemperatureInput.validateOptional('37.222'), isNotNull);
       expect(TemperatureInput.validateOptional('37,001'), isNotNull);
       expect(TemperatureInput.validateOptional('.001'), isNotNull);
@@ -49,6 +55,8 @@ void main() {
     test('returns null for empty or invalid values', () {
       expect(TemperatureInput.parseOptional(''), isNull);
       expect(TemperatureInput.parseOptional('3'), isNull);
+      expect(TemperatureInput.parseOptional('33.9'), isNull);
+      expect(TemperatureInput.parseOptional('46.0'), isNull);
       expect(TemperatureInput.parseOptional('100.0'), isNull);
       expect(TemperatureInput.parseOptional('-3'), isNull);
       expect(TemperatureInput.parseOptional('abc'), isNull);

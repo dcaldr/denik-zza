@@ -184,7 +184,7 @@ class _FileViewerScreenState extends State<FileViewerScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                ElevatedButton(
+                FilledButton(
                   onPressed: _loadFileAsync,
                   child: const Text('Zkusit znovu'),
                 ),

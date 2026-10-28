@@ -39,17 +39,17 @@
 
 ---
 
-### 6. Unhandled Print Exception in `AggregatedPrintPage`
+### 6. Unhandled Print Exception in `AggregatedPrintPage` [RESOLVED]
 * **Location:** [`lib/print_ops2/aggregated_print_page.dart`](file:///d:/dev/my_flutter_projects/our-awesome-semestral/lib/print_ops2/aggregated_print_page.dart#L198-L204)
-* **Description:** `SystemInterface.instance.printPdf` is invoked nakedly without a `try-catch` block. If the platform printing channel encounters an OS printer error or native dialog cancellation, the app crashes with an unhandled exception.
-* **Remediation Plan:** Wrap with try-catch and display a localized SnackBar on error.
+* **Status:** ✅ **Vyřešeno.** Volání `SystemInterface.instance.printPdf` je obaleno v `try-catch` bloku, zrušení tisku zobrazuje informační SnackBar (*Tisk byl zrušen*) a výjimky jsou zachyceny s chybovým SnackBarem (*Chyba tisku: $e*, `AppColors.orangeText`). Indikátor `_loadingPdf` se bezpečně resetuje ve `finally`. (Commit `327d7a3`).
+* **Test:** `test/print_ops2/aggregated_print_page_test.dart`
 
 ---
 
-### 7. Physiologically Unsanitized Temperature Validation
-* **Location:** [`lib/input/temperature_input.dart`](file:///d:/dev/my_flutter_projects/our-awesome-semestral/lib/input/temperature_input.dart#L6-L18)
-* **Description:** The regex `^[1-9]\d(?:[.,]\d{1,2})?$` accepts temperatures like `10°C` or `99.9°C`. There is no physiological sanity range clamp (e.g. 34.0°C – 43.0°C).
-* **Remediation Plan:** Add min/max range checks (34.0–43.0°C) with a specific warning or validation message.
+### 7. Physiologically Unsanitized Temperature Validation [RESOLVED]
+* **Location:** [`lib/input/temperature_input.dart`](file:///d:/dev/my_flutter_projects/our-awesome-semestral/lib/input/temperature_input.dart)
+* **Status:** ✅ **Vyřešeno.** Přidána kontrola fyziologického rozsahu `34,0–45,9 °C` (`minTemperature = 34.0`, `maxTemperature = 45.9`). Hodnoty mimo rozsah vrací chybovou hlášku `Zadejte teplotu v rozsahu 34,0–45,9 °C`.
+* **Test:** `test/input/temperature_input_test.dart`, `test/temperature_input_test.dart`
 
 ---
 
@@ -60,17 +60,15 @@
 
 ---
 
-### 9. Orphaned Helper Methods in `PrintCenterController`
+### 9. Orphaned Helper Methods in `PrintCenterController` [RESOLVED]
 * **Location:** [`lib/print_ops2/print_center_controller.dart`](file:///d:/dev/my_flutter_projects/our-awesome-semestral/lib/print_ops2/print_center_controller.dart#L518-L575)
-* **Description:** `fetchParticipantPdfData`, `fetchRestrictionsForParticipant`, and `fetchMedicationsForParticipant` are uncalled in production UI and untested.
-* **Remediation Plan:** Remove or write dedicated unit tests if needed externally.
+* **Status:** ✅ **Vyřešeno.** Mrtvý a netestovaný kód pomocných metod `fetchParticipantPdfData`, `fetchRestrictionsForParticipant` a `fetchMedicationsForParticipant` byl kompletně odstraněn v commitu `327d7a3` (`ref: cleanup`).
 
 ---
 
-### 10. ActionDetail Participant Count Desynchronization on Return from Registration (Audit F1)
+### 10. ActionDetail Participant Count Desynchronization on Return from Registration (Audit F1) [RESOLVED]
 * **Location:** [`lib/screens2/event_detail.dart`](file:///d:/dev/my_flutter_projects/our-awesome-semestral/lib/screens2/event_detail.dart) (`ActionDetail`)
-* **Description:** Returning from `ParticipantRegistrationPage` to `ActionDetail` leaves a stale participant count (e.g. shows 2 instead of 4) until the user manually navigates away and back.
-* **Remediation Plan:** Await `Navigator.push` result in `_onAddParticipant` and call `_loadParticipants()`, or bind the participant count to a reactive stream (`watchParticipantsByAction`) so the count updates immediately upon database changes.
+* **Status:** ✅ **Vyřešeno.** Třída `_ActionDetailState` implementuje `RouteAware` a registruje se k `appRouteObserver`. Při návratu z jakékoliv vložené obrazovky (např. registrace účastníka přes `ParticipantRegistrationPage`) metoda `didPopNext()` automaticky vyvolá `_refreshEvent()` a `_loadParticipants()`, čímž okamžitě aktualizuje počty i seznam účastníků.
 
 ---
 

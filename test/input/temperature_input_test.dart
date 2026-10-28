@@ -71,30 +71,43 @@ void main() {
       });
     });
 
-    group('validateOptional - physiological extremes (Bug #7 in docs/todos/v1-possible-bugs.md)', () {
-      // Documenting current behavior: The regex ^[1-9]\d(?:[.,]\d{1,2})?$
-      // validates syntactic shape (2 digits with optional 1-2 decimal places),
-      // but lacks physiological sanity boundaries (e.g. 34.0°C - 43.0°C).
-      // Per Bug #7, these pass the syntactic regex and return null.
-      test('documents that physiologically extreme low temperatures pass regex', () {
-        expect(TemperatureInput.validateOptional('10'), isNull);
-        expect(TemperatureInput.validateOptional('15.0'), isNull);
+    group('validateOptional - physiological bounds (34.0 - 45.9 °C)', () {
+      const rangeError = 'Zadejte teplotu v rozsahu 34,0–45,9 °C';
+
+      test('accepts boundary values 34.0 and 45.9', () {
+        expect(TemperatureInput.validateOptional('34'), isNull);
+        expect(TemperatureInput.validateOptional('34.0'), isNull);
+        expect(TemperatureInput.validateOptional('34,00'), isNull);
+        expect(TemperatureInput.validateOptional('45.9'), isNull);
+        expect(TemperatureInput.validateOptional('45,90'), isNull);
       });
 
-      test('documents that physiologically extreme high temperatures pass regex', () {
-        expect(TemperatureInput.validateOptional('99.9'), isNull);
-        expect(TemperatureInput.validateOptional('90,5'), isNull);
+      test('rejects temperatures below 34.0 °C', () {
+        expect(TemperatureInput.validateOptional('10'), rangeError);
+        expect(TemperatureInput.validateOptional('15.0'), rangeError);
+        expect(TemperatureInput.validateOptional('33.9'), rangeError);
+        expect(TemperatureInput.validateOptional('33,99'), rangeError);
+      });
+
+      test('rejects temperatures above 45.9 °C', () {
+        expect(TemperatureInput.validateOptional('45.91'), rangeError);
+        expect(TemperatureInput.validateOptional('46'), rangeError);
+        expect(TemperatureInput.validateOptional('46,0'), rangeError);
+        expect(TemperatureInput.validateOptional('90,5'), rangeError);
+        expect(TemperatureInput.validateOptional('99.9'), rangeError);
       });
     });
 
     group('parseOptional', () {
       test('correctly parses valid temperatures with dot and comma', () {
+        expect(TemperatureInput.parseOptional('34.0'), 34.0);
         expect(TemperatureInput.parseOptional('36.5'), 36.5);
         expect(TemperatureInput.parseOptional('37.0'), 37.0);
         expect(TemperatureInput.parseOptional('38,2'), 38.2);
         expect(TemperatureInput.parseOptional('37'), 37.0);
         expect(TemperatureInput.parseOptional('36.09'), 36.09);
         expect(TemperatureInput.parseOptional('37,55'), 37.55);
+        expect(TemperatureInput.parseOptional('45,9'), 45.9);
       });
 
       test('returns null for empty or null inputs', () {
@@ -110,9 +123,11 @@ void main() {
         expect(TemperatureInput.parseOptional('100'), isNull);
       });
 
-      test('parses physiological extremes per Bug #7', () {
-        expect(TemperatureInput.parseOptional('10'), 10.0);
-        expect(TemperatureInput.parseOptional('99.9'), 99.9);
+      test('returns null for out-of-range physiological extremes', () {
+        expect(TemperatureInput.parseOptional('10'), isNull);
+        expect(TemperatureInput.parseOptional('33.9'), isNull);
+        expect(TemperatureInput.parseOptional('46.0'), isNull);
+        expect(TemperatureInput.parseOptional('99.9'), isNull);
       });
     });
   });

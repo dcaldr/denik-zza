@@ -13,7 +13,7 @@ Ship a safe pre-1.0 release for:
 ## PRE-RELEASE DECISIONS
 
 ### Your Decisions (Confirmed)
-- [X] **Android Package Name:** `com.github.denik_zza` ✓ CONFIRMED
+- [X] **Android Package Name:** `com.github.dcaldr.denik_zza` ✓ CONFIRMED
 - [X] **Internet Permission:** NOT needed (no backend/cloud) ✓ CONFIRMED
 - [X] **Release Version:** Pick one:
   - [X] `0.99.0+1` (pre-release) <-- picked 
@@ -33,11 +33,11 @@ These must match the reverse-domain format and cannot change after store release
 
 | Platform | Current | Suggested | Your Choice |
 |----------|---------|-----------|-------------|
-| Android | `com.example.denik_zza` | `com.github.denik_zza` | ✓ com.github.denik_zza |
-| iOS | `com.example.denikZza` | `com.github.denik_zza` | ✓ com.github.denik_zza |
-| macOS | `com.example.denikZza` | `com.github.denik_zza` | ✓ com.github.denik_zza |
+| Android | `com.example.denik_zza` | `com.github.dcaldr.denik_zza` | ✓ com.github.dcaldr.denik_zza |
+| iOS | `com.example.denikZza` | `com.github.dcaldr.denik_zza` | ✓ com.github.dcaldr.denik_zza |
+| macOS | `com.example.denikZza` | `com.github.dcaldr.denik_zza` | ✓ com.github.dcaldr.denik_zza |
 | Windows | (no formal ID) | "Deník ZZA" | ✓ Deník ZZA |
-| Linux | `com.example.denik_zza` | `com.github.denik_zza` | ✓ com.github.denik_zza |
+| Linux | `com.example.denik_zza` | `com.github.dcaldr.denik_zza` | ✓ com.github.dcaldr.denik_zza |
 
 ### Apple Developer Setup (if shipping iOS/macOS)
 - [ ] Have Apple Developer account? YES / NO
@@ -77,7 +77,7 @@ grep "^version:" pubspec.yaml
 ### Step 2: Android Release Setup
 **Files:** `android/app/build.gradle` or `build.gradle.kts`, `android/app/src/main/AndroidManifest.xml`
 
-- [x] Replace `com.example.denik_zza` with `com.github.denik_zza`
+- [x] Replace `com.example.denik_zza` with `com.github.dcaldr.denik_zza`
 - [ ] Add/update release signing configuration (keystore setup):
   - Create keystore: `keytool -genkey -v -keystore ~/denik_zza.keystore -alias denik_zza -keyalg RSA -keysize 2048 -validity 10000`
   - Store keystore file outside repo (e.g., `~/denik_zza.keystore`)
@@ -270,7 +270,7 @@ flutter build windows --release
 ### Step 9: iOS Configuration (if shipping)
 **Files:** `ios/Runner/Info.plist`, Xcode project settings
 
-- [ ] Set bundle ID to `com.github.denik_zza` in Xcode project
+- [ ] Set bundle ID to `com.github.dcaldr.denik_zza` in Xcode project
 - [ ] Add Development Team ID in Xcode build settings
 - [ ] Add privacy descriptions to Info.plist:
   ```xml
@@ -284,7 +284,7 @@ flutter build windows --release
 ### Step 10: macOS Configuration (if shipping)
 **Files:** `macos/Runner/Configs/AppInfo.xcconfig`, `macos/Runner/Release.entitlements`, Xcode project
 
-- [ ] Set bundle ID to `com.github.denik_zza` in AppInfo.xcconfig
+- [ ] Set bundle ID to `com.github.dcaldr.denik_zza` in AppInfo.xcconfig
 - [ ] Set `PRODUCT_COPYRIGHT` in AppInfo.xcconfig to your organization's copyright line (or generic copyright statement; avoid placeholder values)
 - [ ] Set Development Team ID in Xcode build settings
 - [ ] Update Release.entitlements to include:
@@ -301,7 +301,7 @@ flutter build windows --release
 ### Step 11: Linux Configuration (if shipping)
 **Files:** `linux/CMakeLists.txt`
 
-- [ ] Update APPLICATION_ID from `com.example.denik_zza` to `com.github.denik_zza`
+- [ ] Update APPLICATION_ID from `com.example.denik_zza` to `com.github.dcaldr.denik_zza`
 - [ ] Create `.desktop` file with app metadata
 - [ ] Ensure app icon is in place
 
@@ -330,7 +330,7 @@ Create these files:
 Before shipping, verify ALL of these:
 
 - [ ] Version is identical in pubspec.yaml and all platform manifests
-- [ ] Android package name is `com.github.denik_zza` (no com.example)
+- [ ] Android package name is `com.github.dcaldr.denik_zza` (no com.example)
 - [ ] Android release build is signed with production keystore
 - [ ] Drift migrations verified — confirm drift_dev's generated `database.steps.dart` is sufficient (read Drift docs on versioned migrations); no manual `onUpgrade` needed if generated steps handle it
 - [ ] File operations have error handling
@@ -431,7 +431,7 @@ Do this only after release is shipped and working, if needed:
 ## SUMMARY
 
 **Your confirmed setup:**
-- Android: `com.github.denik_zza`, no internet permission
+- Android: `com.github.dcaldr.denik_zza`, no internet permission
 - Version: from pubspec.yaml
 - Windows: inherit version, set metadata
 - iOS/macOS: decide before shipping

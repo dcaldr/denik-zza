@@ -41,7 +41,6 @@ dependencies:
   #My dependencies
   drift: ^2.19.1+1 # https://pub.dev/packages/drift - ORM
   path_provider: ^2.1.3 # https://pub.dev/packages/path_provider - get path to local storage
-  state_persistence: 0.1.0
   provider: ^6.1.2
   pdf: ^3.11.0
   printing: ^5.15.1
@@ -50,11 +49,11 @@ dependencies:
   sqlite3_flutter_libs: ^0.5.42
   path: ^1.9.0
 
-  sqlite3: any
+  sqlite3: ^3.5.2
   csv: ^6.0.0
   diacritic: ^0.1.6
   logger: ^2.5.0
-  intl: any
+  intl: ^0.20.2
   flutter_localizations:
     sdk: flutter
   file_picker: ^12.3.0
@@ -95,8 +94,6 @@ flutter:
   uses-material-design: true
   assets:
     - CHANGELOG.md
-    - assets/doc.jpg
-    - assets/565.pdf
   generate: true
 
   # To add assets to your application, add an assets section, like this:

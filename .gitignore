@@ -67,9 +67,10 @@ migrate_working_dir/
 **/.cxx/
 **/gradle-daemon-jvm.properties
 
-
-
-
+# Android signing & credentials
+**/android/key.properties
+*.keystore
+*.jks
 # Flutter/Dart/Pub related
 **/ios/Flutter/.last_build_id
 

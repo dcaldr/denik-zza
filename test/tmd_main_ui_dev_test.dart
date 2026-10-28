@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:denik_zza/screens2/main_UI_dev.dart';
+import 'package:denik_zza/dev/ui/main_UI_dev.dart';
 
 void main() {
   setUp(() {

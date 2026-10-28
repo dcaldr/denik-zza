@@ -10,7 +10,7 @@ Tento projekt slouží táborovým zdravotníkům v polních podmínkách a prac
 * **Validace vstupů**: Všechny vstupy (CSV import, uživatelské formuláře, souborové operace) musí být důsledně ověřovány.
 * **Ochrana dat dětí**: Žádné tiché selhání ani pád nesmí vést ke ztrátě rozepsaného ošetření nebo poškození lokální databáze.
 * **Respekt k hardwarové realitě**: Počítejte s nestabilními tiskárnami (zaseknutí papíru, docházející toner, různé podavače) i možným náhlým vypnutím počítače.
-* **Minimální sliby navenek**: V textech, rozhraních a chybových hláškách neslibujte chování, které závisí na třetích stranách nebo které nemůžeme 100% garantovat.
+* **Minimální sliby navenek**: V textech, rozhraních a chybových hláškách neslibujte chování, které závisí na třetích stranách nebo které nelze 100% garantovat.
 * **Offline funkčnost**: Veškerá nová i upravená logika musí být plně funkční v offline režimu bez nutnosti připojení k internetu.
 
 ---
