@@ -62,6 +62,25 @@ Widget recordItemCollapsed() {
 }
 
 @Preview(
+  name: 'RecordListItem - With temperature (fever 38.5 °C)',
+  group: 'NewRecord',
+  size: Size(800, 60),
+)
+Widget recordItemWithTemperature() {
+  return MaterialApp(
+    home: Scaffold(
+      body: RecordListItem(
+        record: _previewRecord(
+          nazev: 'Zvýšená teplota a bolest hlavy',
+          popis: 'Podán Paralen 500mg, klid na lůžku na ošetřovně.',
+          teplota: 38.5,
+        ),
+      ),
+    ),
+  );
+}
+
+@Preview(
   name: 'RecordListItem - Long description (tap to see full text)',
   group: 'NewRecord',
   size: Size(800, 250),
@@ -88,6 +107,7 @@ MemoryZaznam _previewRecord({
   required String nazev,
   required String popis,
   bool isPrinted = false,
+  double? teplota,
 }) {
   return MemoryZaznam.fullNamed(
     idZaznamu: 1,
@@ -98,7 +118,7 @@ MemoryZaznam _previewRecord({
     idAuthor: 1,
     idPacient: 1,
     poznamka: null,
-    teplota: null,
+    teplota: teplota,
     obrazekPath: null,
   );
 }

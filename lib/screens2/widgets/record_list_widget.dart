@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_zaznam.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
+import 'package:denik_zza/input/temperature_input.dart';
 import 'package:denik_zza/screens2/services/participant_service.dart';
 import 'package:denik_zza/screens2/widgets/zza_scrollable.dart';
 import 'package:denik_zza/design_system/tokens/app_colors.dart';
@@ -305,7 +306,7 @@ class _RecordListItemState extends State<RecordListItem> {
     );
   }
 
-  /// Compact single-line view: [Time] Title - Description...
+  /// Compact single-line view: [Time] [Temp] Title - Description...
   Widget _buildCompactView() {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -326,6 +327,38 @@ class _RecordListItemState extends State<RecordListItem> {
             ),
           ),
         ),
+
+        // Temperature badge (compact, conditional)
+        if (widget.record.teplota != null) ...[
+          const SizedBox(width: 6),
+          Container(
+            key: Key('RecordListItem_temperatureBadge_${widget.record.idZaznamu}'),
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+            decoration: BoxDecoration(
+              color: AppColors.blueBackground,
+              borderRadius: BorderRadius.circular(AppRadii.small),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.thermostat,
+                  size: 11,
+                  color: AppColors.blueDark,
+                ),
+                const SizedBox(width: 2),
+                Text(
+                  TemperatureInput.format(widget.record.teplota),
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.blueDark,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
 
         const SizedBox(width: 8),
 
@@ -397,36 +430,76 @@ class _RecordListItemState extends State<RecordListItem> {
       children: [
         // Header row
         Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            // Date and time
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppColors.blueBackground,
-                borderRadius: BorderRadius.circular(AppRadii.medium),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
+            Flexible(
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Icon(
-                    Icons.access_time,
-                    size: 12,
-                    color: AppColors.blueDark,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    '${_formatDate(widget.record.casZaznamu)} ${_formatTime(widget.record.casZaznamu)}',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.blueDark,
+                  // Date and time
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: AppColors.blueBackground,
+                      borderRadius: BorderRadius.circular(AppRadii.medium),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.access_time,
+                          size: 12,
+                          color: AppColors.blueDark,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          '${_formatDate(widget.record.casZaznamu)} ${_formatTime(widget.record.casZaznamu)}',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.blueDark,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
+
+                  // Temperature badge (expanded, conditional)
+                  if (widget.record.teplota != null)
+                    Container(
+                      key: Key('RecordListItem_expandedTemperatureBadge_${widget.record.idZaznamu}'),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: AppColors.blueBackground,
+                        borderRadius: BorderRadius.circular(AppRadii.medium),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.thermostat,
+                            size: 12,
+                            color: AppColors.blueDark,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            TemperatureInput.format(widget.record.teplota),
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.blueDark,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                 ],
               ),
             ),
 
-            const Spacer(),
+            const SizedBox(width: 4),
 
             // Print status
             if (widget.record.isPrinted)

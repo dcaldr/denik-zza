@@ -117,6 +117,24 @@ void main() {
         // Should navigate back or show success
         // (Implementation details may vary)
       });
+
+      testWidgets(
+          'should save record with temperature and display temperature badge in history',
+          (WidgetTester tester) async {
+        final participant = testParticipants.first;
+        await pumpNewRecordPage(tester, participant: participant);
+
+        await enterTitle(tester, 'Zvýšená teplota');
+        await enterTemperature(tester, '38.4');
+        await enterDescription(tester, 'Bolest v krku a únava');
+
+        await tapSaveButton(tester);
+        await tester.pumpAndSettle();
+
+        // Check that history section refreshed and contains temperature badge
+        expect(find.text('38,4 °C'), findsOneWidget);
+        expect(find.byIcon(Icons.thermostat), findsWidgets);
+      });
     });
 
     group('Unsaved Changes Warning', () {
@@ -236,6 +254,17 @@ Future<void> enterTitle(WidgetTester tester, String text) async {
   await tester.tap(titleField);
   await tester.pump();
   await tester.enterText(titleField, text);
+  await tester.pump();
+}
+
+/// Enters text in the temperature field
+Future<void> enterTemperature(WidgetTester tester, String text) async {
+  final tempField = find.byKey(const Key('NewRecordPage_temperature_input'));
+  expect(tempField, findsOneWidget);
+  await tester.ensureVisible(tempField);
+  await tester.tap(tempField);
+  await tester.pump();
+  await tester.enterText(tempField, text);
   await tester.pump();
 }
 

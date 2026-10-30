@@ -39,4 +39,16 @@ class TemperatureInput {
 
     return double.parse(value);
   }
+
+  /// Formats body temperature for UI display (e.g. '37,0 °C', '36,6 °C', '38,25 °C').
+  /// Returns empty string if temperature is null.
+  static String format(double? temperature) {
+    if (temperature == null) return '';
+    final hasSecondDecimal =
+        (temperature * 10).truncateToDouble() != temperature * 10;
+    final formatted = hasSecondDecimal
+        ? temperature.toStringAsFixed(2)
+        : temperature.toStringAsFixed(1);
+    return '${formatted.replaceAll('.', ',')} °C';
+  }
 }

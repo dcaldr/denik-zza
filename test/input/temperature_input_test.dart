@@ -130,5 +130,25 @@ void main() {
         expect(TemperatureInput.parseOptional('99.9'), isNull);
       });
     });
+
+    group('format', () {
+      test('formats integers and single-decimal temperatures with 1 decimal and Czech comma', () {
+        expect(TemperatureInput.format(37.0), '37,0 °C');
+        expect(TemperatureInput.format(36.6), '36,6 °C');
+        expect(TemperatureInput.format(38.5), '38,5 °C');
+        expect(TemperatureInput.format(34.0), '34,0 °C');
+        expect(TemperatureInput.format(45.9), '45,9 °C');
+      });
+
+      test('formats two-decimal temperatures preserving the second digit', () {
+        expect(TemperatureInput.format(36.65), '36,65 °C');
+        expect(TemperatureInput.format(37.25), '37,25 °C');
+        expect(TemperatureInput.format(38.12), '38,12 °C');
+      });
+
+      test('returns empty string for null input', () {
+        expect(TemperatureInput.format(null), '');
+      });
+    });
   });
 }

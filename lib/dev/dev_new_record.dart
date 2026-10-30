@@ -10,8 +10,6 @@ import 'package:flutter/material.dart';
 /// 
 /// This provides a pre-configured environment with:
 /// - Test event "Test Test Test" created and selected
-/// - 10 Czech participants with cultural references
-/// - 10 medical records with easter eggs
 /// - First participant (Václav Havel) pre-selected
 /// 
 /// 🎯 **Perfect for:**
