@@ -93,33 +93,40 @@ class ParticipantDetailInfoCard extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text('Docházka:', style: Theme.of(context).textTheme.bodyMedium),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                statusText,
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: isArrived ? Colors.green.shade800 : Colors.orange.shade900,
-                      fontWeight: FontWeight.w600,
-                    ),
-              ),
-              if (onToggleArrival != null) ...[
-                const SizedBox(width: AppSpacing.s),
-                TextButton(
-                  key: const Key('ParticipantDetail_toggleArrival_button'),
-                  style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  onPressed: onToggleArrival,
+          const SizedBox(width: AppSpacing.s),
+          Flexible(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
                   child: Text(
-                    isArrived ? 'Změnit' : 'Označit příchod',
-                    style: const TextStyle(fontSize: 13),
+                    statusText,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.end,
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          color: isArrived ? Colors.green.shade800 : Colors.orange.shade900,
+                          fontWeight: FontWeight.w600,
+                        ),
                   ),
                 ),
+                if (onToggleArrival != null) ...[
+                  const SizedBox(width: AppSpacing.s),
+                  TextButton(
+                    key: const Key('ParticipantDetail_toggleArrival_button'),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    onPressed: onToggleArrival,
+                    child: Text(
+                      isArrived ? 'Změnit' : 'Označit příchod',
+                      style: const TextStyle(fontSize: 13),
+                    ),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ],
       ),
@@ -133,7 +140,15 @@ class ParticipantDetailInfoCard extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(label, style: Theme.of(context).textTheme.bodyMedium),
-          Text(value, style: Theme.of(context).textTheme.bodyLarge),
+          const SizedBox(width: AppSpacing.s),
+          Flexible(
+            child: Text(
+              value,
+              style: Theme.of(context).textTheme.bodyLarge,
+              textAlign: TextAlign.end,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
         ],
       ),
     );
@@ -154,23 +169,33 @@ class ParticipantDetailInfoCard extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(label, style: Theme.of(context).textTheme.bodyMedium),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(textValue, style: Theme.of(context).textTheme.bodyLarge),
-              if (canCopy) ...[
-                const SizedBox(width: AppSpacing.xs),
-                IconButton(
-                  key: copyKey,
-                  icon: const Icon(Icons.copy, size: 16),
-                  color: AppColors.greyIcon,
-                  tooltip: 'Kopírovat',
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                  onPressed: () => _copyToClipboard(context, textValue, label),
+          const SizedBox(width: AppSpacing.s),
+          Flexible(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    textValue,
+                    style: Theme.of(context).textTheme.bodyLarge,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.end,
+                  ),
                 ),
+                if (canCopy) ...[
+                  const SizedBox(width: AppSpacing.xs),
+                  IconButton(
+                    key: copyKey,
+                    icon: const Icon(Icons.copy, size: 16),
+                    color: AppColors.greyIcon,
+                    tooltip: 'Kopírovat',
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                    onPressed: () => _copyToClipboard(context, textValue, label),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ],
       ),

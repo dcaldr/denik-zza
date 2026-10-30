@@ -552,7 +552,9 @@ class NewRecordPageState extends State<NewRecordPage> {
 
   @override
   Widget build(BuildContext context) {
-    final isNarrow = AppBreakpoints.isMobile(MediaQuery.sizeOf(context).width);
+    final screenSize = MediaQuery.sizeOf(context);
+    final isCompact = AppBreakpoints.isCompactHeight(screenSize.height);
+    final isNarrow = AppBreakpoints.isMobile(screenSize.width);
     return PopScope(
       canPop: !_hasUnsavedChanges,
       onPopInvokedWithResult: (didPop, _) async {
@@ -598,9 +600,7 @@ class NewRecordPageState extends State<NewRecordPage> {
                   bottom: AppSpacing.xl,
                 ),
                 child: NewRecordActionButtons(
-                  isCompact: AppBreakpoints.isCompactHeight(
-                    MediaQuery.sizeOf(context).height,
-                  ),
+                  isCompact: isCompact,
                   isNarrow: false,
                   isSaving: _isSaving,
                   onSave: _selectedParticipant == null ? null : _saveRecord,
@@ -611,17 +611,14 @@ class NewRecordPageState extends State<NewRecordPage> {
 
       body: LayoutBuilder(
         builder: (context, constraints) {
-          final isCompact =
-              AppBreakpoints.isCompactHeight(constraints.maxHeight);
-          final isNarrow = AppBreakpoints.isMobile(constraints.maxWidth);
           final spacing = isCompact
               ? NewRecordLayoutConfig.spacingCompact
               : NewRecordLayoutConfig.spacingRegular;
 
-          // On desktop, only switch to page scroll if vertical space is so constrained
-          // that header + form + minimal history cannot fit without squishing (< 480px).
+          // On desktop, switch to page scroll if the window height is compact (<= 700px),
+          // or if the available body height cannot fit the column's intrinsic minimum (~530px).
           final shouldUsePageScroll =
-              isNarrow || constraints.maxHeight < 480.0;
+              isNarrow || isCompact || constraints.maxHeight < 530.0;
 
           final participantSubtitle = _selectedParticipant != null
               ? '${_selectedParticipant!.jmeno} ${_selectedParticipant!.prijmeni}${_formatAge()}${_formatBirthdateInline()}'

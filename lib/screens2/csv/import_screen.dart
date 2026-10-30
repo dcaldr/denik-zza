@@ -61,41 +61,43 @@ class _CsvImportScreenState extends State<CsvImportScreen> {
       ),
       drawer: const AppDrawer(),
       body: SafeArea(
-        child: Padding(
-          padding: AppSpacing.screenPaddingGenerous,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              CsvImportInstructionsHeader(
-                onDownloadTemplate: _handleDownloadTemplate,
-              ),
-              AppSpacing.largeGap,
-              CsvFileSelectionCard(
-                hasSelection: _selectedPayload != null,
-                selectedFileName: _selectedFileName,
-                isPicking: _isPicking,
-                onTap: _handlePickPressed,
-              ),
-              if (_errorMessage != null) ...<Widget>[
-                AppSpacing.smallGap,
-                Text(
-                  _errorMessage!,
-                  key: const Key('CsvImportScreen_error_label'),
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.error,
-                  ),
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: AppSpacing.screenPaddingGenerous,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                CsvImportInstructionsHeader(
+                  onDownloadTemplate: _handleDownloadTemplate,
                 ),
+                AppSpacing.largeGap,
+                CsvFileSelectionCard(
+                  hasSelection: _selectedPayload != null,
+                  selectedFileName: _selectedFileName,
+                  isPicking: _isPicking,
+                  onTap: _handlePickPressed,
+                ),
+                if (_errorMessage != null) ...<Widget>[
+                  AppSpacing.smallGap,
+                  Text(
+                    _errorMessage!,
+                    key: const Key('CsvImportScreen_error_label'),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.error,
+                    ),
+                  ),
+                ],
+                AppSpacing.largeGap,
+                CsvImportActionRow(
+                  isPicking: _isPicking,
+                  canContinue: _canContinue,
+                  onPickPressed: _handlePickPressed,
+                  onContinuePressed: _handleContinuePressed,
+                ),
+                const SizedBox(height: 16),
               ],
-              AppSpacing.largeGap,
-              CsvImportActionRow(
-                isPicking: _isPicking,
-                canContinue: _canContinue,
-                onPickPressed: _handlePickPressed,
-                onContinuePressed: _handleContinuePressed,
-              ),
-              const SizedBox(height: 16),
-            ],
+            ),
           ),
         ),
       ),

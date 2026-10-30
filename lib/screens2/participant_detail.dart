@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_lek.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_omezeni.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
+import 'package:denik_zza/design_system/tokens/app_breakpoints.dart';
 import 'package:denik_zza/design_system/tokens/app_spacing.dart';
 import 'package:denik_zza/design_system/widgets/center_toast.dart';
 import 'package:denik_zza/print_ops2/person_mode_flow_page.dart';
@@ -177,50 +178,70 @@ class _ParticipantDetailPageState extends State<ParticipantDetailPage> {
               physics: const NeverScrollableScrollPhysics(),
             ),
             const SizedBox(height: AppSpacing.m),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                FilledButton.icon(
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final isNarrow = AppBreakpoints.isMobile(constraints.maxWidth);
+                final newRecordButton = FilledButton.icon(
                   key: const Key('ParticipantDetail_newRecord_button'),
                   onPressed: _isParticipantValid
-                    ? () async {
-                        final result = await Navigator.of(context).push(
-                          NamedPageRoute(
-                            routeName: 'NewRecordPageScreen',
-                            builder: (context) => NewRecordPage(participant: _currentParticipant),
-                          ),
-                        );
-                        if (result == true && context.mounted) {
-                          _fetchDetails();
+                      ? () async {
+                          final result = await Navigator.of(context).push(
+                            NamedPageRoute(
+                              routeName: 'NewRecordPageScreen',
+                              builder: (context) => NewRecordPage(participant: _currentParticipant),
+                            ),
+                          );
+                          if (result == true && context.mounted) {
+                            _fetchDetails();
+                          }
                         }
-                      }
-                    : null,
+                      : null,
                   icon: const Icon(Icons.add),
                   label: const Text('Nový záznam'),
-                ),
-                FilledButton.icon(
+                );
+
+                final printButton = FilledButton.icon(
                   key: const Key('ParticipantDetail_print_button'),
                   onPressed: _isParticipantValid
-                    ? () {
-                        final service = PrintCenterService();
-                        final controller = PrintCenterController(service);
-                        controller.init();
-                        Navigator.push(
-                          context,
-                          NamedPageRoute(
-                            routeName: 'PersonAndModeFlowPageScreen',
-                            builder: (_) => ChangeNotifierProvider.value(
-                              value: controller,
-                              child: PersonAndModeFlowPage(initialParticipant: _currentParticipant),
+                      ? () {
+                          final service = PrintCenterService();
+                          final controller = PrintCenterController(service);
+                          controller.init();
+                          Navigator.push(
+                            context,
+                            NamedPageRoute(
+                              routeName: 'PersonAndModeFlowPageScreen',
+                              builder: (_) => ChangeNotifierProvider.value(
+                                value: controller,
+                                child: PersonAndModeFlowPage(initialParticipant: _currentParticipant),
+                              ),
                             ),
-                          ),
-                        );
-                      }
-                    : null,
+                          );
+                        }
+                      : null,
                   icon: const Icon(Icons.print),
                   label: const Text('Tisknout záznamy'),
-                ),
-              ],
+                );
+
+                if (isNarrow) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      newRecordButton,
+                      const SizedBox(height: AppSpacing.s),
+                      printButton,
+                    ],
+                  );
+                }
+
+                return Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    newRecordButton,
+                    printButton,
+                  ],
+                );
+              },
             ),
           ],
         ),
