@@ -338,24 +338,13 @@ class _RecordListItemState extends State<RecordListItem> {
               color: AppColors.blueBackground,
               borderRadius: BorderRadius.circular(AppRadii.small),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.thermostat,
-                  size: 11,
-                  color: AppColors.blueDark,
-                ),
-                const SizedBox(width: 2),
-                Text(
-                  TemperatureInput.format(widget.record.teplota),
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.blueDark,
-                  ),
-                ),
-              ],
+            child: Text(
+              TemperatureInput.format(widget.record.teplota),
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: AppColors.blueDark,
+              ),
             ),
           ),
         ],
@@ -475,24 +464,13 @@ class _RecordListItemState extends State<RecordListItem> {
                         color: AppColors.blueBackground,
                         borderRadius: BorderRadius.circular(AppRadii.medium),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.thermostat,
-                            size: 12,
-                            color: AppColors.blueDark,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            TemperatureInput.format(widget.record.teplota),
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                              color: AppColors.blueDark,
-                            ),
-                          ),
-                        ],
+                      child: Text(
+                        TemperatureInput.format(widget.record.teplota),
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.blueDark,
+                        ),
                       ),
                     ),
                 ],

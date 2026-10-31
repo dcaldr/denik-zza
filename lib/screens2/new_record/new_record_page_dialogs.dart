@@ -14,8 +14,6 @@ class NewRecordPageDialogs {
     required BuildContext context,
     required TextEditingController poznamkaController,
   }) async {
-    final tempController = TextEditingController(text: poznamkaController.text);
-
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -26,120 +24,10 @@ class NewRecordPageDialogs {
           top: Radius.circular(AppRadii.xl),
         ),
       ),
-      builder: (context) => Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.viewInsetsOf(context).bottom,
-        ),
-        child: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 600),
-              child: SingleChildScrollView(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.l,
-                    AppSpacing.m,
-                    AppSpacing.l,
-                    AppSpacing.l,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Center(
-                        child: Container(
-                          width: 40,
-                          height: 4,
-                          margin: const EdgeInsets.only(bottom: AppSpacing.m),
-                          decoration: BoxDecoration(
-                            color: AppColors.yellowBorder,
-                            borderRadius: BorderRadius.circular(AppRadii.small),
-                          ),
-                        ),
-                      ),
-                      Row(
-                        children: [
-                          Icon(Icons.sticky_note_2, size: 20, color: AppColors.yellowText),
-                          const SizedBox(width: AppSpacing.s),
-                          Text(
-                            'Poznámka',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.yellowTextDark,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        'Interní poznámka - netiskne se na výstup',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontStyle: FontStyle.italic,
-                          color: AppColors.yellowText,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.m),
-                      TextField(
-                        key: const Key('NewRecordPage_poznamka_bottomsheet_input'),
-                        controller: tempController,
-                        autofocus: true,
-                        maxLines: 4,
-                        decoration: InputDecoration(
-                          hintText: 'Alergie, léky, interní poznámky...',
-                          hintStyle: TextStyle(
-                            color: AppColors.yellowText,
-                            fontStyle: FontStyle.italic,
-                          ),
-                          filled: true,
-                          fillColor: AppColors.lightColorScheme.surface,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(AppRadii.large),
-                            borderSide: BorderSide(color: AppColors.yellowBorder),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(AppRadii.large),
-                            borderSide: BorderSide(color: AppColors.yellowText, width: 2),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.m),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(context),
-                            child: Text(
-                              'Zrušit',
-                              style: TextStyle(color: AppColors.yellowText),
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.s),
-                          FilledButton(
-                            key: const Key('NewRecordPage_poznamka_bottomsheet_save'),
-                            onPressed: () {
-                              poznamkaController.text = tempController.text;
-                              Navigator.pop(context);
-                            },
-                            style: FilledButton.styleFrom(
-                              backgroundColor: AppColors.yellowText,
-                            ),
-                            child: const Text('Uložit'),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
+      builder: (context) => _PoznamkaBottomSheetContent(
+        poznamkaController: poznamkaController,
       ),
     );
-
-    tempController.dispose();
   }
 
   static void showBirthdateInfo({
@@ -295,4 +183,153 @@ enum ParticipantSwitchAction {
   transfer,
   discardAndStartNew,
   cancel,
+}
+
+class _PoznamkaBottomSheetContent extends StatefulWidget {
+  final TextEditingController poznamkaController;
+
+  const _PoznamkaBottomSheetContent({
+    required this.poznamkaController,
+  });
+
+  @override
+  State<_PoznamkaBottomSheetContent> createState() =>
+      _PoznamkaBottomSheetContentState();
+}
+
+class _PoznamkaBottomSheetContentState
+    extends State<_PoznamkaBottomSheetContent> {
+  late final TextEditingController _tempController;
+
+  @override
+  void initState() {
+    super.initState();
+    _tempController =
+        TextEditingController(text: widget.poznamkaController.text);
+  }
+
+  @override
+  void dispose() {
+    _tempController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 600),
+            child: SingleChildScrollView(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.l,
+                  AppSpacing.m,
+                  AppSpacing.l,
+                  AppSpacing.l,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        margin: const EdgeInsets.only(bottom: AppSpacing.m),
+                        decoration: BoxDecoration(
+                          color: AppColors.yellowBorder,
+                          borderRadius: BorderRadius.circular(AppRadii.small),
+                        ),
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        Icon(Icons.sticky_note_2,
+                            size: 20, color: AppColors.yellowText),
+                        const SizedBox(width: AppSpacing.s),
+                        Text(
+                          'Poznámka',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.yellowTextDark,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      'Interní poznámka - netiskne se na výstup',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontStyle: FontStyle.italic,
+                        color: AppColors.yellowText,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.m),
+                    TextField(
+                      key: const Key('NewRecordPage_poznamka_bottomsheet_input'),
+                      controller: _tempController,
+                      autofocus: true,
+                      maxLines: 4,
+                      decoration: InputDecoration(
+                        hintText: 'Alergie, léky, interní poznámky...',
+                        hintStyle: TextStyle(
+                          color: AppColors.yellowText,
+                          fontStyle: FontStyle.italic,
+                        ),
+                        filled: true,
+                        fillColor: AppColors.lightColorScheme.surface,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(AppRadii.large),
+                          borderSide: BorderSide(color: AppColors.yellowBorder),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(AppRadii.large),
+                          borderSide:
+                              BorderSide(color: AppColors.yellowText, width: 2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.m),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: Text(
+                            'Zrušit',
+                            style: TextStyle(color: AppColors.yellowText),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.s),
+                        FilledButton(
+                          key: const Key(
+                              'NewRecordPage_poznamka_bottomsheet_save'),
+                          onPressed: () {
+                            widget.poznamkaController.text =
+                                _tempController.text;
+                            Navigator.pop(context);
+                          },
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppColors.yellowText,
+                          ),
+                          child: const Text('Uložit'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

@@ -185,6 +185,98 @@ void main() {
         // Text should still be there
         expect(find.text('Some title'), findsOneWidget);
       });
+
+      testWidgets(
+          'typing and deleting character in title for participant with pre-existing note does not trigger unsaved changes on print or exit',
+          (WidgetTester tester) async {
+        final participant = testParticipants.first;
+        participant.poznamka = 'Existující poznámka v databázi';
+        await pumpNewRecordPage(tester, participant: participant);
+
+        // Initially no unsaved changes badge
+        expect(find.text('Neuloženo'), findsNothing);
+
+        // 1. Type a letter in title
+        await enterTitle(tester, 'A');
+        await tester.pump();
+        expect(find.text('Neuloženo'), findsOneWidget);
+
+        // 2. Clear the title back to empty
+        await enterTitle(tester, '');
+        await tester.pump();
+
+        // 3. Unsaved changes badge must disappear!
+        expect(find.text('Neuloženo'), findsNothing);
+
+        // 4. Tap cancel/exit button - must not trigger confirmation dialog
+        final cancelBtn = find.byKey(const Key('NewRecordPage_cancel_button'));
+        if (tester.any(cancelBtn)) {
+          await tester.tap(cancelBtn);
+          await tester.pump();
+          expect(find.text('Neuložené změny'), findsNothing);
+        }
+      });
+
+      testWidgets(
+          'editing pre-existing participant note triggers unsaved changes warning on print',
+          (WidgetTester tester) async {
+        final participant = testParticipants.first;
+        participant.poznamka = 'Původní poznámka';
+        await pumpNewRecordPage(tester, participant: participant);
+
+        // Initially no unsaved changes badge
+        expect(find.text('Neuloženo'), findsNothing);
+
+        // 1. Form fields are empty, but user modifies the note
+        final noteField = find.byKey(const Key('NewRecordPage_poznamka_input'));
+        if (tester.any(noteField)) {
+          await tester.enterText(noteField, 'Upravená poznámka');
+        } else {
+          final noteIcon = find.byKey(const Key('NewRecordPage_poznamka_icon'));
+          await tester.tap(noteIcon);
+          await tester.pumpAndSettle();
+          await tester.enterText(
+            find.byKey(const Key('NewRecordPage_poznamka_bottomsheet_input')),
+            'Upravená poznámka',
+          );
+          await tester.tap(find.byKey(const Key('NewRecordPage_poznamka_bottomsheet_save')));
+          await tester.pumpAndSettle();
+        }
+        await tester.pump();
+
+        // 2. Unsaved changes badge must appear!
+        expect(find.text('Neuloženo'), findsOneWidget);
+
+        // 3. Tap print button
+        final printBtn = find.byKey(const Key('NewRecordPage_print_append_button'));
+        await tester.tap(printBtn);
+        await tester.pump();
+
+        // 4. Assert that the unsaved changes dialog DOES appear to protect the modified note!
+        expect(find.text('Neuložený záznam'), findsOneWidget);
+        expect(
+            find.text(
+                'Máte rozepsaný záznam úrazu. Chcete jej před přechodem k tisku uložit?'),
+            findsOneWidget);
+
+        // 5. Dismiss dialog by clicking Cancel
+        await tester.tap(find.text('Zrušit'));
+        await tester.pumpAndSettle();
+
+        // 6. Revert the note back to original value
+        final noteIcon2 = find.byKey(const Key('NewRecordPage_poznamka_icon'));
+        await tester.tap(noteIcon2);
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const Key('NewRecordPage_poznamka_bottomsheet_input')),
+          'Původní poznámka',
+        );
+        await tester.tap(find.byKey(const Key('NewRecordPage_poznamka_bottomsheet_save')));
+        await tester.pumpAndSettle();
+
+        // 7. Unsaved changes badge must disappear when reverted to original
+        expect(find.text('Neuloženo'), findsNothing);
+      });
     });
 
     group('Timestamp Handling', () {

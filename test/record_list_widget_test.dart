@@ -181,11 +181,10 @@ void main() {
       await tester.pumpAndSettle();
 
       // 1. In compact view:
-      // Record with temp should have temperature badge with 38,5 °C and thermostat icon
+      // Record with temp should have temperature badge with 38,5 °C
       final compactTempBadge = find.byKey(Key('RecordListItem_temperatureBadge_$recWithTempId'));
       expect(compactTempBadge, findsOneWidget);
       expect(find.descendant(of: compactTempBadge, matching: find.text('38,5 °C')), findsOneWidget);
-      expect(find.descendant(of: compactTempBadge, matching: find.byIcon(Icons.thermostat)), findsOneWidget);
 
       // Record without temp must NOT have temperature badge
       final noTempBadge = find.byKey(Key('RecordListItem_temperatureBadge_$recWithoutTempId'));
@@ -200,7 +199,6 @@ void main() {
       final expandedTempBadge = find.byKey(Key('RecordListItem_expandedTemperatureBadge_$recWithTempId'));
       expect(expandedTempBadge, findsOneWidget);
       expect(find.descendant(of: expandedTempBadge, matching: find.text('38,5 °C')), findsOneWidget);
-      expect(find.descendant(of: expandedTempBadge, matching: find.byIcon(Icons.thermostat)), findsOneWidget);
 
       expect(tester.takeException(), isNull);
     });

@@ -83,50 +83,18 @@ class ParticipantDetailInfoCard extends StatelessWidget {
   Widget _buildArrivalRow(BuildContext context) {
     final isArrived = participant.prisel;
     final isFemale = participant.pohlavi == MemoryOsoba.POHLAVI_ZENA;
-    final statusText = isArrived
-        ? (isFemale ? 'Přítomna' : 'Přítomen')
-        : (isFemale ? 'Zatím nedorazila' : 'Zatím nedorazil');
+    final label = isFemale ? 'Přítomna:' : 'Přítomen:';
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2.0),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text('Docházka:', style: Theme.of(context).textTheme.bodyMedium),
-          const SizedBox(width: AppSpacing.s),
-          Flexible(
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: Text(
-                    statusText,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.end,
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: isArrived ? Colors.green.shade800 : Colors.orange.shade900,
-                          fontWeight: FontWeight.w600,
-                        ),
-                  ),
-                ),
-                if (onToggleArrival != null) ...[
-                  const SizedBox(width: AppSpacing.s),
-                  TextButton(
-                    key: const Key('ParticipantDetail_toggleArrival_button'),
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                      minimumSize: Size.zero,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    onPressed: onToggleArrival,
-                    child: Text(
-                      isArrived ? 'Změnit' : 'Označit příchod',
-                      style: const TextStyle(fontSize: 13),
-                    ),
-                  ),
-                ],
-              ],
-            ),
+          Text(label, style: Theme.of(context).textTheme.bodyMedium),
+          Switch(
+            key: const Key('ParticipantDetail_toggleArrival_button'),
+            value: isArrived,
+            onChanged: onToggleArrival != null ? (_) => onToggleArrival!() : null,
           ),
         ],
       ),

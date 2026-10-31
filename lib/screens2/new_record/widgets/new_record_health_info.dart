@@ -98,12 +98,12 @@ class NewRecordHealthInfo extends StatelessWidget {
       isDesktop: !isNarrow,
       buildChip: (section, text, maxChars) => _buildHealthChip(
         context: context,
-        icon: section.icon,
+        icon: null,
         iconColor: section.iconColor,
         backgroundColor: section.backgroundColor,
         text: text,
         maxChars: maxChars,
-        showCopyButton: true,
+        showCopyButton: false,
         onTap: null,
       ),
     );
@@ -170,7 +170,7 @@ class NewRecordHealthInfo extends StatelessWidget {
 
   Widget _buildHealthChip({
     required BuildContext context,
-    required IconData icon,
+    IconData? icon,
     required Color iconColor,
     required Color backgroundColor,
     required String text,
@@ -208,8 +208,10 @@ class NewRecordHealthInfo extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 14, color: iconColor),
-              const SizedBox(width: AppSpacing.xs),
+              if (icon != null) ...[
+                Icon(icon, size: 14, color: iconColor),
+                const SizedBox(width: AppSpacing.xs),
+              ],
               Flexible(
                 child: Text(
                   displayText,

@@ -112,9 +112,10 @@ void main() {
       expect(setClipboardCalls[1].arguments['text'], '100515/1234');
     });
 
-    testWidgets('displays arrival status and triggers onToggleArrival', (tester) async {
+    testWidgets('displays arrival status switch and triggers onToggleArrival', (tester) async {
       final nonArrived = MemoryOsoba.basic('Eva', 'Zelená');
       nonArrived.id = 2;
+      nonArrived.pohlavi = MemoryOsoba.POHLAVI_ZENA;
       nonArrived.prisel = false;
 
       bool toggled = false;
@@ -127,10 +128,15 @@ void main() {
         ),
       );
 
-      expect(find.text('Zatím nedorazil'), findsOneWidget);
-      final toggleBtn = find.byKey(const Key('ParticipantDetail_toggleArrival_button'));
-      expect(toggleBtn, findsOneWidget);
-      await tester.tap(toggleBtn);
+      // Gender-aware label for female participant
+      expect(find.text('Přítomna:'), findsOneWidget);
+
+      final toggleSwitch = find.byKey(const Key('ParticipantDetail_toggleArrival_button'));
+      expect(toggleSwitch, findsOneWidget);
+      final switchWidget = tester.widget<Switch>(toggleSwitch);
+      expect(switchWidget.value, isFalse);
+
+      await tester.tap(toggleSwitch);
       await tester.pump();
       expect(toggled, isTrue);
     });

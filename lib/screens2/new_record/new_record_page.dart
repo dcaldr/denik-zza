@@ -112,12 +112,19 @@ class NewRecordPageState extends State<NewRecordPage> {
 
   void _trackChanges() {
     // ponytail: manual date/time change alone does not trigger unsaved dialog, matches search text behavior
-    setState(() {
-      _hasUnsavedChanges = _titleController.text.trim().isNotEmpty ||
-          _temperatureController.text.trim().isNotEmpty ||
-          _descriptionController.text.trim().isNotEmpty ||
-          _poznamkaController.text.trim().isNotEmpty;
-    });
+    final originalNote = _selectedParticipant?.poznamka?.trim() ?? '';
+    final hasNoteChanged = _poznamkaController.text.trim() != originalNote;
+
+    final hasChanges = _titleController.text.trim().isNotEmpty ||
+        _temperatureController.text.trim().isNotEmpty ||
+        _descriptionController.text.trim().isNotEmpty ||
+        hasNoteChanged;
+
+    if (_hasUnsavedChanges != hasChanges) {
+      setState(() {
+        _hasUnsavedChanges = hasChanges;
+      });
+    }
   }
 
   Future<void> _loadAvailableParticipants() async {
@@ -191,6 +198,7 @@ class NewRecordPageState extends State<NewRecordPage> {
       }
       _showBirthdateInline = false;
     });
+    _trackChanges();
 
     // Načíst zdravotní data a při nalezení omezení/záznamů zobrazit varovný SnackBar
     await _loadParticipantHealthData(participant.id);
