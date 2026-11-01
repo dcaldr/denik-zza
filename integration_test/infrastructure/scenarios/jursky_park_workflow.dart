@@ -258,7 +258,40 @@ Future<void> runJurskyParkWorkflow({
       // STRATEGY: Skip manual DOB/Gender entry for most to verify Autocomplete
       // EXCEPTION: Explicitly enter for P3 and P7 to verify manual override works
       final bool manualEntry =
-          (i == 2 || i == 6); // P3 (Jan Hus), P7 (Karel IV)
+          (i == 2 || i == 6); // P3 (Jan Hus), P7 (Milada Horáková)
+
+      if (i == 6) {
+        // Phase 1: PopScope and form reset on ParticipantRegistrationPage with Karel IV
+        // Otec vlasti byl zapsán do formuláře, leč před stvrzením pečeti projevil vůli vrátit se k mostu.
+        await participantEditor.enterJmeno('Karel');
+        await participantEditor.enterPrijmeni('IV.');
+
+        // Tap AppBar back button -> intercepted by PopScope discard dialog
+        await participantEditor.tap(participantEditor.findKey('ParticipantRegistrationPage_back_button'));
+        await boundedSettle(tester);
+        expect(find.text('Neuložené změny'), findsOneWidget,
+            reason: 'PopScope discard confirmation dialog should appear on back tap with unsaved data');
+
+        // Tap 'Zrušit' -> stay on form, data preserved
+        await participantEditor.tap(find.text('Zrušit'));
+        await boundedSettle(tester);
+        expect(find.text('Neuložené změny'), findsNothing);
+        expect(participantEditor.readFieldText(participantEditor.jmenoInput), equals('Karel'));
+        expect(participantEditor.readFieldText(participantEditor.prijmeniInput), equals('IV.'));
+
+        // Tap refresh button -> clears form
+        await participantEditor.tap(participantEditor.findKey('ParticipantRegistrationPage_refresh_button'));
+        await boundedSettle(tester);
+
+        // Tap AppBar back button -> clean pop without dialog to EventDetail
+        await participantEditor.tap(participantEditor.findKey('ParticipantRegistrationPage_back_button'));
+        await boundedSettle(tester);
+        await eventDetail.verifyPageShown();
+
+        // Re-open registration page to proceed with real registration of Milada Horáková
+        await eventDetail.tapAddParticipant();
+        await participantEditor.waitForFormReady();
+      }
 
       await runParticipantRegistrationScenario(
         participantEditor: participantEditor,
@@ -378,6 +411,17 @@ Future<void> runJurskyParkWorkflow({
       participants: jurskyParkParticipants,
       intakeOrder: intakeOrder,
       jaraDatasetIndex: jaraDatasetIndex,
+      onSelectParticipant: (p, intake) async {
+        if (p.jmeno == 'Věra' && p.prijmeni == 'Čáslavská') {
+          // Phase 2B: Interactive arrival progress badge & 'Kdo ještě nepřišel' dialog selection
+          // Expediční počítadlo odhalilo zbývající hříšníky a umožnilo zápis gymnastky přímo ze seznamu.
+          final veraId = await dbHelpers.getParticipantId('Věra', 'Čáslavská');
+          await intake.openNotArrivedDialog();
+          await intake.selectParticipantFromNotArrivedDialog(veraId);
+          return true;
+        }
+        return false;
+      },
       onJaraCancelVerify: (p) async {
         // Verify DB didn't save anything on cancel
         await dbHelpers.verifyParticipantDoesNotExist(
@@ -392,6 +436,31 @@ Future<void> runJurskyParkWorkflow({
         await verifyIntakeSave(p, true);
 
         // F1 Verification: Po příchodu mistra Cimrmana stav povýšen na 8 přítomných ze 16
+        await intake.verifyArrivalProgress(8, 16);
+
+        // Phase 2A: Arrival reversal (Bug #5) on Jára Cimrman (8/16 -> 7/16 -> 8/16)
+        // Mistr Cimrman zaevidován dříve, než dokončil průzkum tábořiště. Po stornu spatřen za latrínami.
+        await intake.selectParticipant('${p.jmeno} ${p.prijmeni}');
+        await intake.verifyArrivalReversalButton(isReversal: true, isFemale: false);
+        await intake.tapSaveAndArrived();
+        await dbHelpers.waitForArrivalStatusPersisted(
+          jmeno: p.jmeno,
+          prijmeni: p.prijmeni,
+          expectedArrived: false,
+        );
+        await intake.waitForFormReady();
+        await intake.verifyArrivalProgress(7, 16);
+
+        // Znovu vybrat Járu a obnovit příchod (7/16 -> 8/16)
+        await intake.selectParticipant('${p.jmeno} ${p.prijmeni}');
+        await intake.verifyArrivalReversalButton(isReversal: false, isFemale: false);
+        await intake.tapSaveAndArrived();
+        await dbHelpers.waitForArrivalStatusPersisted(
+          jmeno: p.jmeno,
+          prijmeni: p.prijmeni,
+          expectedArrived: true,
+        );
+        await intake.waitForFormReady();
         await intake.verifyArrivalProgress(8, 16);
 
         // Verify document path persistence for Jára Cimrman
@@ -420,6 +489,13 @@ Future<void> runJurskyParkWorkflow({
               jmeno: p.jmeno,
               prijmeni: p.prijmeni,
               expectedNote: 'Poznámka intake:');
+
+          // Phase 2A: Female variant reversal check on Božena Němcová ('nepřišla a uložit')
+          // Paní Božena potvrdila, že gramatika v Deníku ZZA platí i při stornu docházky.
+          await intake.selectParticipant('${p.jmeno} ${p.prijmeni}');
+          await intake.verifyArrivalReversalButton(isReversal: true, isFemale: true);
+          await intake.tapCancel();
+          await intake.waitForFormReady();
         }
 
         // Verify document path persistence for Karel, Božena, Alfons, Milada, Věra, Bedřich
@@ -629,6 +705,99 @@ Future<void> runJurskyParkWorkflow({
   });
 
   // ============================================================
+  // PHASE 2.6: PROFILE ARRIVAL SWITCH & SHORTCUT NAVIGATION
+  // ============================================================
+  logger.section('PHASE 2.6: PROFILE ARRIVAL SWITCH & SHORTCUT NAVIGATION');
+
+  await logger.step('Toggle Tomáš Masaryk Arrival on Profile', () async {
+    // Prezident Masaryk dorazil do tábora na koni dodatečně ze zcela jiného směru.
+    // Přepínač na kartě účastníka stvrdil jeho přítomnost bez unavování koně návratem k přijímacímu stolku.
+    await eventDetail.searchParticipant('Tomáš Masaryk');
+    final hasMasarykDetailButton = await eventDetail.waitForKey(
+      'ParticipantListItem_0_detailButton',
+      timeout: const Duration(seconds: 8),
+    );
+    expect(hasMasarykDetailButton, isTrue,
+        reason: 'Tomáš Masaryk should appear in search results on EventDetail');
+    await eventDetail.tapParticipantDetailButtonByIndex(0);
+    await boundedSettle(tester);
+
+    await participantDetail.verifyPageShown();
+    await participantDetail.verifyParticipantName('Tomáš Masaryk');
+
+    // Masaryk was saved with save-only (prisel: false)
+    await participantDetail.verifyArrivalSwitchState(false);
+
+    // Toggle arrival switch -> prisel: true with CenterToast feedback
+    await participantDetail.tapToggleArrival(
+      expectedToastMessage: 'Tomáš Masaryk přišel',
+    );
+    await dbHelpers.waitForArrivalStatusPersisted(
+      jmeno: 'Tomáš',
+      prijmeni: 'Masaryk',
+      expectedArrived: true,
+    );
+    await dbHelpers.verifyArrivalStatus(
+      jmeno: 'Tomáš',
+      prijmeni: 'Masaryk',
+      expectedArrived: true,
+    );
+    await participantDetail.verifyArrivalSwitchState(true);
+
+    // Update ExpectedWorldState
+    world.markArrived(3); // Index 3 = Tomáš Masaryk
+    await dbHelpers.verifyArrivedCount(16);
+
+    // Pop back to EventDetail
+    final popped = await tester.binding.handlePopRoute();
+    expect(popped, isTrue);
+    await boundedSettle(tester);
+    await eventDetail.clearSearch();
+  });
+
+  await logger.step('Shortcut Jump to NewRecordPage from Božena Němcová', () async {
+    await eventDetail.searchParticipant('Božena Němcová');
+    final hasBozenaDetailButton = await eventDetail.waitForKey(
+      'ParticipantListItem_0_detailButton',
+      timeout: const Duration(seconds: 8),
+    );
+    expect(hasBozenaDetailButton, isTrue,
+        reason: 'Božena Němcová should appear in search results on EventDetail');
+    await eventDetail.tapParticipantDetailButtonByIndex(0);
+    await boundedSettle(tester);
+
+    await participantDetail.verifyPageShown();
+    await participantDetail.verifyParticipantName('Božena Němcová');
+
+    // Tap "Nový záznam" shortcut button on detail
+    await participantDetail.tapNewRecord();
+    await boundedSettle(tester);
+
+    // Verify direct jump to NewRecordPage with Božena pre-selected
+    await newRecord.waitForKey('NewRecordPage_participantAutocomplete');
+    expect(
+      find.descendant(
+        of: newRecord.findKey('NewRecordPage_participant_header'),
+        matching: find.textContaining('Božena Němcová'),
+      ),
+      findsOneWidget,
+      reason: 'NewRecordPage should open with Božena Němcová pre-selected via detail shortcut',
+    );
+
+    // Pop back to Božena detail
+    final popToDetail = await tester.binding.handlePopRoute();
+    expect(popToDetail, isTrue);
+    await boundedSettle(tester);
+    await participantDetail.verifyPageShown();
+
+    // Pop back to EventDetail
+    final popToEvent = await tester.binding.handlePopRoute();
+    expect(popToEvent, isTrue);
+    await boundedSettle(tester);
+    await eventDetail.clearSearch();
+  });
+
+  // ============================================================
   // PHASE 2.7: First Print Setup (Printer Calibration)
   // ============================================================
   logger.section('PHASE 2.7: First Print Setup (Printer Calibration)');
@@ -751,6 +920,117 @@ Future<void> runJurskyParkWorkflow({
     await newRecord.verifyPageShown();
   });
 
+  final husTransferredRecord = jurskyParkParticipants[2].zaznamy[0]; // Jan Hus: 'Spálení sluncem'
+  final capekPrintRecord = jurskyParkParticipants[0].zaznamy[1]; // Karel Čapek: 'Nespavost'
+
+  await logger.step('Phase 3A: Form Safeguards & Record Transfer', () async {
+    // 1. Unsaved badge & PopScope on Karel Čapek
+    // Karel Čapek spěchal do tiskového střediska dříve, než stačil inkoust zaschnout.
+    // Záchytný dialog vrátil roztržitého autora k rozepsanému dramatu o robotech.
+    await newRecord.selectParticipant('Karel Čapek');
+    await newRecord.enterTitle('Rozepsané drama');
+    await newRecord.enterText(newRecord.temperatureInput, '37.4');
+    newRecord.verifyUnsavedBadgeVisible(true);
+
+    // Press cancel button -> intercepted by PopScope dialog
+    await newRecord.tapCancel();
+    await boundedSettle(tester);
+    expect(find.text('Neuložené změny'), findsOneWidget,
+        reason: 'Unsaved changes dialog should appear on cancel tap');
+
+    // Test 'Zrušit' -> stay on form, badge still visible
+    await newRecord.tap(find.text('Zrušit'));
+    await boundedSettle(tester);
+    expect(find.text('Neuložené změny'), findsNothing);
+    newRecord.verifyUnsavedBadgeVisible(true);
+
+    // Test 'Odejít' -> discard and pop
+    await newRecord.tapCancel();
+    await boundedSettle(tester);
+    expect(find.text('Neuložené změny'), findsOneWidget);
+    await newRecord.tap(find.text('Odejít'));
+    await boundedSettle(tester);
+
+    // Re-enter NewRecordPage
+    await dashboard.navigateToNewRecordPage();
+    await newRecord.waitForKey('NewRecordPage_participantAutocomplete');
+
+    // 2. Allergy warning SnackBar (Větev 2: Empty form -> Select person with allergies)
+    await newRecord.enterTitle('Akutní ošetření');
+    await newRecord.enterDescription('Rozepsaný stav před výběrem');
+    await newRecord.selectParticipant('Jan Hus');
+    await boundedSettle(tester);
+
+    expect(
+      find.text('⚠️ Účastník má evidované alergie nebo léky. Zkontrolujte prosím rozepsané ošetření.'),
+      findsOneWidget,
+      reason: 'Allergy warning SnackBar should be displayed when selecting participant with restrictions',
+    );
+
+    // Clear SnackBar and discard temporary entry
+    tester.binding.scheduleFrame();
+    final messenger = ScaffoldMessenger.of(tester.element(find.byType(Scaffold).first));
+    messenger.clearSnackBars();
+
+    await newRecord.tapCancel();
+    await boundedSettle(tester);
+    await newRecord.tap(find.text('Odejít'));
+    await boundedSettle(tester);
+
+    // Re-enter NewRecordPage for transfer test
+    await dashboard.navigateToNewRecordPage();
+    await newRecord.waitForKey('NewRecordPage_participantAutocomplete');
+
+    // 3. Transfer dialog (Větev 1: Masaryk -> Jan Hus transfer)
+    await newRecord.selectParticipant('Tomáš Masaryk');
+    await newRecord.enterTitle(husTransferredRecord.nazev);
+    await newRecord.enterDescription(husTransferredRecord.popis);
+
+    // In autocomplete, select Jan Hus while treatment is in progress
+    await newRecord.selectAutocompleteItem(newRecord.participantAutocomplete, 'Jan Hus');
+    await boundedSettle(tester);
+
+    expect(find.textContaining('Změna účastníka: Tomáš Masaryk ➔ Jan Hus'), findsOneWidget,
+        reason: 'Participant switch dialog should appear');
+    expect(newRecord.findKey('switch_dialog_cancel_button'), findsOneWidget,
+        reason: 'Switch dialog cancel button should be present');
+    expect(newRecord.findKey('switch_dialog_discard_button'), findsOneWidget,
+        reason: 'Switch dialog discard button should be present');
+    expect(newRecord.findKey('switch_dialog_transfer_button'), findsOneWidget,
+        reason: 'Switch dialog transfer button should be present');
+
+    // Choose 'Přenést ošetření na nového účastníka'
+    await newRecord.confirmSwitchTransfer();
+    await boundedSettle(tester);
+
+    // Verify Jan Hus is selected and fields retained
+    expect(
+      find.descendant(
+        of: newRecord.findKey('NewRecordPage_participant_header'),
+        matching: find.textContaining('Jan Hus'),
+      ),
+      findsOneWidget,
+    );
+    expect(newRecord.readFieldText(newRecord.titleInput), equals(husTransferredRecord.nazev));
+    expect(newRecord.readFieldText(newRecord.descriptionInput), equals(husTransferredRecord.popis));
+
+    // Save record for Jan Hus
+    await newRecord.tapSave();
+    await newRecord.waitForFormReady();
+
+    // Verify in DB: Masaryk has 0 records, Jan Hus has 1 record
+    final masarykId = await dbHelpers.getParticipantId('Tomáš', 'Masaryk');
+    final masarykRecords = await db.getRecordsByParticipantID(masarykId);
+    expect(masarykRecords, isEmpty,
+        reason: 'Tomáš Masaryk should have 0 records after transfer');
+
+    final husId = await dbHelpers.getParticipantId('Jan', 'Hus');
+    final husRecords = await db.getRecordsByParticipantID(husId);
+    expect(husRecords.length, equals(1),
+        reason: 'Jan Hus should have 1 record after transfer save');
+    expect(husRecords.first.nazev, equals(husTransferredRecord.nazev));
+  });
+
   final milada = jurskyParkParticipants[6]; // Index 6 = Milada Horáková
   final recordOrder = <int>[
     0,
@@ -780,7 +1060,15 @@ Future<void> runJurskyParkWorkflow({
   for (int round = 0; round < maxRecords; round++) {
     for (final p in orderedParticipants) {
       if (round < p.zaznamy.length) {
-        interleavedRecords.add(MapEntry(p, p.zaznamy[round]));
+        final rec = p.zaznamy[round];
+        // Exclude records already inserted in Phase 3A or to be inserted in Phase 3C
+        if (p.jmeno == 'Jan' && p.prijmeni == 'Hus' && rec.nazev == husTransferredRecord.nazev) {
+          continue;
+        }
+        if (p.jmeno == 'Karel' && p.prijmeni == 'Čapek' && rec.nazev == capekPrintRecord.nazev) {
+          continue;
+        }
+        interleavedRecords.add(MapEntry(p, rec));
       }
     }
   }
@@ -802,8 +1090,8 @@ Future<void> runJurskyParkWorkflow({
       () async {
     await dashboard.navigateToIntakeForm();
     await dashboard.waitForKey('IntakeForm_personSearch_input');
-    // F1 Verification: 15 přítomných ze 16 (Tomáš Masaryk byl uložen bez příchodu)
-    await intake.verifyArrivalProgress(15, 16);
+    // F1 Verification: Všech 16 účastníků dorazilo (Tomáš Masaryk potvrzen v Fázi 2.6)
+    await intake.verifyArrivalProgress(16, 16);
     await dashboard.navigateToNewRecordPage();
     await newRecord.waitForKey('NewRecordPage_participantAutocomplete');
   });
@@ -823,17 +1111,6 @@ Future<void> runJurskyParkWorkflow({
     await createRecordBatch(batch3);
   });
 
-  await logger.step('Verify All Records Inserted', () async {
-    for (final p in jurskyParkParticipants) {
-      if (p.zaznamy.isEmpty) continue;
-      final id = await dbHelpers.getParticipantId(p.jmeno, p.prijmeni);
-      await dbHelpers.verifyRecords(
-        participantId: id,
-        expectedRecords: p.zaznamy,
-      );
-    }
-  });
-
   await logger.step('Verify Record Temperatures (Smetana & Dvořák)', () async {
     final smetanaId = await dbHelpers.getParticipantId('Bedřich', 'Smetana');
     await dbHelpers.verifyRecordTemperature(
@@ -848,6 +1125,57 @@ Future<void> runJurskyParkWorkflow({
       recordName: 'Stesk po Novém světě',
       expectedTemperature: 38.5,
     );
+
+    // Phase 3B UI verification: Bedřich Smetana (37,5 °C)
+    // Deník ZZA striktně odmítá cizácké tečky v tělesných teplotách. Mistr Smetana má poctivých 37,5 °C s čárkou.
+    final smetanaRecords = await db.getRecordsByParticipantID(smetanaId);
+    final uchoRecord = smetanaRecords.firstWhere((r) => r.nazev == 'Infekce ucha');
+    await newRecord.selectParticipant('Bedřich Smetana');
+    await boundedSettle(tester);
+
+    // Compact badge check
+    newRecord.verifyTemperatureBadgeInHistory(
+      recordId: uchoRecord.idZaznamu,
+      expectedText: '37,5 °C',
+      expanded: false,
+    );
+
+    // Expand record -> verify expanded badge
+    await newRecord.tap(newRecord.findKey('NewRecordHistory_toggle_${uchoRecord.idZaznamu}'));
+    await boundedSettle(tester);
+    newRecord.verifyTemperatureBadgeInHistory(
+      recordId: uchoRecord.idZaznamu,
+      expectedText: '37,5 °C',
+      expanded: true,
+    );
+    // Collapse back
+    await newRecord.tap(newRecord.findKey('NewRecordHistory_toggle_${uchoRecord.idZaznamu}'));
+    await boundedSettle(tester);
+
+    // Phase 3B UI verification: Antonín Dvořák (38,5 °C)
+    final dvorakRecords = await db.getRecordsByParticipantID(dvorakId);
+    final dvorakRecord = dvorakRecords.firstWhere((r) => r.nazev == 'Stesk po Novém světě');
+    await newRecord.selectParticipant('Antonín Dvořák');
+    await boundedSettle(tester);
+
+    // Compact badge check
+    newRecord.verifyTemperatureBadgeInHistory(
+      recordId: dvorakRecord.idZaznamu,
+      expectedText: '38,5 °C',
+      expanded: false,
+    );
+
+    // Expand record -> verify expanded badge
+    await newRecord.tap(newRecord.findKey('NewRecordHistory_toggle_${dvorakRecord.idZaznamu}'));
+    await boundedSettle(tester);
+    newRecord.verifyTemperatureBadgeInHistory(
+      recordId: dvorakRecord.idZaznamu,
+      expectedText: '38,5 °C',
+      expanded: true,
+    );
+    // Collapse back
+    await newRecord.tap(newRecord.findKey('NewRecordHistory_toggle_${dvorakRecord.idZaznamu}'));
+    await boundedSettle(tester);
   });
 
   await logger.step('Print from NewRecordPage (Karel Čapek)', () async {
@@ -855,7 +1183,29 @@ Future<void> runJurskyParkWorkflow({
     await newRecord.selectParticipant(
       '${printTarget.jmeno} ${printTarget.prijmeni}',
     );
+
+    // Phase 3C: Draft treatment and tap print to trigger unsaved dialog
+    // Karel Čapek chtěl tisknout dřív, než inkoust zaschl. Dialog zabránil ztrátě rukopisu.
+    await newRecord.enterTitle(capekPrintRecord.nazev);
+    await newRecord.enterDescription(capekPrintRecord.popis);
+
     await newRecord.tapPrintFull();
+    await boundedSettle(tester);
+    expect(find.text('Neuložený záznam'), findsOneWidget,
+        reason: 'Unsaved record dialog should appear before printing');
+
+    // Test 'Zrušit' -> stay on form, record unsaved
+    await newRecord.tap(find.text('Zrušit'));
+    await boundedSettle(tester);
+    expect(find.text('Neuložený záznam'), findsNothing);
+
+    // Tap print again -> choose 'Uložit a tisknout'
+    await newRecord.tapPrintFull();
+    await boundedSettle(tester);
+    expect(find.text('Neuložený záznam'), findsOneWidget);
+
+    await newRecord.confirmSaveAndPrint();
+    await boundedSettle(tester);
 
     await personMode.verifyPageShown();
 
@@ -899,6 +1249,17 @@ Future<void> runJurskyParkWorkflow({
             'Expected 3 captured PDFs (2 calibration + 1 NewRecordPage print)');
     expect(capture.capturedPdfs.last.name, contains('Osoba_'),
         reason: 'PDF name should contain participant ID pattern');
+  });
+
+  await logger.step('Verify All Records Inserted', () async {
+    for (final p in jurskyParkParticipants) {
+      if (p.zaznamy.isEmpty) continue;
+      final id = await dbHelpers.getParticipantId(p.jmeno, p.prijmeni);
+      await dbHelpers.verifyRecords(
+        participantId: id,
+        expectedRecords: p.zaznamy,
+      );
+    }
   });
 
   await logger.step('Navigate to Print Center', () async {

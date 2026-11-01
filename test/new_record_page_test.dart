@@ -4,6 +4,7 @@ import 'package:denik_zza/screens2/new_record/new_record_page.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
 import 'package:denik_zza/database/database_wrapper.dart';
 import 'setup_templates/hardcoded_setup.dart';
+import 'utils/widget_test_helpers.dart';
 
 void main() {
   group('NewRecordPage Widget Tests', () {
@@ -223,7 +224,6 @@ void main() {
           ..id = 1
           ..datumNarozeni =
               DateTime(2000, 1, 1); // Add birthdate to show age icon
-
         await tester.pumpWidget(createWidgetWithParticipant(participant));
         await tester.pumpAndSettle();
 
@@ -310,16 +310,13 @@ void main() {
       testWidgets('must handle narrow screen widths gracefully',
           (WidgetTester tester) async {
         // Set narrow screen size
-        await tester.binding.setSurfaceSize(const Size(400, 800));
+        setTestViewport(tester, size: const Size(400, 800));
 
         await tester.pumpWidget(createTestableWidget());
         await tester.pumpAndSettle();
 
         expect(tester.takeException(), isNull,
             reason: 'UI must adapt to narrow screens without overflow');
-
-        // Reset to default size
-        await tester.binding.setSurfaceSize(null);
       });
     });
 

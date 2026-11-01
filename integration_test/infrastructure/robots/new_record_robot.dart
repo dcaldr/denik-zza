@@ -287,4 +287,59 @@ class NewRecordRobot extends BaseRobot {
       reason: 'History record expansion state mismatch',
     );
   }
+
+  Finder get unsavedBadge => find.text('Neuloženo');
+  Finder get unsavedBadgeIcon => find.byIcon(Icons.warning_amber);
+
+  /// Verifies whether the "Neuloženo" badge and warning icon are visible in the header.
+  void verifyUnsavedBadgeVisible(bool visible) {
+    if (visible) {
+      expect(unsavedBadge, findsOneWidget,
+          reason: 'Badge "Neuloženo" should be visible in header');
+      expect(unsavedBadgeIcon, findsOneWidget,
+          reason: 'Warning icon (Icons.warning_amber) should be visible in header');
+    } else {
+      expect(unsavedBadge, findsNothing,
+          reason: 'Badge "Neuloženo" should NOT be visible in header');
+      expect(unsavedBadgeIcon, findsNothing,
+          reason: 'Warning icon (Icons.warning_amber) should NOT be visible in header');
+    }
+  }
+
+  /// Verifies temperature badge text in history list.
+  void verifyTemperatureBadgeInHistory({
+    required int recordId,
+    required String expectedText,
+    bool expanded = false,
+  }) {
+    final keyName = expanded
+        ? 'RecordListItem_expandedTemperatureBadge_$recordId'
+        : 'RecordListItem_temperatureBadge_$recordId';
+    final badge = findKey(keyName);
+    expect(badge, findsOneWidget,
+        reason: 'Temperature badge $keyName should be visible in history');
+    expect(
+      find.descendant(of: badge, matching: find.text(expectedText)),
+      findsOneWidget,
+      reason: 'Temperature badge $keyName should contain text "$expectedText"',
+    );
+  }
+
+  /// Confirms transferring clinical notes to a new participant in the switch dialog.
+  Future<void> confirmSwitchTransfer() async {
+    final transferButton = findKey('switch_dialog_transfer_button');
+    expect(transferButton, findsOneWidget,
+        reason: 'Switch dialog transfer button should be present');
+    await tap(transferButton, settle: false);
+    await pumpSettleOrTimeout();
+  }
+
+  /// Confirms "Uložit a tisknout" in the unsaved record dialog before printing.
+  Future<void> confirmSaveAndPrint() async {
+    final saveAndPrintBtn = find.text('Uložit a tisknout');
+    expect(saveAndPrintBtn, findsOneWidget,
+        reason: '"Uložit a tisknout" button should be present in unsaved record dialog');
+    await tap(saveAndPrintBtn, settle: false);
+    await pumpSettleOrTimeout();
+  }
 }

@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'base_robot.dart';
 
@@ -34,18 +35,122 @@ class IntakeRobot extends BaseRobot {
       findKey('IntakePersonRow_arrival_progress_badge');
 
   /// Verifies the arrival progress badge shows expected [arrived] / [total] count.
-  Future<void> verifyArrivalProgress(int arrived, int total) async {
+  Future<void> verifyArrivalProgress(int arrived, int total, {Duration timeout = const Duration(seconds: 5)}) async {
     expect(arrivalProgressBadge, findsOneWidget,
         reason: 'Arrival progress badge should be visible on intake form');
+    final counterFinder = find.descendant(
+      of: arrivalProgressBadge,
+      matching: find.textContaining('$arrived / $total'),
+    );
+    final isMatched = await waitForCondition(
+      () => counterFinder.evaluate().isNotEmpty,
+      timeout: timeout,
+      pollInterval: const Duration(milliseconds: 50),
+    );
     expect(
-      find.descendant(
-        of: arrivalProgressBadge,
-        matching: find.textContaining('$arrived / $total'),
-      ),
-      findsOneWidget,
+      isMatched,
+      isTrue,
       reason:
           'Arrival counter should show $arrived / $total arrived participants',
     );
+  }
+
+  /// Verifies the arrival reversal button state (Bug #5).
+  ///
+  /// When [isReversal] is true:
+  /// - Button text: [isFemale] ? 'nepřišla a uložit' : 'nepřišel a uložit'
+  /// - Button icon: Icons.remove_circle_outline
+  ///
+  /// When [isReversal] is false:
+  /// - Button text: [isFemale] ? 'uložit a přišla' : 'uložit a přišel'
+  /// - Button icon: Icons.check_circle
+  Future<void> verifyArrivalReversalButton({
+    required bool isReversal,
+    bool isFemale = false,
+  }) async {
+    await ensureFormViewVisible();
+    final expectedText = isReversal
+        ? (isFemale ? 'nepřišla a uložit' : 'nepřišel a uložit')
+        : (isFemale ? 'uložit a přišla' : 'uložit a přišel');
+    final expectedIcon =
+        isReversal ? Icons.remove_circle_outline : Icons.check_circle;
+
+    expect(saveAndArrivedButton, findsOneWidget,
+        reason: 'Save and arrived button should be present');
+    expect(
+      find.descendant(
+        of: saveAndArrivedButton,
+        matching: find.text(expectedText),
+      ),
+      findsOneWidget,
+      reason: 'Save and arrived button text should be "$expectedText"',
+    );
+    expect(
+      find.descendant(
+        of: saveAndArrivedButton,
+        matching: find.byIcon(expectedIcon),
+      ),
+      findsOneWidget,
+      reason: 'Save and arrived button icon should be $expectedIcon',
+    );
+  }
+
+  Finder get notArrivedDialogCloseButton =>
+      findKey('IntakePersonRow_notArrivedDialog_closeButton');
+
+  /// Opens the "Kdo ještě nepřišel" dialog by tapping the arrival progress badge.
+  Future<void> openNotArrivedDialog() async {
+    await ensureFormViewVisible();
+    await tap(arrivalProgressBadge);
+    await pumpSettleOrTimeout();
+    expect(findKey('IntakePersonRow_notArrivedDialog'), findsOneWidget,
+        reason: 'Not arrived dialog should be displayed');
+    expect(
+      find.textContaining('Kdo ještě nepřišel'),
+      findsOneWidget,
+      reason: 'Not arrived dialog title should contain "Kdo ještě nepřišel"',
+    );
+  }
+
+  /// Closes the "Kdo ještě nepřišel" dialog using its close button.
+  Future<void> closeNotArrivedDialog() async {
+    expect(notArrivedDialogCloseButton, findsOneWidget,
+        reason: 'Not arrived dialog close button should be present');
+    await tap(notArrivedDialogCloseButton);
+    await pumpSettleOrTimeout();
+    expect(findKey('IntakePersonRow_notArrivedDialog'), findsNothing,
+        reason: 'Not arrived dialog should be dismissed');
+  }
+
+  /// Selects a participant from the "Kdo ještě nepřišel" dialog.
+  Future<void> selectParticipantFromNotArrivedDialog(int participantId) async {
+    final itemFinder = findKey('IntakePersonRow_notArrivedItem_$participantId');
+    if (itemFinder.evaluate().isEmpty) {
+      await tester.scrollUntilVisible(
+        itemFinder,
+        50.0,
+        scrollable: find.descendant(
+          of: findKey('IntakePersonRow_notArrivedDialog'),
+          matching: find.byType(Scrollable),
+        ),
+      );
+    }
+    expect(itemFinder, findsOneWidget,
+        reason: 'Participant item with ID $participantId should exist in not arrived dialog');
+    await tap(itemFinder);
+    await pumpSettleOrTimeout();
+
+    // Wait for form to populate with selected person's data
+    final populated = await waitForCondition(
+      () => readFieldText(findKey('ParticipantRegistrationForm_prijmeni_input')).trim().isNotEmpty,
+      timeout: const Duration(seconds: 3),
+      pollInterval: const Duration(milliseconds: 50),
+    );
+    if (!populated) {
+      throw StateError(
+        'IntakeRobot: Form did not populate after selecting participant ID $participantId from dialog',
+      );
+    }
   }
 
   /// Taps "uložit a přišel" button (save and mark as arrived).

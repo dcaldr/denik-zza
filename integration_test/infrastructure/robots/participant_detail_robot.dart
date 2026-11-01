@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'base_robot.dart';
 import '../diagnostics/diagnostics.dart' as diagnostics;
@@ -22,13 +23,41 @@ class ParticipantDetailRobot extends BaseRobot {
   Iterable<ScreenCheckpoint> get screenCheckpoints => [
         ScreenCheckpoint('ParticipantDetail personal info section', find.text('Osobní údaje')),
         ScreenCheckpoint('ParticipantDetail edit button', editButton),
-        ScreenCheckpoint('ParticipantDetail new record button', newRecordButton),
+        ScreenCheckpoint('ParticipantDetail arrival switch', arrivalSwitch),
       ];
 
   // Action buttons
   Finder get editButton => findKey('ParticipantDetail_edit_button');
   Finder get newRecordButton => findKey('ParticipantDetail_newRecord_button');
   Finder get printButton => findKey('ParticipantDetail_print_button');
+  Finder get arrivalSwitch =>
+      findKey('ParticipantDetail_toggleArrival_button');
+
+  /// Verifies the arrival switch state on participant detail page.
+  Future<void> verifyArrivalSwitchState(bool expected) async {
+    expect(arrivalSwitch, findsOneWidget,
+        reason: 'Arrival switch should be visible on participant detail');
+    final switchWidget = tester.widget<Switch>(arrivalSwitch);
+    expect(switchWidget.value, equals(expected),
+        reason: 'Arrival switch value should be $expected');
+  }
+
+  /// Taps the arrival switch, optionally asserts CenterToast message, and waits for settling.
+  Future<void> tapToggleArrival({String? expectedToastMessage}) async {
+    expect(arrivalSwitch, findsOneWidget,
+        reason: 'Arrival switch should be visible before toggling');
+    await tap(arrivalSwitch, settle: false);
+    await tester.pump();
+    if (expectedToastMessage != null) {
+      expect(
+        find.text(expectedToastMessage),
+        findsOneWidget,
+        reason:
+            'CenterToast should show "$expectedToastMessage" upon arrival toggle',
+      );
+    }
+    await pumpSettleOrTimeout();
+  }
 
   /// Verifies the page is shown with participant info section.
   Future<void> verifyPageShown() async {

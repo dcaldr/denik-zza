@@ -55,6 +55,9 @@ Future<void> runProcessIntakeScenario({
   /// during intake. When false, the scenario will use the same
   /// `selectParticipant` path as the protected E2E test.
   bool useAutocompleteForScreenshot = true,
+  /// Optional hook to customize how a participant is selected in the intake form.
+  /// If provided and returns true, bypasses the default autocomplete selection.
+  Future<bool> Function(TestParticipant, IntakeRobot)? onSelectParticipant,
 }) async {
   for (int turn = 0; turn < intakeOrder.length; turn++) {
     final i = intakeOrder[turn];
@@ -92,37 +95,44 @@ Future<void> runProcessIntakeScenario({
       continue;
     }
 
-    if (i == 1 && onScreenshot != null && useAutocompleteForScreenshot) {
-      // Custom autocomplete flow for Božena Němcová to capture suggestions dropdown open state
-      final fullName = '${p.jmeno} ${p.prijmeni}';
-      final searchReady = await intake.waitForKey(
-        'IntakeForm_personSearch_input',
-        timeout: const Duration(seconds: 5),
-      );
-      if (!searchReady) {
-        throw StateError('IntakeRobot: Search field not found within timeout');
-      }
+    bool handled = false;
+    if (onSelectParticipant != null) {
+      handled = await onSelectParticipant(p, intake);
+    }
 
-      await tester.tap(intake.personSearchInput);
-      await tester.enterText(intake.personSearchInput, 'Bože');
-      final suggestionVisible = await intake.waitForText(
-        fullName,
-        timeout: const Duration(seconds: 3),
-        pollInterval: const Duration(milliseconds: 50),
-      );
-      if (!suggestionVisible) {
-        throw StateError(
-          'IntakeRobot: autocomplete suggestion "$fullName" not visible in time',
+    if (!handled) {
+      if (i == 1 && onScreenshot != null && useAutocompleteForScreenshot) {
+        // Custom autocomplete flow for Božena Němcová to capture suggestions dropdown open state
+        final fullName = '${p.jmeno} ${p.prijmeni}';
+        final searchReady = await intake.waitForKey(
+          'IntakeForm_personSearch_input',
+          timeout: const Duration(seconds: 5),
         );
+        if (!searchReady) {
+          throw StateError('IntakeRobot: Search field not found within timeout');
+        }
+
+        await tester.tap(intake.personSearchInput);
+        await tester.enterText(intake.personSearchInput, 'Bože');
+        final suggestionVisible = await intake.waitForText(
+          fullName,
+          timeout: const Duration(seconds: 3),
+          pollInterval: const Duration(milliseconds: 50),
+        );
+        if (!suggestionVisible) {
+          throw StateError(
+            'IntakeRobot: autocomplete suggestion "$fullName" not visible in time',
+          );
+        }
+
+        // 12. suggestions dropdown open
+        await onScreenshot('10_intake_form_autocomplete_open', 'NewIntakeFormImprovedScreen');
+
+        await tester.tap(find.text(fullName).last);
+        await boundedSettle(tester);
+      } else {
+        await intake.selectParticipant('${p.jmeno} ${p.prijmeni}');
       }
-
-      // 12. suggestions dropdown open
-      await onScreenshot('10_intake_form_autocomplete_open', 'NewIntakeFormImprovedScreen');
-
-      await tester.tap(find.text(fullName).last);
-      await boundedSettle(tester);
-    } else {
-      await intake.selectParticipant('${p.jmeno} ${p.prijmeni}');
     }
 
     if (onParticipantLoaded != null) {
