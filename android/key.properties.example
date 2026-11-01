@@ -1,0 +1,23 @@
+# =============================================================================
+# Deník ZZA - Volitelná šablona pro Android Release podpis (key.properties)
+# =============================================================================
+#
+# BEZPEČNOSTNÍ UPOZORNĚNÍ:
+# Ukládání hesel v čistém textu do souboru se NEDOPORUČUJE!
+# Lepší a bezpečnější cesta je nepoužívat soubor key.properties a místo toho:
+#
+# 1. Nastavit proměnnou prostředí v terminálu před sestavením:
+#      $env:KEYSTORE_PASSWORD = "moje_heslo"
+#      make release
+#
+# 2. Nebo nechat Gradle otevřít grafický dialog (Swing dialog), kde heslo
+#    zadáte bezpečně do paměti a na disk se nezapíše nic.
+#
+# Pokud přesto potřebujete lokální soubor pro automatizaci, zkopírujte tento
+# soubor jako 'android/key.properties' (soubor je chráněn v .gitignore):
+#
+# storePassword=vase_heslo_keystoru
+# keyPassword=vase_heslo_klice
+# keyAlias=upload
+# storeFile=upload-keystore.jks
+# =============================================================================

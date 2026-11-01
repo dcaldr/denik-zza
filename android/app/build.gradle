@@ -1,3 +1,10 @@
+import java.awt.GraphicsEnvironment
+import javax.swing.JPasswordField
+import javax.swing.JOptionPane
+import javax.swing.JLabel
+import javax.swing.JPanel
+import java.awt.GridLayout
+
 plugins {
     id "com.android.application"
     id "dev.flutter.flutter-gradle-plugin"
@@ -21,6 +28,109 @@ if (flutterVersionName == null) {
     flutterVersionName = '1.0'
 }
 
+def findKeystoreFile() {
+    def candidates = [
+        rootProject.file('upload-keystore.jks'),
+        file('upload-keystore.jks'),
+        rootProject.file('app/upload-keystore.jks')
+    ]
+    for (def candidate : candidates) {
+        if (candidate.exists()) {
+            return candidate
+        }
+    }
+    return null
+}
+
+def resolveKeystorePassword() {
+    def envPass = System.getenv('KEYSTORE_PASSWORD') ?: System.getenv('ANDROID_KEYSTORE_PASSWORD')
+    if (envPass != null && !envPass.trim().isEmpty()) {
+        return envPass.trim()
+    }
+
+    def keyPropertiesFile = rootProject.file('key.properties')
+    if (keyPropertiesFile.exists()) {
+        def props = new Properties()
+        keyPropertiesFile.withReader('UTF-8') { reader -> props.load(reader) }
+        def filePass = props.getProperty('storePassword')
+        if (filePass != null && !filePass.trim().isEmpty()) {
+            return filePass.trim()
+        }
+    }
+
+    if (!GraphicsEnvironment.isHeadless()) {
+        try {
+            def passwordField = new JPasswordField(24)
+            def panel = new JPanel(new GridLayout(2, 1, 0, 8))
+            panel.add(new JLabel("Zadejte heslo pro Android Release Keystore (upload-keystore.jks):"))
+            panel.add(passwordField)
+
+            def option = JOptionPane.showConfirmDialog(
+                null,
+                panel,
+                "Deník ZZA - Podpis Release Balíčku",
+                JOptionPane.OK_CANCEL_OPTION,
+                JOptionPane.QUESTION_MESSAGE
+            )
+
+            if (option == JOptionPane.OK_OPTION) {
+                def entered = new String(passwordField.getPassword())
+                if (!entered.trim().isEmpty()) {
+                    return entered.trim()
+                }
+            }
+        } catch (Exception ignored) {
+            // Fallback if GUI dialog is unsupported in current environment
+        }
+    }
+    return null
+}
+
+def resolveKeyPassword(String storePassword) {
+    def envKeyPass = System.getenv('KEY_PASSWORD') ?: System.getenv('ANDROID_KEY_PASSWORD')
+    if (envKeyPass != null && !envKeyPass.trim().isEmpty()) {
+        return envKeyPass.trim()
+    }
+
+    def keyPropertiesFile = rootProject.file('key.properties')
+    if (keyPropertiesFile.exists()) {
+        def props = new Properties()
+        keyPropertiesFile.withReader('UTF-8') { reader -> props.load(reader) }
+        def fileKeyPass = props.getProperty('keyPassword')
+        if (fileKeyPass != null && !fileKeyPass.trim().isEmpty()) {
+            return fileKeyPass.trim()
+        }
+    }
+
+    return storePassword
+}
+
+def resolveKeyAlias() {
+    def envAlias = System.getenv('KEY_ALIAS') ?: System.getenv('ANDROID_KEY_ALIAS')
+    if (envAlias != null && !envAlias.trim().isEmpty()) {
+        return envAlias.trim()
+    }
+
+    def keyPropertiesFile = rootProject.file('key.properties')
+    if (keyPropertiesFile.exists()) {
+        def props = new Properties()
+        keyPropertiesFile.withReader('UTF-8') { reader -> props.load(reader) }
+        def fileAlias = props.getProperty('keyAlias')
+        if (fileAlias != null && !fileAlias.trim().isEmpty()) {
+            return fileAlias.trim()
+        }
+    }
+
+    return 'upload'
+}
+
+def isReleaseRequested = gradle.startParameter.taskNames.any { taskName ->
+    taskName.toLowerCase().contains('release') || taskName.toLowerCase().contains('bundle')
+}
+
+def releaseKeystore = findKeystoreFile()
+def isReleaseSigningConfigured = false
+
 android {
     namespace "com.github.dcaldr.denik_zza"
     compileSdkVersion flutter.compileSdkVersion
@@ -36,21 +146,61 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId "com.github.dcaldr.denik_zza"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://docs.flutter.dev/deployment/android#reviewing-the-gradle-build-configuration.
         minSdkVersion flutter.minSdkVersion
         targetSdkVersion flutter.targetSdkVersion
         versionCode flutterVersionCode.toInteger()
         versionName flutterVersionName
     }
 
+    signingConfigs {
+        release {
+            if (isReleaseRequested) {
+                if (releaseKeystore != null) {
+                    def storePassword = resolveKeystorePassword()
+                    if (storePassword != null) {
+                        storeFile releaseKeystore
+                        storePassword storePassword
+                        keyAlias resolveKeyAlias()
+                        keyPassword resolveKeyPassword(storePassword)
+                        isReleaseSigningConfigured = true
+                    } else {
+                        throw new GradleException(
+                            "\n================================================================================\n" +
+                            "[CHYBA PODPISU] Byl nalezen 'upload-keystore.jks', ale nebylo zadáno heslo.\n" +
+                            "Sestavení přerušeno, aby nedošlo k nechtěnému vytvoření nepodepsaného balíčku.\n" +
+                            "Nastavte proměnnou prostředí \$env:KEYSTORE_PASSWORD nebo zadejte heslo v dialogu.\n" +
+                            "================================================================================\n"
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig signingConfigs.debug
+            if (isReleaseSigningConfigured) {
+                signingConfig signingConfigs.release
+            } else {
+                signingConfig signingConfigs.debug
+                if (isReleaseRequested && releaseKeystore == null) {
+                    logger.warn("""
+********************************************************************************
+*                                                                              *
+*  [VAROVÁNÍ / POZOR] RELEASE BUILD JE PODEPSÁN POUZE DEBUG KLÍČEM!            *
+*                                                                              *
+*  Nebyl nalezen 'upload-keystore.jks'.                                        *
+*  Výsledný balíček (.apk / .aab) je podepsán VÝVOJÁŘSKÝM KLÍČEM Androidu.    *
+*  GOOGLE PLAY ANI OSTRÉ PROSTŘEDÍ TENTO BALÍČEK NEPŘIJME!                     *
+*                                                                              *
+*  Pro ostrý podpis:                                                           *
+*  Vygenerujte 'android/upload-keystore.jks' a nastavte \$env:KEYSTORE_PASSWORD *
+*                                                                              *
+********************************************************************************
+""")
+                }
+            }
         }
     }
 }
@@ -68,4 +218,3 @@ kotlin {
 dependencies {
     debugImplementation 'com.android.tools.studio.leakcanary:leakcanary:1.0.0'
 }
-

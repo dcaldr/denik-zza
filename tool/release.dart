@@ -343,6 +343,12 @@ Future<void> _packageZip(_AppVersion version) async {
 
 Future<void> _packageApk(_AppVersion version) async {
   stdout.writeln('-> Kopírování Android APK (všech architektur)...');
+  if (!_hasAndroidKeystore()) {
+    stdout.writeln('   ******************************************************************');
+    stdout.writeln('   [VAROVÁNÍ] Chybí android/upload-keystore.jks!');
+    stdout.writeln('   APK balíčky jsou podepsány pouze DEBUG klíčem Androidu.');
+    stdout.writeln('   ******************************************************************');
+  }
   final apkDir = Directory('build/app/outputs/flutter-apk');
   if (!apkDir.existsSync()) {
     stderr.writeln('[CHYBA] Složka ${apkDir.path} nebyla nalezena.');
@@ -379,6 +385,13 @@ Future<void> _packageAab(_AppVersion version) async {
   if (!src.existsSync()) {
     stderr.writeln('[CHYBA] Nebyl nalezen soubor: ${src.path}');
     exit(1);
+  }
+  if (!_hasAndroidKeystore()) {
+    stdout.writeln('   ******************************************************************');
+    stdout.writeln('   [POZOR / VAROVÁNÍ] Chybí android/upload-keystore.jks!');
+    stdout.writeln('   Tento AAB balíček je podepsán pouze DEBUG klíčem!');
+    stdout.writeln('   GOOGLE PLAY TENTO BALÍČEK NEPŘIJME (není určen pro distribuci)!');
+    stdout.writeln('   ******************************************************************');
   }
   final dst = File('dist/denik-zza-v${version.semver}.aab');
   src.copySync(dst.path);
@@ -460,11 +473,13 @@ Future<void> _generateManifest(_AppVersion version) async {
     }
   }
 
+  final hasKeystore = _hasAndroidKeystore();
   final manifest = {
     'version': version.raw,
     'semver': version.semver,
     'git_commit': await _getGitCommit(),
     'built_at': DateTime.now().toUtc().toIso8601String(),
+    'android_signing': hasKeystore ? 'release_upload_key' : 'DEBUG_FALLBACK_NOT_FOR_STORE',
     'artifacts': artifacts,
     'metrics': metrics,
   };
@@ -478,6 +493,11 @@ Future<void> _generateManifest(_AppVersion version) async {
 // =============================================================================
 // HELPERS
 // =============================================================================
+
+bool _hasAndroidKeystore() {
+  return File('android/upload-keystore.jks').existsSync() ||
+      File('android/app/upload-keystore.jks').existsSync();
+}
 
 Future<String> _sha256(File file) async {
   if (Platform.isWindows) {
@@ -556,7 +576,11 @@ Future<void> _checkAvailable(_AppVersion version) async {
   // 3. Android
   stdout.writeln('\n[Android]');
   stdout.writeln('  - Sideload APK:         [DOSTUPNÉ]');
-  stdout.writeln('  - Google Play AAB:      [PŘIPRAVENO] (vyžaduje podpisový klíč keystore)');
+  if (_hasAndroidKeystore()) {
+    stdout.writeln('  - Google Play AAB:      [PŘIPRAVENO] (nalezen android/upload-keystore.jks)');
+  } else {
+    stdout.writeln('  - Google Play AAB:      [VAROVÁNÍ - CHYBÍ KLÍČ] (chybí android/upload-keystore.jks, release bude podepsán pouze DEBUG klíčem)');
+  }
 
   // 4. Web
   stdout.writeln('\n[Web]');
