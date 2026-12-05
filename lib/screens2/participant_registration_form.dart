@@ -91,6 +91,11 @@ class ParticipantRegistrationFormState
   bool _zpusobilost = false;
   bool _bezinfekcnost = false;
 
+  // Baseline snapshot for dirty-state detection (avoids false positives on existing persons)
+  Map<String, String> _initialTexts = const {};
+  bool _initialZpusobilost = false;
+  bool _initialBezinfekcnost = false;
+
   // Restrictions and medications logic
   // Lazily assigned in initState — may be injected by parent.
   late final MemoryOmezeniLogic _omezeniLogic;
@@ -135,11 +140,23 @@ class ParticipantRegistrationFormState
     widget.onValidate?.call(validateForm);
   }
 
-  /// Whether user has entered any unsaved participant data into text fields or checkboxes.
+  void _captureInitialSnapshot() {
+    _initialTexts = {
+      for (final e in _controllers.entries) e.key: e.value.text.trim(),
+    };
+    _initialZpusobilost = _zpusobilost;
+    _initialBezinfekcnost = _bezinfekcnost;
+  }
+
+  /// Whether user has modified any participant field or checkbox compared to initial state.
   bool get hasUnsavedChanges {
-    return _zpusobilost ||
-        _bezinfekcnost ||
-        _controllers.values.any((c) => c.text.trim().isNotEmpty);
+    if (_zpusobilost != _initialZpusobilost ||
+        _bezinfekcnost != _initialBezinfekcnost) {
+      return true;
+    }
+    return _controllers.entries.any(
+      (e) => e.value.text.trim() != (_initialTexts[e.key] ?? ''),
+    );
   }
 
   void clearFields() {
@@ -150,6 +167,7 @@ class ParticipantRegistrationFormState
     // Reset checkbox values
     _zpusobilost = false;
     _bezinfekcnost = false;
+    _captureInitialSnapshot();
 
     // Reset restrictions
     _participantService.resetRestrictions(
@@ -237,6 +255,7 @@ class ParticipantRegistrationFormState
     // Initialize checkbox values
     _zpusobilost = osoba.zpusobilost ?? false;
     _bezinfekcnost = osoba.bezinfekcnost ?? false;
+    _captureInitialSnapshot();
   }
 
   @override

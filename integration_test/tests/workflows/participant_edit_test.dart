@@ -42,7 +42,10 @@ Future<void> _navigateToKarelEdit({
   AppLogger.l.i('[ParticipantEdit] Verifying EventDetail');
   await eventDetail.verifyPageShown();
 
-  AppLogger.l.i('[ParticipantEdit] Opening Karel Čapek detail (index 0)');
+  AppLogger.l.i('[ParticipantEdit] Opening Karel Čapek detail');
+  await eventDetail.searchParticipant(
+    '${jurskyParkParticipants[0].jmeno} ${jurskyParkParticipants[0].prijmeni}',
+  );
   await eventDetail.tapParticipantDetailButtonByIndex(0);
 
   AppLogger.l.i('[ParticipantEdit] Tapping Edit');
@@ -562,7 +565,6 @@ void main() {
         );
 
         // Verify Karel was created with initial data
-        await participantDetail.verifyPageShown();
         await dbHelpers.verifyParticipantExists(
           jmeno: karel.jmeno,
           prijmeni: karel.prijmeni,
@@ -571,9 +573,8 @@ void main() {
         // STEP 2: Edit FIRST set of fields (address, phone, note)
         AppLogger.l.i(
             '[DeepEdit] STEP 2: Editing address, phone, note (first batch)');
-        await participantDetail.tapEdit();
         const firstAddress = 'Praha 2, Řeznická 1';
-        const firstPhone = '555111111';
+        const firstPhone = '+420555111111';
         const firstNote = 'First edit - participant notes';
         await participantEditor.enterAdresa(firstAddress);
         await participantEditor.enterTelefonRodice(firstPhone);
@@ -710,12 +711,13 @@ void main() {
         expect(eventFound, isTrue);
         await dashboard.selectEvent(seededEventId);
 
-        AppLogger.l.i('[ContactDeep] Opening Božena detail (index 1)');
+        AppLogger.l.i('[ContactDeep] Opening Božena detail');
         await eventDetail.verifyPageShown();
-        await eventDetail.tapParticipantDetailButtonByIndex(1);
+        await eventDetail.searchParticipant('Božena Němcová');
+        await eventDetail.tapParticipantDetailButtonByIndex(0);
         await participantDetail.tapEdit();
 
-        const bozenafamily = ('Božena', 'Německá');
+        const bozenafamily = ('Božena', 'Němcová');
 
         // STEP 1: Add parent name only
         AppLogger.l.i('[ContactDeep] STEP 1: Adding parent name');
@@ -736,7 +738,7 @@ void main() {
         AppLogger.l.i('[ContactDeep] STEP 2: Adding email, phone');
         await participantDetail.tapEdit();
         const parentEmail = 'matilda@example.com';
-        const parentPhone = '733444555';
+        const parentPhone = '+420733444555';
         await participantEditor.enterEmailRodice(parentEmail);
         await participantEditor.enterTelefonRodice(parentPhone);
         await participantEditor.tapSubmit(

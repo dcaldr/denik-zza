@@ -85,26 +85,8 @@ class DriftDatabaseConnector implements DatabaseInterface {
           '[Database] addOsobaAndReturnId called without current event; skipping insert');
       return null;
     }
-    int? insCompId;
-    if (osoba.zdravotniPojistovna != null &&
-        osoba.zdravotniPojistovna!.trim().isNotEmpty) {
-      insCompId = await _driftDatabase
-          .getInsuranceCompanyIDbyName(osoba.zdravotniPojistovna);
-    }
 
-    // Only create insurance company if the name is not empty/null
-    if (insCompId == null &&
-        osoba.zdravotniPojistovna != null &&
-        osoba.zdravotniPojistovna!.trim().isNotEmpty) {
-      await _driftDatabase.addInsuranceCompany(InsuranceCompaniesCompanion(
-        name: Value(osoba.zdravotniPojistovna!),
-      ));
-      // Update insCompId after creating the insurance company
-      insCompId = await _driftDatabase
-          .getInsuranceCompanyIDbyName(osoba.zdravotniPojistovna);
-    }
-    // If insurance company name is empty/null, insCompId remains null
-    ///Now a function
+    // _toParticipantsCompanion resolves/creates insurance company if needed.
     // ParticipantsCompanion c = ParticipantsCompanion(
     //   firstName: Value(osoba.jmeno),
     //   lastName: Value(osoba.prijmeni),
@@ -600,17 +582,26 @@ class DriftDatabaseConnector implements DatabaseInterface {
     });
   }
 
+  Future<int?> _resolveOrCreateInsuranceCompanyId(String? name) async {
+    final trimmed = name?.trim();
+    if (trimmed == null || trimmed.isEmpty) return null;
+
+    var insCompId = await _driftDatabase.getInsuranceCompanyIDbyName(trimmed);
+    if (insCompId == null) {
+      await _driftDatabase.addInsuranceCompany(InsuranceCompaniesCompanion(
+        name: Value(trimmed),
+      ));
+      insCompId = await _driftDatabase.getInsuranceCompanyIDbyName(trimmed);
+    }
+    return insCompId;
+  }
+
   /// Translators from MemoryOsoba, MemoryZaznam, MemoryAction to Drift Companions
   /// TODO: rewrite to use MemoryX directly as db companion (
-    Future<ParticipantsCompanion> _toParticipantsCompanion(
+  Future<ParticipantsCompanion> _toParticipantsCompanion(
       MemoryOsoba osoba, int currentEventId) async {
-    // Get insurance company ID, but only if name is not empty
-    int? insCompId;
-    if (osoba.zdravotniPojistovna != null &&
-        osoba.zdravotniPojistovna!.trim().isNotEmpty) {
-      insCompId = await _driftDatabase
-          .getInsuranceCompanyIDbyName(osoba.zdravotniPojistovna);
-    }
+    final insCompId =
+        await _resolveOrCreateInsuranceCompanyId(osoba.zdravotniPojistovna);
 
     return ParticipantsCompanion(
       firstName: Value(osoba.jmeno),

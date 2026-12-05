@@ -56,9 +56,9 @@ void main() {
     expect(find.text('Všechny akce'), findsOneWidget);
     AppLogger.l.d('Title Found');
 
-    // 5. Verify we are at least on a screen with a Scaffold
-    AppLogger.l.d('Checking for ListView');
-    expect(find.byType(ListView), findsOneWidget); // EventList uses ListView
+    // 5. Verify empty state is displayed when no events exist
+    AppLogger.l.d('Checking for EventList_empty');
+    expect(find.byKey(const Key('EventList_empty')), findsOneWidget);
     AppLogger.l.d('Sanity Check Complete');
   });
 }

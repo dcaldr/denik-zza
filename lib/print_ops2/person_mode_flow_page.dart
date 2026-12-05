@@ -31,6 +31,7 @@ class _PersonAndModeFlowPageState extends State<PersonAndModeFlowPage> {
     super.initState();
     if (widget.initialParticipant != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
         final ctrl = context.read<PrintCenterController>();
         ctrl.selectParticipant(widget.initialParticipant!);
         if (widget.initialMode != null) {

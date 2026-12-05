@@ -174,6 +174,13 @@ void main() {
         await drawer.open();
         await drawer.smartSettle();
 
+        final filtr = find.byKey(const Key('AppDrawer_filtr'));
+        if (filtr.evaluate().isNotEmpty) {
+          await tester.ensureVisible(filtr);
+          await tester.tap(filtr);
+          await drawer.smartSettle();
+        }
+
         // Verify intake item IS enabled
         final intakeItem = find.byKey(const Key('AppDrawer_intake_form'));
         expect(

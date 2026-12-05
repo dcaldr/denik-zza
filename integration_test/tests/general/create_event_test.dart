@@ -7,6 +7,7 @@ import 'package:denik_zza/utils/app_logger.dart';
 
 import '../../infrastructure/robots/event_list_robot.dart';
 import '../../infrastructure/robots/event_editor_robot.dart';
+import '../../infrastructure/robots/event_detail_robot.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -49,16 +50,11 @@ void main() {
     AppLogger.l.d('Submitting');
     await eventEditor.submit();
 
-    // 7. Verify Dashboard has new event
-    AppLogger.l.d('Verifying New Event');
-    await dashboard.verifyPageShown();
-    await dashboard.pumpSettleOrTimeout();
-    try {
-      await dashboard.verifyEventPresent('Test Turnus 2024');
-    } catch (e) {
-      AppLogger.l.e('Event not found: $e');
-      rethrow;
-    }
+    // 7. Verify ActionDetail opens for the new event
+    AppLogger.l.d('Verifying New Event Detail');
+    final eventDetail = EventDetailRobot(tester);
+    await eventDetail.verifyPageShown();
+    expect(find.text('Test Turnus 2024'), findsOneWidget);
 
     AppLogger.l.d('Test Complete');
   });

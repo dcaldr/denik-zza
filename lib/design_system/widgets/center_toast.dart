@@ -58,8 +58,8 @@ class CenterToast {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (entry.mounted) {
           entry.remove();
+          entry.dispose();
         }
-        entry.dispose();
       });
       return;
     }
@@ -68,8 +68,8 @@ class CenterToast {
     Future.delayed(duration + const Duration(milliseconds: 200), () {
       if (entry.mounted) {
         entry.remove();
+        entry.dispose();
       }
-      entry.dispose();
     });
   }
 }

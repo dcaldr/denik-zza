@@ -165,6 +165,7 @@ void main() {
       expect(saved.potvrzeniPath!.isNotEmpty, isTrue,
           reason: 'Document path should not be empty after save');
 
+      await boundedSettle(tester);
       final handled = await tester.binding.handlePopRoute();
       expect(handled, isTrue,
           reason: 'Intake should pop back to EventDetail after save');
@@ -402,6 +403,7 @@ void main() {
       expect(saved.zpusobilost, isTrue);
 
       // Reopen
+      await boundedSettle(tester);
       final handled = await tester.binding.handlePopRoute();
       expect(handled, isTrue);
       await boundedSettle(tester);
