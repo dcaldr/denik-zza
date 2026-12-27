@@ -13,7 +13,25 @@ void main() {
 
   final master = File(masterPath).readAsStringSync();
   final full = _showBackground(master);
-  final inkscape = Platform.isWindows ? 'inkscape.com' : 'inkscape';
+  final inkscape = _findInkscape();
+  if (inkscape == null) {
+    final requiredOutputs = [
+      '$outDir/icon_full_1024.png',
+      '$outDir/icon_foreground_432.png',
+      '$outDir/icon_foreground_1024.png',
+      '$outDir/icon_macos_1024.png',
+      '$outDir/icon_store_512.png',
+      for (final n in sizes) '$outDir/sizes/icon_full_$n.png',
+    ];
+    if (requiredOutputs.every((p) => File(p).existsSync())) {
+      stdout.writeln(
+          '[SKIP] Inkscape nebyl nalezen; pouzivam existujici vygenerovane ikony.');
+      return;
+    }
+    stderr.writeln(
+        '[ERROR] Inkscape nebyl nalezen na PATH ani ve standardnich slozkach a ikony chybi.');
+    exit(1);
+  }
   final tmp = Directory.systemTemp.createTempSync('icon_export_');
   try {
     String write(String name, String content) =>
@@ -97,6 +115,37 @@ String _macosCanvas(String full) {
     RegExp(r'<rect(\s+style="display:inline;fill:#1e88e5)'),
     (m) => '<rect rx="$radius" ry="$radius"${m[1]}',
   );
+}
+
+String? _findInkscape() {
+  final cmd = Platform.isWindows ? 'inkscape.com' : 'inkscape';
+  try {
+    final check = Process.runSync(
+      Platform.isWindows ? 'where' : 'which',
+      [cmd],
+    );
+    if (check.exitCode == 0) {
+      final first = (check.stdout as String)
+          .split(RegExp(r'[\r\n]+'))
+          .firstWhere((l) => l.trim().isNotEmpty, orElse: () => '');
+      if (first.isNotEmpty) return first.trim();
+    }
+  } catch (_) {}
+
+  if (Platform.isWindows) {
+    final candidates = [
+      r'D:\Program Files\Inkscape\bin\inkscape.com',
+      r'C:\Program Files\Inkscape\bin\inkscape.com',
+      if (Platform.environment['ProgramFiles'] != null)
+        '${Platform.environment['ProgramFiles']}\\Inkscape\\bin\\inkscape.com',
+      if (Platform.environment['LOCALAPPDATA'] != null)
+        '${Platform.environment['LOCALAPPDATA']}\\Programs\\Inkscape\\bin\\inkscape.com',
+    ];
+    for (final c in candidates) {
+      if (File(c).existsSync()) return c;
+    }
+  }
+  return null;
 }
 
 void _export(String inkscape, String svg, String out, int width) {

@@ -175,12 +175,14 @@ class _CenterToastWidgetState extends State<_CenterToastWidget>
                       size: 28,
                     ),
                     SizedBox(width: AppSpacing.m),
-                    Text(
-                      widget.message,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.greyIcon,
+                    Flexible(
+                      child: Text(
+                        widget.message,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.greyIcon,
+                        ),
                       ),
                     ),
                   ],

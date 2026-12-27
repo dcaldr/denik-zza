@@ -150,6 +150,7 @@ Future<void> runProcessIntakeScenario({
           await intake.ensureFormViewVisible();
         }
         await intake.tapSaveAndArrived();
+        await intake.waitForFormReady();
         await onParticipantSaved(p, true);
         break;
       case 2: // P3 Jan Hus
@@ -157,10 +158,12 @@ Future<void> runProcessIntakeScenario({
           TestRestriction.omezeni('Kontrola slunečního krému provedena'),
         );
         await intake.tapSaveAndArrived();
+        await intake.waitForFormReady();
         await onParticipantSaved(p, true);
         break;
       case 3: // P4 Tomáš
         await intake.tapSave();
+        await intake.waitForFormReady();
         await onParticipantSaved(p, false);
         break;
       case 6: // P7 Milada
@@ -171,10 +174,12 @@ Future<void> runProcessIntakeScenario({
           await onParticipantLoaded(p, intake);
         }
         await intake.tapSaveAndArrived();
+        await intake.waitForFormReady();
         await onParticipantSaved(p, true);
         break;
       default:
         await intake.tapSaveAndArrived();
+        await intake.waitForFormReady();
         await onParticipantSaved(p, true);
     }
   }

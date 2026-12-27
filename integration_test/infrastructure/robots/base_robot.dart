@@ -385,6 +385,9 @@ class BaseRobot {
     if (autoScroll) {
       await ensureVisible(finder);
     }
+    if (!isHittable(finder)) {
+      throw TestFailure(diagnoseInteractionFailure(finder, 'tap'));
+    }
     final shouldSettle = settle ?? !isFastMode;
     await tester.tap(finder);
     if (shouldSettle) {
@@ -557,9 +560,12 @@ class BaseRobot {
     }
 
     // Tap the suggestion (use .last to get the dropdown, not the input echo).
-    // autoScroll is off: the overlay is positioned by the field, and scrolling
-    // a half-open overlay is what makes this tap miss on device.
-    await tap(find.text(targetText).last, settle: false, autoScroll: false);
+    // Scroll only if the option is obscured (e.g. by Android soft keyboard).
+    final optionFinder = find.text(targetText).last;
+    if (!isHittable(optionFinder)) {
+      await ensureVisible(optionFinder);
+    }
+    await tap(optionFinder, settle: false, autoScroll: false);
 
     // Wait for dropdown to close and value to populate
     await smartSettle();
