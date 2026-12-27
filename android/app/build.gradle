@@ -128,6 +128,7 @@ def isReleaseRequested = gradle.startParameter.taskNames.any { taskName ->
     taskName.toLowerCase().contains('release') || taskName.toLowerCase().contains('bundle')
 }
 
+def allowDebugSigning = System.getenv('ALLOW_DEBUG_SIGNING') == '1'
 def releaseKeystore = findKeystoreFile()
 def isReleaseSigningConfigured = false
 
@@ -155,7 +156,7 @@ android {
 
     signingConfigs {
         release {
-            if (isReleaseRequested) {
+            if (isReleaseRequested && !allowDebugSigning) {
                 if (releaseKeystore != null) {
                     def storePassword = resolveKeystorePassword()
                     if (storePassword != null) {
@@ -184,7 +185,7 @@ android {
                 signingConfig signingConfigs.release
             } else {
                 signingConfig signingConfigs.debug
-                if (isReleaseRequested && releaseKeystore == null) {
+                if (isReleaseRequested && (releaseKeystore == null || allowDebugSigning)) {
                     logger.warn("""
 ********************************************************************************
 *                                                                              *

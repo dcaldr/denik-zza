@@ -338,7 +338,10 @@ Future<void> _packageMsix(_AppVersion version) async {
   }
 
   final src = File('build/windows/x64/runner/Release/denik_zza.msix');
-  final dst = File('dist/DenikZZA_v${version.semver}.msix');
+  final outName = allowTestCert
+      ? 'TEST_ONLY_DenikZZA_v${version.semver}.msix'
+      : 'DenikZZA_v${version.semver}.msix';
+  final dst = File('dist/$outName');
   src.copySync(dst.path);
   stdout.writeln('[OK] MSIX: ${dst.path}');
 }
@@ -370,12 +373,15 @@ Future<void> _packageZip(_AppVersion version) async {
 
 Future<void> _packageApk(_AppVersion version) async {
   stdout.writeln('-> Kopírování Android APK (všech architektur)...');
-  if (!_hasAndroidKeystore()) {
+  final allowDebugSigning = Platform.environment['ALLOW_DEBUG_SIGNING'] == '1';
+  final isDebugSigned = allowDebugSigning || !_hasAndroidKeystore();
+  if (isDebugSigned) {
     stdout.writeln('   ******************************************************************');
-    stdout.writeln('   [VAROVÁNÍ] Chybí android/upload-keystore.jks!');
-    stdout.writeln('   APK balíčky jsou podepsány pouze DEBUG klíčem Androidu.');
+    stdout.writeln('   [VAROVÁNÍ] ${allowDebugSigning ? "ALLOW_DEBUG_SIGNING=1" : "Chybí android/upload-keystore.jks"}!');
+    stdout.writeln('   APK balíčky jsou podepsány pouze DEBUG klíčem Androidu (TEST_ONLY).');
     stdout.writeln('   ******************************************************************');
   }
+  final prefix = isDebugSigned ? 'TEST_ONLY_' : '';
   final apkDir = Directory('build/app/outputs/flutter-apk');
   if (!apkDir.existsSync()) {
     stderr.writeln('[CHYBA] Složka ${apkDir.path} nebyla nalezena.');
@@ -385,16 +391,16 @@ Future<void> _packageApk(_AppVersion version) async {
   // 1. Universal APK
   final uniSrc = File('${apkDir.path}/app-release.apk');
   if (uniSrc.existsSync()) {
-    final dst = File('dist/denik-zza-v${version.semver}.apk');
+    final dst = File('dist/${prefix}denik-zza-v${version.semver}.apk');
     uniSrc.copySync(dst.path);
     stdout.writeln('   [OK] Univerzální APK: ${dst.path}');
   }
 
   // 2. Split per ABI APKs
   final splits = [
-    ('app-arm64-v8a-release.apk', 'dist/denik-zza-v${version.semver}-arm64-v8a.apk'),
-    ('app-armeabi-v7a-release.apk', 'dist/denik-zza-v${version.semver}-armeabi-v7a.apk'),
-    ('app-x86_64-release.apk', 'dist/denik-zza-v${version.semver}-x86_64.apk'),
+    ('app-arm64-v8a-release.apk', 'dist/${prefix}denik-zza-v${version.semver}-arm64-v8a.apk'),
+    ('app-armeabi-v7a-release.apk', 'dist/${prefix}denik-zza-v${version.semver}-armeabi-v7a.apk'),
+    ('app-x86_64-release.apk', 'dist/${prefix}denik-zza-v${version.semver}-x86_64.apk'),
   ];
 
   for (final (srcName, dstPath) in splits) {
@@ -413,14 +419,17 @@ Future<void> _packageAab(_AppVersion version) async {
     stderr.writeln('[CHYBA] Nebyl nalezen soubor: ${src.path}');
     exit(1);
   }
-  if (!_hasAndroidKeystore()) {
+  final allowDebugSigning = Platform.environment['ALLOW_DEBUG_SIGNING'] == '1';
+  final isDebugSigned = allowDebugSigning || !_hasAndroidKeystore();
+  if (isDebugSigned) {
     stdout.writeln('   ******************************************************************');
-    stdout.writeln('   [POZOR / VAROVÁNÍ] Chybí android/upload-keystore.jks!');
-    stdout.writeln('   Tento AAB balíček je podepsán pouze DEBUG klíčem!');
+    stdout.writeln('   [POZOR / VAROVÁNÍ] ${allowDebugSigning ? "ALLOW_DEBUG_SIGNING=1" : "Chybí android/upload-keystore.jks"}!');
+    stdout.writeln('   Tento AAB balíček je podepsán pouze DEBUG klíčem (TEST_ONLY)!');
     stdout.writeln('   GOOGLE PLAY TENTO BALÍČEK NEPŘIJME (není určen pro distribuci)!');
     stdout.writeln('   ******************************************************************');
   }
-  final dst = File('dist/denik-zza-v${version.semver}.aab');
+  final prefix = isDebugSigned ? 'TEST_ONLY_' : '';
+  final dst = File('dist/${prefix}denik-zza-v${version.semver}.aab');
   src.copySync(dst.path);
   stdout.writeln('[OK] Android App Bundle: ${dst.path}');
 }
@@ -507,12 +516,16 @@ Future<void> _generateManifest(_AppVersion version) async {
   }
 
   final hasKeystore = _hasAndroidKeystore();
+  final allowDebugSigning = Platform.environment['ALLOW_DEBUG_SIGNING'] == '1';
+  final allowTestCert = Platform.environment['MSIX_ALLOW_TEST_CERT'] == '1';
+  final isTestBuild = allowDebugSigning || allowTestCert;
   final manifest = {
     'version': version.raw,
     'semver': version.semver,
     'git_commit': await _getGitCommit(),
     'built_at': DateTime.now().toUtc().toIso8601String(),
-    'android_signing': hasKeystore ? 'release_upload_key' : 'DEBUG_FALLBACK_NOT_FOR_STORE',
+    'build_type': isTestBuild ? 'TEST_ONLY_DO_NOT_DISTRIBUTE' : 'release',
+    'android_signing': (hasKeystore && !allowDebugSigning) ? 'release_upload_key' : 'DEBUG_FALLBACK_NOT_FOR_STORE',
     'artifacts': artifacts,
     'metrics': metrics,
   };

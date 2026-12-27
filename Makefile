@@ -42,7 +42,7 @@ else
     TEST_REPORTER := failures-only
 endif
 
-.PHONY: help check check-available clean release release-available manifest icons \
+.PHONY: help check check-available clean release release-available release-test manifest icons \
         bench-e2e-windows bench-e2e-android bench-e2e-linux \
         windows-all windows-inno windows-msix windows-zip \
         android-all android-apk android-aab web linux-wsl linux-all
@@ -54,6 +54,7 @@ help:
 	@echo   make check-available    - Overi kody a vypise stav vsech dostupnych toolchainu
 	@echo   make icons              - Vygeneruje ikony pro vsechny platformy (vcetne multi-res Windows ICO)
 	@echo   make release            - Sestavi vsechny lokalne dostupne platformy + manifest
+	@echo   make release-test       - Testovaci pruchod celeho releasu bez hesel (TEST_ONLY_*)
 	@echo   make manifest           - Pouze prepocita SHA-256 a vygeneruje manifest z dist/
 	@echo   make bench-e2e-windows  - E2E Canary benchmark na Windows
 	@echo   make bench-e2e-android  - E2E Canary benchmark na Android zarizeni / emulatoru
@@ -174,8 +175,9 @@ $(DIST_DIR)/linux.stamp: $(STATE_DIR)/quality_gates.stamp
 ifeq ($(OS),Windows_NT)
 ifneq ($(strip $(HAS_WSL)),)
 	@echo === Kompilace Linux pres WSL ===
-	wsl bash -i -c "flutter build linux --release --analyze-size --code-size-directory=dist/metrics/linux"
+	wsl bash -i -c "flutter pub get && flutter build linux --release --analyze-size --code-size-directory=dist/metrics/linux"
 	@$(DART) run tool/release.dart package-linux-wsl
+	@flutter pub get --offline
 	@$(call TOUCH,$@)
 else
 	@echo [SKIP] WSL neni dostupne pro Linux build na Windows.
@@ -214,6 +216,14 @@ endif
 	@echo [SUCCESS] Release uspesne dokoncen v dist/
 
 release: release-available
+
+release-test:
+	@echo === TEST-ONLY RELEASE BUILD (bez produkcnich certifikatu) ===
+ifeq ($(OS),Windows_NT)
+	@set ALLOW_DEBUG_SIGNING=1&& set MSIX_ALLOW_TEST_CERT=1&& $(MAKE) clean release
+else
+	@ALLOW_DEBUG_SIGNING=1 MSIX_ALLOW_TEST_CERT=1 $(MAKE) clean release
+endif
 
 manifest:
 	@echo === Dokonceni Releasu: Manifest a Kontrolni soucty ===

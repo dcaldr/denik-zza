@@ -90,7 +90,7 @@ begin
       if SuppressibleMsgBox(
         'Přejete si smazat také zdravotnické záznamy a data Deníku ZZA uložená ve složce Dokumenty?' + #13#10 + #13#10 +
         'Zvolte "Ne", pokud si přejete data ponechat pro budoucí použití či zálohu.',
-        mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
+        mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES then
       begin
         DelTree(UserDataPath, True, True, True);
       end;
