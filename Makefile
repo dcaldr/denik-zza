@@ -4,6 +4,7 @@ ifeq ($(OS),Windows_NT)
     MKDIR = if not exist "$(subst /,\,$1)" mkdir "$(subst /,\,$1)"
     RM = if exist "$(subst /,\,$1)" del /F /Q "$(subst /,\,$1)"
     TOUCH = type nul >> "$1"
+    TOUCH_NOW = echo.>> "$1"
     HAS_ISCC := $(shell where iscc 2>nul)
     ifeq ($(strip $(HAS_ISCC)),)
         HAS_ISCC := $(shell if exist "%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe" echo "%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe")
@@ -22,6 +23,7 @@ else
     MKDIR = mkdir -p "$1"
     RM = rm -f "$1"
     TOUCH = touch "$1"
+    TOUCH_NOW = touch "$1"
     HAS_ISCC :=
     HAS_WSL :=
 endif
@@ -79,7 +81,7 @@ $(ICON_STAMP): $(ICON_SOURCES)
 	@$(DART) run tool/generate_web_icons.dart
 	@$(DART) run tool/generate_linux_icons.dart
 	@$(DART) run tool/check_icon_masks.dart
-	@$(call TOUCH,$@)
+	@$(call TOUCH_NOW,$@)
 
 windows/runner/resources/app_icon.ico: $(ICON_STAMP)
 	@$(DART) run tool/generate_windows_icon.dart
