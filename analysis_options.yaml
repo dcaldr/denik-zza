@@ -15,6 +15,7 @@ analyzer:
     - lib/screens/**
     - lib/print_ops/**
     - lib/main_old.dart
+    - integration_test/infrastructure/data/fixtures_bundle.g.dart
 
 
 linter:

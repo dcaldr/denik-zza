@@ -25,11 +25,10 @@ Future<void> boundedSettle(
   // A focused text field schedules a frame on every cursor blink, so
   // hasScheduledFrame may never settle. Pump one frame in that case instead
   // of burning the full timeout (mirrors BaseRobot.pumpSettleOrTimeout).
-  final fieldFocused = isEditableTextFocused();
   final endTime = DateTime.now().add(timeout);
   do {
     await tester.pump(step);
-  } while (!fieldFocused &&
-      tester.binding.hasScheduledFrame &&
+  } while ((tester.binding.transientCallbackCount > 0 ||
+          (!isEditableTextFocused() && tester.binding.hasScheduledFrame)) &&
       DateTime.now().isBefore(endTime));
 }

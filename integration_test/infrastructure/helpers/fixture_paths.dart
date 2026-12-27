@@ -1,8 +1,11 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
+
+import '../data/fixtures_bundle.g.dart';
 
 /// Resolves a bundled test fixture to a real, readable file path on the
 /// current device.
@@ -40,7 +43,16 @@ Future<String> resolveFixturePath(String filename) async {
       byteData.buffer.asUint8List(byteData.offsetInBytes, byteData.lengthInBytes),
     );
     return sandboxPath;
-  } on Exception catch (error) {
+  } catch (error) {
+    // 4. Fallback: extract from test-only generated bundle (Android/iOS without asset bloat).
+    final bundled = bundledTestFixturesGzipBase64[filename];
+    if (bundled != null) {
+      final sandboxFile = File(sandboxPath);
+      await sandboxFile.parent.create(recursive: true);
+      await sandboxFile.writeAsBytes(gzip.decode(base64Decode(bundled)));
+      return sandboxPath;
+    }
+
     throw FileSystemException(
       'Fixture "$filename" is neither in the workspace nor bundleable as '
       '\'$assetKey\' (rootBundle.load failed: $error)',

@@ -59,9 +59,17 @@ Future<void> main(List<String> args) async {
       await _generateManifest(version);
       break;
 
+    case 'sync-fixtures':
+      _syncTestFixtures();
+      break;
+
+    case 'clear-fixtures':
+      _clearTestFixtures();
+      break;
+
     default:
       stdout.writeln('Použití: dart run tool/release.dart <command> [arg]');
-      stdout.writeln('Příkazy: check-available, version-check, bench-e2e [windows|android|linux], package-inno, package-msix, package-zip, package-apk, package-aab, package-web, package-linux-wsl, manifest');
+      stdout.writeln('Příkazy: check-available, version-check, bench-e2e [windows|android|linux], sync-fixtures, clear-fixtures, package-inno, package-msix, package-zip, package-apk, package-aab, package-web, package-linux-wsl, manifest');
       exit(1);
   }
 }
@@ -148,14 +156,20 @@ Future<void> _runE2eBenchmark(_AppVersion version, {String? target}) async {
     stdout.writeln('   Zařízení: $deviceName ($deviceId) | Typ: ${isEmulator ? "EMULÁTOR / SIMULÁTOR" : "FYZICKÉ ZAŘÍZENÍ"}');
     stdout.writeln('   Systém: $deviceSdk | Arch: $deviceArch | Verifikace: Všechny DB & UI assertions aktivní');
 
+    _syncTestFixtures();
     final sw = Stopwatch()..start();
-    final proc = await Process.start(
-      flutterCmd,
-      ['test', '-d', deviceId, testPath],
-      mode: ProcessStartMode.inheritStdio,
-      runInShell: true,
-    );
-    final exitCode = await proc.exitCode;
+    late final int exitCode;
+    try {
+      final proc = await Process.start(
+        flutterCmd,
+        ['test', '-d', deviceId, testPath],
+        mode: ProcessStartMode.inheritStdio,
+        runInShell: true,
+      );
+      exitCode = await proc.exitCode;
+    } finally {
+      _clearTestFixtures();
+    }
     sw.stop();
 
     if (exitCode != 0) {
@@ -539,6 +553,42 @@ Future<void> _generateManifest(_AppVersion version) async {
 // =============================================================================
 // HELPERS
 // =============================================================================
+
+const String _fixturesBundlePath =
+    'integration_test/infrastructure/data/fixtures_bundle.g.dart';
+
+void _syncTestFixtures() {
+  final fixturesDir = Directory('integration_test/infrastructure/data/fixtures');
+  if (!fixturesDir.existsSync()) return;
+
+  final files = fixturesDir.listSync().whereType<File>().toList()
+    ..sort((a, b) => a.path.compareTo(b.path));
+
+  final buf = StringBuffer()
+    ..writeln('// GENERATED CODE - DO NOT EDIT BY HAND.')
+    ..writeln('// Generated from integration_test/infrastructure/data/fixtures/')
+    ..writeln('const Map<String, String> bundledTestFixturesGzipBase64 = {');
+
+  for (final file in files) {
+    final name = file.uri.pathSegments.last;
+    final encoded = base64Encode(gzip.encode(file.readAsBytesSync()));
+    final escapedName = name.replaceAll("'", r"\'");
+    buf.writeln("  '$escapedName': '$encoded',");
+  }
+  buf.writeln('};');
+
+  File(_fixturesBundlePath).writeAsStringSync(buf.toString());
+  stdout.writeln('   [OK] Připraveno ${files.length} testovacích fixtur pro Android E2E.');
+}
+
+void _clearTestFixtures() {
+  File(_fixturesBundlePath).writeAsStringSync(
+    '// GENERATED CODE - DO NOT EDIT BY HAND.\n'
+    '// Populated dynamically by `dart run tool/release.dart sync-fixtures` for mobile E2E runs.\n'
+    '// Remains empty by default so release builds and desktop tests incur zero overhead.\n'
+    'const Map<String, String> bundledTestFixturesGzipBase64 = {};\n',
+  );
+}
 
 String _toWslPath(String windowsPath) {
   final normalized = windowsPath.replaceAll(r'\', '/');
