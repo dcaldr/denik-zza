@@ -60,6 +60,28 @@ class AppDatabase extends _$AppDatabase {
   @override
   int get schemaVersion => 1;
 
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (m) async {
+          await m.createAll();
+        },
+        beforeOpen: (details) async {
+          // Ensure default paramedic (id=1) exists so Records.paramedicFK=1 is valid.
+          await into(paramedics).insert(
+            ParamedicsCompanion.insert(
+              id: const Value(1),
+              firstName: 'Výchozí',
+              lastName: 'Zdravotník',
+              address: '',
+              birthDate: DateTime(1990, 1, 1),
+              phoneNumber: '',
+              username: 'default_medic',
+            ),
+            mode: InsertMode.insertOrIgnore,
+          );
+        },
+      );
+
   //==================== INSERTS ===============================================
 
   /// Insert insuranceCompanyCompanion into database

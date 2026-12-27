@@ -194,9 +194,10 @@ Future<void> _runE2eBenchmark(_AppVersion version, {String? target}) async {
     final sw = Stopwatch()..start();
     Process proc;
     if (Platform.isWindows) {
+      final wslDir = _toWslPath(Directory.current.path);
       proc = await Process.start(
         'wsl',
-        ['bash', '-c', 'cd /mnt/d/dev/my_flutter_projects/our-awesome-semestral && flutter test -d linux $testPath'],
+        ['bash', '-c', "cd '$wslDir' && flutter test -d linux $testPath"],
         mode: ProcessStartMode.inheritStdio,
         runInShell: true,
       );
@@ -304,7 +305,33 @@ Future<void> _packageInno(_AppVersion version) async {
 
 Future<void> _packageMsix(_AppVersion version) async {
   stdout.writeln('-> Balení MSIX...');
-  final res = await Process.run('dart.bat', ['run', 'msix:create', '--version', version.quadPart], runInShell: true);
+  Directory('dist').createSync(recursive: true);
+
+  final certPath = _resolveMsixCertificatePath();
+  var certPassword = Platform.environment['MSIX_CERT_PASSWORD']?.trim();
+  final allowTestCert = Platform.environment['MSIX_ALLOW_TEST_CERT'] == '1';
+
+  if (certPath != null && (certPassword == null || certPassword.isEmpty) && !allowTestCert) {
+    certPassword = _promptMsixPassword(certPath);
+  }
+
+  final args = <String>['run', 'msix:create', '--version', version.quadPart];
+  if (certPath != null && certPassword != null && certPassword.isNotEmpty) {
+    args.addAll(['--certificate-path', certPath, '--certificate-password', certPassword]);
+    stdout.writeln('   [OK] Používám vlastní MSIX certifikát: $certPath');
+  } else if (allowTestCert) {
+    stdout.writeln('   [VAROVÁNÍ] MSIX_ALLOW_TEST_CERT=1 -> používám testovací certifikát (NEVHODNÉ PRO RELEASE).');
+  } else {
+    stderr.writeln('********************************************************************');
+    stderr.writeln('[CHYBA PODPISU MSIX] Release MSIX vyžaduje váš .pfx certifikát!');
+    stderr.writeln('  1. Umístěte certifikát jako windows/msix_cert.pfx (nebo nastavte \$env:MSIX_CERT_PATH)');
+    stderr.writeln('  2. Zadejte heslo v promptu nebo nastavte \$env:MSIX_CERT_PASSWORD');
+    stderr.writeln('  (Pro čistě testovací build nastavte \$env:MSIX_ALLOW_TEST_CERT = "1")');
+    stderr.writeln('********************************************************************');
+    exit(1);
+  }
+
+  final res = await Process.run('dart.bat', args, runInShell: true);
   if (res.exitCode != 0) {
     stderr.write(res.stderr);
     exit(res.exitCode);
@@ -433,8 +460,14 @@ Future<void> _packageLinuxNative(_AppVersion version) async {
 
 Future<void> _packageLinuxWsl(_AppVersion version) async {
   stdout.writeln('-> Balení Linux Bundle přes WSL...');
+  Directory('dist').createSync(recursive: true);
+  final wslDir = _toWslPath(Directory.current.path);
   final dst = File('dist/denik-zza-v${version.semver}_linux_x64.tar.gz');
-  final res = await Process.run('wsl', ['bash', '-c', 'cd /mnt/d/dev/my_flutter_projects/our-awesome-semestral && tar -czf dist/denik-zza-v${version.semver}_linux_x64.tar.gz -C build/linux/x64/release/bundle .'], runInShell: true);
+  final res = await Process.run(
+    'wsl',
+    ['bash', '-c', "cd '$wslDir' && tar -czf dist/denik-zza-v${version.semver}_linux_x64.tar.gz -C build/linux/x64/release/bundle ."],
+    runInShell: true,
+  );
   if (res.exitCode != 0) {
     stderr.write(res.stderr);
     exit(res.exitCode);
@@ -493,6 +526,46 @@ Future<void> _generateManifest(_AppVersion version) async {
 // =============================================================================
 // HELPERS
 // =============================================================================
+
+String _toWslPath(String windowsPath) {
+  final normalized = windowsPath.replaceAll(r'\', '/');
+  final match = RegExp(r'^([A-Za-z]):/(.*)$').firstMatch(normalized);
+  if (match != null) {
+    return '/mnt/${match.group(1)!.toLowerCase()}/${match.group(2)}';
+  }
+  return normalized;
+}
+
+String? _promptMsixPassword(String certPath) {
+  if (!Platform.isWindows) return null;
+  try {
+    final res = Process.runSync(
+      'powershell',
+      [
+        '-NoProfile',
+        '-Command',
+        '\$p = Read-Host "Zadejte heslo pro MSIX PFX ($certPath)" -AsSecureString; '
+            r'$b = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($p); '
+            r'try { [Runtime.InteropServices.Marshal]::PtrToStringAuto($b) } finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($b) }',
+      ],
+    );
+    if (res.exitCode == 0) {
+      final value = (res.stdout as String).trim();
+      return value.isEmpty ? null : value;
+    }
+  } catch (_) {}
+  return null;
+}
+
+String? _resolveMsixCertificatePath() {
+  final envPath = Platform.environment['MSIX_CERT_PATH']?.trim();
+  if (envPath != null && envPath.isNotEmpty && File(envPath).existsSync()) {
+    return envPath;
+  }
+  final defaultCert = File('windows/msix_cert.pfx');
+  if (defaultCert.existsSync()) return defaultCert.path;
+  return null;
+}
 
 bool _hasAndroidKeystore() {
   return File('android/upload-keystore.jks').existsSync() ||
@@ -565,7 +638,12 @@ Future<void> _checkAvailable(_AppVersion version) async {
   // 2. Windows
   stdout.writeln('[Windows]');
   stdout.writeln('  - Portable ZIP:         [DOSTUPNÉ]');
-  stdout.writeln('  - MSIX balíček:         [DOSTUPNÉ]');
+  final msixCert = _resolveMsixCertificatePath();
+  if (msixCert != null) {
+    stdout.writeln('  - MSIX balíček:         [PŘIPRAVENO] (certifikát: $msixCert)');
+  } else {
+    stdout.writeln('  - MSIX balíček:         [CHYBÍ CERTIFIKÁT] (release vyžaduje windows/msix_cert.pfx nebo \$env:MSIX_CERT_PATH)');
+  }
   final iscc = _findIscc();
   if (iscc != null) {
     stdout.writeln('  - Inno Setup instalátor: [DOSTUPNÉ] ($iscc)');

@@ -259,9 +259,8 @@ class FileManager {
     } else {
       String newName;
       int counter = 1;
-      final extension =
-          inName.contains('.') ? inName.substring(inName.lastIndexOf('.')) : '';
-      final baseName = inName.replaceAll(extension, '');
+      final extension = path.extension(inName);
+      final baseName = path.basenameWithoutExtension(inName);
       do {
         newName = '${baseName}_${counter.toString().padLeft(3, '0')}$extension';
         FileSystemEntityType newType =
@@ -602,11 +601,22 @@ class FileManager {
     }
   }
 
+  void _validateSubfolderName(String subfolderName) {
+    if (subfolderName.contains('..') ||
+        subfolderName.contains('/') ||
+        subfolderName.contains('\\')) {
+      throw ArgumentError.value(
+        subfolderName,
+        'subfolderName',
+        'Path traversal detected in subfolderName',
+      );
+    }
+  }
+
   /// Verifies if a file exists in the specified event subfolder
   Future<bool> verifyEventFileExists(String subfolderName, String fileName) async {
     // 1. Path Traversal Shield
-    assert(!subfolderName.contains('..') && !subfolderName.contains('/') && !subfolderName.contains('\\'),
-        'Path traversal detected in subfolderName: $subfolderName');
+    _validateSubfolderName(subfolderName);
 
     if (_mode == FileManagerMode.inMemory) {
       return true; // Simple mock behavior
@@ -623,7 +633,7 @@ class FileManager {
     final expectedFile = File(filePath);
     if (await expectedFile.exists()) {
       try {
-        await expectedFile.openRead().first;
+        await expectedFile.openRead(0, 1).isEmpty;
         return true;
       } catch (e) {
         logger.e('File is not readable: ${expectedFile.path}');
@@ -636,8 +646,7 @@ class FileManager {
 
   /// Resolves the absolute path for event files, protecting internal directory structures
   String? resolveEventFilePath(String subfolderName, String filename) {
-    assert(!subfolderName.contains('..') && !subfolderName.contains('/') && !subfolderName.contains('\\'),
-        'Path traversal detected in subfolderName: $subfolderName');
+    _validateSubfolderName(subfolderName);
 
     if (_mode == FileManagerMode.inMemory) {
       return 'memory://$subfolderName/$filename';

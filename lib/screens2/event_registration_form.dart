@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:denik_zza/input/file_manager.dart';
 import 'package:denik_zza/screens2/widgets/app_drawer.dart';
 import 'package:denik_zza/screens2/widgets/custom_date_picker.dart';
@@ -85,6 +86,7 @@ class _EventRegistrationFormState extends State<EventRegistrationForm> {
           }
           return;
         }
+        Directory? createdDir;
         String? finalPath = widget.action?.domovskyAdresarPath;
         if (finalPath == null || finalPath.isEmpty) {
           final directory = await FileManager()
@@ -98,6 +100,7 @@ class _EventRegistrationFormState extends State<EventRegistrationForm> {
             );
             return;
           }
+          createdDir = directory;
           finalPath = directory.path;
         }
 
@@ -112,6 +115,13 @@ class _EventRegistrationFormState extends State<EventRegistrationForm> {
 
         if (widget.action == null) {
           final createdAction = await _eventService.createEvent(newAction);
+          if (createdAction == null && createdDir != null) {
+            try {
+              if (await createdDir.exists()) {
+                await createdDir.delete(recursive: true);
+              }
+            } catch (_) {}
+          }
           if (!mounted) return;
 
           final success = createdAction != null;
@@ -230,6 +240,7 @@ class _EventRegistrationFormState extends State<EventRegistrationForm> {
     return TextFormField(
       key: Key('EventRegistrationForm_${key}_input'),
       controller: _controllers[key],
+      maxLength: key == 'nadpis' ? 128 : null,
       decoration: InputDecoration(
         labelText: labelText,
         border: const OutlineInputBorder(),

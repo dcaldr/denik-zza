@@ -393,9 +393,10 @@ class ParticipantRegistrationFormState
 
   void guessAndFillFields(String inText) {
     if (inText.length >= 6) {
-      RodneCislo rc = RodneCislo(inText);
-      DateTime datumNarozeni = rc.getDatumNarozeni();
-      int pohlavi = rc.getPohlavi();
+      final rc = RodneCislo(inText);
+      if (!rc.hasValidFormat) return;
+      final datumNarozeni = rc.getDatumNarozeni();
+      final pohlavi = rc.getPohlavi();
       if (_controllers['datumNarozeni']!.text.isEmpty) {
         _controllers['datumNarozeni']!.text =
             DateFormat('dd.MM.yyyy').format(datumNarozeni);
@@ -705,14 +706,30 @@ class ParticipantRegistrationFormState
     return newValue;
   });
 
+  static const Map<String, int> _fieldMaxLengths = {
+    'jmeno': 64,
+    'prijmeni': 64,
+    'cisloPojisteni': 15,
+    'zdravotniPojistovna': 64,
+    'adresa': 128,
+    'jmenoRodice': 64,
+    'emailRodice': 64,
+    'telefonRodice': 13,
+  };
+
   Widget _buildTextField(String key, String labelText, String? validatorText,
       {int? maxLines = 1, int? minLines, String? hintText}) {
     final bool isRequired = MemoryOsoba.isParticipantFieldRequired(key);
     final bool isGender = key == 'pohlavi';
+    final int? maxLen = _fieldMaxLengths[key];
+    final formatters = <TextInputFormatter>[
+      if (isGender) _genderInputFormatter,
+      if (maxLen != null) LengthLimitingTextInputFormatter(maxLen),
+    ];
     return TextFormField(
       key: Key('ParticipantRegistrationForm_${key}_input'),
       controller: _controllers[key],
-      inputFormatters: isGender ? [_genderInputFormatter] : null,
+      inputFormatters: formatters.isEmpty ? null : formatters,
       onEditingComplete: isGender ? _finalizeGenderDisplay : null,
       onTapOutside: isGender ? (_) => _finalizeGenderDisplay() : null,
       decoration: InputDecoration(

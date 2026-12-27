@@ -61,8 +61,8 @@ class Paramedics extends Table {
 class Records extends Table {
   IntColumn get id => integer().autoIncrement()();
   DateTimeColumn get dateAndTime => dateTime()();
-  TextColumn get title => text().withLength(min: 0, max: 64)();
-  TextColumn get description => text().withLength(min: 0, max: 512)();
+  TextColumn get title => text().withLength(min: 0, max: 200)();
+  TextColumn get description => text().withLength(min: 0, max: 1024)();
   TextColumn get treatment => text().withLength(min: 0, max: 512).nullable()();
   BoolColumn get wasPrinted => boolean().withDefault(const Constant(false))();
   //note: přidáno
@@ -81,7 +81,7 @@ class Records extends Table {
 class AllergiesLimitations extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get description => text().withLength(min: 0, max: 1024)();
-  IntColumn get type => integer()(); // 1 - allergy, 2 - limitation // For the future
+  IntColumn get type => integer()(); // 1 - limitation, 2 - allergy
   BoolColumn get wasPrinted => boolean().withDefault( const Constant(false))();
 
   // Foreign keys

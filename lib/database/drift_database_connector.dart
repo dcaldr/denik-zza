@@ -385,7 +385,8 @@ class DriftDatabaseConnector implements DatabaseInterface {
           '[Database] updateParticipant called without current event; skipping update for participant id=$id');
       return 0;
     }
-    final c = await _toParticipantsCompanion(osoba, currentEventId);
+    final c =
+        await _toParticipantsCompanion(osoba, currentEventId, isUpdate: true);
     return _driftDatabase.updateParticipant(id, c);
   }
 
@@ -393,9 +394,13 @@ class DriftDatabaseConnector implements DatabaseInterface {
   Future<int> updateEvent(
       {int? idOverride, required MemoryAction action}) async {
     final id = idOverride ?? action.idAkce;
+    if (id == null) {
+      AppLogger.l.w('[Database] updateEvent called with null action id');
+      return 0;
+    }
     final c = _toZzaActionsCompanion(action);
 
-    return _driftDatabase.updateEvent(id!, c);
+    return _driftDatabase.updateEvent(id, c);
   }
 
   @override
@@ -599,7 +604,8 @@ class DriftDatabaseConnector implements DatabaseInterface {
   /// Translators from MemoryOsoba, MemoryZaznam, MemoryAction to Drift Companions
   /// TODO: rewrite to use MemoryX directly as db companion (
   Future<ParticipantsCompanion> _toParticipantsCompanion(
-      MemoryOsoba osoba, int currentEventId) async {
+      MemoryOsoba osoba, int currentEventId,
+      {bool isUpdate = false}) async {
     final insCompId =
         await _resolveOrCreateInsuranceCompanyId(osoba.zdravotniPojistovna);
 
@@ -613,9 +619,9 @@ class DriftDatabaseConnector implements DatabaseInterface {
       parentPhoneNumber: Value(osoba.telefonRodice),
       eligibleConfirmation: Value(osoba.zpusobilost ?? false),
       nonInfectiousConfirmation: Value(osoba.bezinfekcnost ?? false),
-      wasPrinted: const Value(false),
+      wasPrinted: isUpdate ? const Value.absent() : const Value(false),
       insuranceCompanyFK: Value(insCompId),
-      zzaActionFK: Value(currentEventId),
+      zzaActionFK: isUpdate ? const Value.absent() : Value(currentEventId),
       parentName: Value(osoba.jmenoRodice),
       parentEmail: Value(osoba.emailRodice),
       campUnit: Value(osoba.oddil),
@@ -628,8 +634,8 @@ class DriftDatabaseConnector implements DatabaseInterface {
   RecordsCompanion _toRecordsCompanion(MemoryZaznam zaznam) {
     return RecordsCompanion(
       dateAndTime: Value(zaznam.casZaznamu ?? DateTime.now()),
-      title: Value(zaznam.nazev!),
-      description: Value(zaznam.popis!),
+      title: Value(zaznam.nazev ?? ''),
+      description: Value(zaznam.popis ?? ''),
       treatment: const Value(""),
       paramedicFK: Value(zaznam.idAuthor),
       participantFK: Value(zaznam.idPacient),
@@ -734,9 +740,9 @@ class DriftDatabaseConnector implements DatabaseInterface {
     }
 
     if (lek.kdy != null || (lek.poznamkaLek != null && lek.poznamkaLek!.isNotEmpty)) {
-      final kdyStr = lek.kdy?.name ?? 'nic';
-      final poznamka = lek.poznamkaLek ?? '';
-      final rawTiming = dosageTiming ?? '';
+      final kdyStr = Uri.encodeComponent(lek.kdy?.name ?? 'nic');
+      final poznamka = Uri.encodeComponent(lek.poznamkaLek ?? '');
+      final rawTiming = Uri.encodeComponent(dosageTiming ?? '');
       dosageTiming = 'ENCODED_LEK_META:$kdyStr|$poznamka|$rawTiming';
     }
 
@@ -771,9 +777,19 @@ class DriftDatabaseConnector implements DatabaseInterface {
       final meta = dosageTiming.substring('ENCODED_LEK_META:'.length);
       final parts = meta.split('|');
       if (parts.length >= 3) {
-        final kdyStr = parts[0];
-        poznamkaLek = parts[1].isEmpty ? null : parts[1];
-        originalTiming = parts[2].isEmpty ? null : parts[2];
+        String decodeMeta(String s) {
+          try {
+            return Uri.decodeComponent(s);
+          } catch (_) {
+            return s;
+          }
+        }
+
+        final kdyStr = decodeMeta(parts[0]);
+        final decodedNote = decodeMeta(parts[1]);
+        final decodedTiming = decodeMeta(parts[2]);
+        poznamkaLek = decodedNote.isEmpty ? null : decodedNote;
+        originalTiming = decodedTiming.isEmpty ? null : decodedTiming;
         kdy = DavkaKdy.values.firstWhere(
           (e) => e.name == kdyStr,
           orElse: () => DavkaKdy.nic,

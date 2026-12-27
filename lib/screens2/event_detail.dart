@@ -161,6 +161,7 @@ class _ActionDetailState extends State<ActionDetail> with RouteAware {
   Future<void> _openEditEvent() async {
     await Navigator.push(context,
         NamedPageRoute(routeName: 'EventRegistrationFormScreen', builder: (_) => EventRegistrationForm(action: _currentAction)));
+    if (!mounted) return;
     _refreshEvent();
   }
 

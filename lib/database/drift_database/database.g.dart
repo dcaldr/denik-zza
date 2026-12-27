@@ -2120,7 +2120,7 @@ class $RecordsTable extends Records with TableInfo<$RecordsTable, Record> {
   late final GeneratedColumn<String> title = GeneratedColumn<String>(
       'title', aliasedName, false,
       additionalChecks:
-          GeneratedColumn.checkTextLength(minTextLength: 0, maxTextLength: 64),
+          GeneratedColumn.checkTextLength(minTextLength: 0, maxTextLength: 200),
       type: DriftSqlType.string,
       requiredDuringInsert: true);
   static const VerificationMeta _descriptionMeta =
@@ -2128,8 +2128,8 @@ class $RecordsTable extends Records with TableInfo<$RecordsTable, Record> {
   @override
   late final GeneratedColumn<String> description = GeneratedColumn<String>(
       'description', aliasedName, false,
-      additionalChecks:
-          GeneratedColumn.checkTextLength(minTextLength: 0, maxTextLength: 512),
+      additionalChecks: GeneratedColumn.checkTextLength(
+          minTextLength: 0, maxTextLength: 1024),
       type: DriftSqlType.string,
       requiredDuringInsert: true);
   static const VerificationMeta _treatmentMeta =
@@ -4009,8 +4009,8 @@ final class $$InsuranceCompaniesTableReferences extends BaseReferences<
   static MultiTypedResultKey<$ParticipantsTable, List<Participant>>
       _participantsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
           db.participants,
-          aliasName: $_aliasNameGenerator(
-              db.insuranceCompanies.id, db.participants.insuranceCompanyFK));
+          aliasName:
+              'insurance_companies__id__participants__insurance_company_f_k');
 
   $$ParticipantsTableProcessedTableManager get participantsRefs {
     final manager = $$ParticipantsTableTableManager($_db, $_db.participants)
@@ -4155,7 +4155,8 @@ class $$InsuranceCompaniesTableTableManager extends RootTableManager<
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (
-                    e.readTable(table),
+                    e.readTable<$InsuranceCompaniesTable, InsuranceCompany>(
+                        table),
                     $$InsuranceCompaniesTableReferences(db, table, e)
                   ))
               .toList(),
@@ -4228,8 +4229,7 @@ final class $$ZzaActionsTableReferences
   static MultiTypedResultKey<$ParticipantsTable, List<Participant>>
       _participantsRefsTable(_$AppDatabase db) =>
           MultiTypedResultKey.fromTable(db.participants,
-              aliasName: $_aliasNameGenerator(
-                  db.zzaActions.id, db.participants.zzaActionFK));
+              aliasName: 'zza_actions__id__participants__zza_action_f_k');
 
   $$ParticipantsTableProcessedTableManager get participantsRefs {
     final manager = $$ParticipantsTableTableManager($_db, $_db.participants)
@@ -4471,7 +4471,7 @@ class $$ZzaActionsTableTableManager extends RootTableManager<
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (
-                    e.readTable(table),
+                    e.readTable<$ZzaActionsTable, ZzaAction>(table),
                     $$ZzaActionsTableReferences(db, table, e)
                   ))
               .toList(),
@@ -4566,8 +4566,8 @@ final class $$ParticipantsTableReferences
   $$ParticipantsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $InsuranceCompaniesTable _insuranceCompanyFKTable(_$AppDatabase db) =>
-      db.insuranceCompanies.createAlias($_aliasNameGenerator(
-          db.participants.insuranceCompanyFK, db.insuranceCompanies.id));
+      db.insuranceCompanies.createAlias(
+          'participants__insurance_company_f_k__insurance_companies__id');
 
   $$InsuranceCompaniesTableProcessedTableManager? get insuranceCompanyFK {
     final $_column = $_itemColumn<int>('insurance_company_f_k');
@@ -4581,9 +4581,8 @@ final class $$ParticipantsTableReferences
         manager.$state.copyWith(prefetchedData: [item]));
   }
 
-  static $ZzaActionsTable _zzaActionFKTable(_$AppDatabase db) =>
-      db.zzaActions.createAlias(
-          $_aliasNameGenerator(db.participants.zzaActionFK, db.zzaActions.id));
+  static $ZzaActionsTable _zzaActionFKTable(_$AppDatabase db) => db.zzaActions
+      .createAlias('participants__zza_action_f_k__zza_actions__id');
 
   $$ZzaActionsTableProcessedTableManager get zzaActionFK {
     final $_column = $_itemColumn<int>('zza_action_f_k')!;
@@ -4599,8 +4598,7 @@ final class $$ParticipantsTableReferences
   static MultiTypedResultKey<$RecordsTable, List<Record>> _recordsRefsTable(
           _$AppDatabase db) =>
       MultiTypedResultKey.fromTable(db.records,
-          aliasName: $_aliasNameGenerator(
-              db.participants.id, db.records.participantFK));
+          aliasName: 'participants__id__records__participant_f_k');
 
   $$RecordsTableProcessedTableManager get recordsRefs {
     final manager = $$RecordsTableTableManager($_db, $_db.records)
@@ -4615,8 +4613,8 @@ final class $$ParticipantsTableReferences
       List<AllergiesLimitation>> _allergiesLimitationsRefsTable(
           _$AppDatabase db) =>
       MultiTypedResultKey.fromTable(db.allergiesLimitations,
-          aliasName: $_aliasNameGenerator(
-              db.participants.id, db.allergiesLimitations.participantFK));
+          aliasName:
+              'participants__id__allergies_limitations__participant_f_k');
 
   $$AllergiesLimitationsTableProcessedTableManager
       get allergiesLimitationsRefs {
@@ -4633,8 +4631,7 @@ final class $$ParticipantsTableReferences
   static MultiTypedResultKey<$MedicationsTable, List<Medication>>
       _medicationsRefsTable(_$AppDatabase db) =>
           MultiTypedResultKey.fromTable(db.medications,
-              aliasName: $_aliasNameGenerator(
-                  db.participants.id, db.medications.participantFK));
+              aliasName: 'participants__id__medications__participant_f_k');
 
   $$MedicationsTableProcessedTableManager get medicationsRefs {
     final manager = $$MedicationsTableTableManager($_db, $_db.medications)
@@ -5215,7 +5212,7 @@ class $$ParticipantsTableTableManager extends RootTableManager<
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (
-                    e.readTable(table),
+                    e.readTable<$ParticipantsTable, Participant>(table),
                     $$ParticipantsTableReferences(db, table, e)
                   ))
               .toList(),
@@ -5360,8 +5357,7 @@ final class $$ParamedicsTableReferences
   static MultiTypedResultKey<$RecordsTable, List<Record>> _recordsRefsTable(
           _$AppDatabase db) =>
       MultiTypedResultKey.fromTable(db.records,
-          aliasName:
-              $_aliasNameGenerator(db.paramedics.id, db.records.paramedicFK));
+          aliasName: 'paramedics__id__records__paramedic_f_k');
 
   $$RecordsTableProcessedTableManager get recordsRefs {
     final manager = $$RecordsTableTableManager($_db, $_db.records)
@@ -5568,7 +5564,7 @@ class $$ParamedicsTableTableManager extends RootTableManager<
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (
-                    e.readTable(table),
+                    e.readTable<$ParamedicsTable, Paramedic>(table),
                     $$ParamedicsTableReferences(db, table, e)
                   ))
               .toList(),
@@ -5647,8 +5643,7 @@ final class $$RecordsTableReferences
   $$RecordsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $ParamedicsTable _paramedicFKTable(_$AppDatabase db) =>
-      db.paramedics.createAlias(
-          $_aliasNameGenerator(db.records.paramedicFK, db.paramedics.id));
+      db.paramedics.createAlias('records__paramedic_f_k__paramedics__id');
 
   $$ParamedicsTableProcessedTableManager get paramedicFK {
     final $_column = $_itemColumn<int>('paramedic_f_k')!;
@@ -5662,8 +5657,7 @@ final class $$RecordsTableReferences
   }
 
   static $ParticipantsTable _participantFKTable(_$AppDatabase db) =>
-      db.participants.createAlias(
-          $_aliasNameGenerator(db.records.participantFK, db.participants.id));
+      db.participants.createAlias('records__participant_f_k__participants__id');
 
   $$ParticipantsTableProcessedTableManager get participantFK {
     final $_column = $_itemColumn<int>('participant_f_k')!;
@@ -6009,8 +6003,10 @@ class $$RecordsTableTableManager extends RootTableManager<
             participantFK: participantFK,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) =>
-                  (e.readTable(table), $$RecordsTableReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<$RecordsTable, Record>(table),
+                    $$RecordsTableReferences(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: (
               {paramedicFK = false, participantFK = false}) {
@@ -6095,9 +6091,9 @@ final class $$AllergiesLimitationsTableReferences extends BaseReferences<
   $$AllergiesLimitationsTableReferences(
       super.$_db, super.$_table, super.$_typedResult);
 
-  static $ParticipantsTable _participantFKTable(_$AppDatabase db) =>
-      db.participants.createAlias($_aliasNameGenerator(
-          db.allergiesLimitations.participantFK, db.participants.id));
+  static $ParticipantsTable _participantFKTable(_$AppDatabase db) => db
+      .participants
+      .createAlias('allergies_limitations__participant_f_k__participants__id');
 
   $$ParticipantsTableProcessedTableManager get participantFK {
     final $_column = $_itemColumn<int>('participant_f_k')!;
@@ -6292,7 +6288,8 @@ class $$AllergiesLimitationsTableTableManager extends RootTableManager<
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (
-                    e.readTable(table),
+                    e.readTable<$AllergiesLimitationsTable,
+                        AllergiesLimitation>(table),
                     $$AllergiesLimitationsTableReferences(db, table, e)
                   ))
               .toList(),
@@ -6372,8 +6369,8 @@ final class $$MedicationsTableReferences
   $$MedicationsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $ParticipantsTable _participantFKTable(_$AppDatabase db) =>
-      db.participants.createAlias($_aliasNameGenerator(
-          db.medications.participantFK, db.participants.id));
+      db.participants
+          .createAlias('medications__participant_f_k__participants__id');
 
   $$ParticipantsTableProcessedTableManager get participantFK {
     final $_column = $_itemColumn<int>('participant_f_k')!;
@@ -6579,7 +6576,7 @@ class $$MedicationsTableTableManager extends RootTableManager<
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (
-                    e.readTable(table),
+                    e.readTable<$MedicationsTable, Medication>(table),
                     $$MedicationsTableReferences(db, table, e)
                   ))
               .toList(),
@@ -6780,7 +6777,11 @@ class $$CacheTableTableManager extends RootTableManager<
             skipChangelog: skipChangelog,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<$CacheTable, CacheData>(table),
+                    BaseReferences<_$AppDatabase, $CacheTable, CacheData>(
+                        db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: null,
         ));
@@ -6902,7 +6903,11 @@ class $$VersionRunsTableTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<$VersionRunsTable, VersionRun>(table),
+                    BaseReferences<_$AppDatabase, $VersionRunsTable,
+                        VersionRun>(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: null,
         ));

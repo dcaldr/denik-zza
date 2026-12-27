@@ -174,7 +174,7 @@ $(DIST_DIR)/linux.stamp: $(STATE_DIR)/quality_gates.stamp
 ifeq ($(OS),Windows_NT)
 ifneq ($(strip $(HAS_WSL)),)
 	@echo === Kompilace Linux pres WSL ===
-	wsl bash -i -c "cd /mnt/d/dev/my_flutter_projects/our-awesome-semestral && flutter build linux --release --analyze-size --code-size-directory=dist/metrics/linux"
+	wsl bash -i -c "flutter build linux --release --analyze-size --code-size-directory=dist/metrics/linux"
 	@$(DART) run tool/release.dart package-linux-wsl
 	@$(call TOUCH,$@)
 else

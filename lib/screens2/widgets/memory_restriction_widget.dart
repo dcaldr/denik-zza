@@ -14,7 +14,7 @@ class MemoryOmezeniLogic implements LogicInterface {
   final Map<String, int> _typeByName = {};
   final List<MemoryOmezeni> _newOmezeni = [];
   final Map<String, MemoryOmezeni> _cachedOmezeniByName = {};
-  late int? pid;
+  int? pid;
 
   MemoryOmezeniLogic({DatabaseInterface? db}) : _injectedDb = db;
 
