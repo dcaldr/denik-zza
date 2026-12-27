@@ -1,7 +1,7 @@
 # Run with: dart run flutter_launcher_icons
 flutter_launcher_icons:
   # Primary global icon path (used as default across all platforms)
-  image_path: "assets/icon_creation/form_bandage_icon_full_big.png"
+  image_path: "assets/icon_creation/export/icon_full_1024.png"
 
   # Android Configuration
   android: "launcher_icon"
@@ -10,15 +10,19 @@ flutter_launcher_icons:
   # Background layer (primary blue color)
   adaptive_icon_background: "#1E88E5"
   # Foreground layer: displayed on top of background in normal mode
-  adaptive_icon_foreground: "assets/icon_creation/form_bandage_icon_proper_size_full_icon_layer.png"
+  adaptive_icon_foreground: "assets/icon_creation/export/icon_foreground_432.png"
   # Monochrome layer: used by Android 13+ when user enables Material You Themed Icons.
   # Our foreground layer is already a flat white silhouette on transparency, so it serves as both.
-  adaptive_icon_monochrome: "assets/icon_creation/form_bandage_icon_proper_size_full_icon_layer.png"
+  adaptive_icon_monochrome: "assets/icon_creation/export/icon_foreground_432.png"
   # adaptive_icon_foreground_inset: 16 # Optional: safe-zone padding percentage (default is 16)
 
   # iOS Configuration
   ios: true
   remove_alpha_ios: true # Strips transparency to meet Apple App Store submission requirements
+  # iOS 18+ dark (transparent foreground, system fills the background) and tinted (grayscale)
+  image_path_ios_dark_transparent: "assets/icon_creation/export/icon_foreground_1024.png"
+  image_path_ios_tinted_grayscale: "assets/icon_creation/export/icon_full_1024.png"
+  desaturate_tinted_to_grayscale_ios: true
 
   # Web Configuration
   web:
@@ -36,3 +40,4 @@ flutter_launcher_icons:
   # macOS Configuration (inherits root image_path)
   macos:
     generate: true
+    image_path: "assets/icon_creation/export/icon_macos_1024.png"

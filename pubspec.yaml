@@ -145,7 +145,7 @@ msix_config:
   publisher_display_name: Dan Caldr
   # MSIX disallows '_' in identity, mapped from inno_setup AppId (com.github.dcaldr.denik_zza)
   identity_name: com.github.dcaldr.denik-zza
-  logo_path: assets/icon_creation/form_bandage_icon_full_big.png
+  logo_path: assets/icon_creation/export/icon_full_1024.png
   # Matches inno_setup.iss [Languages] czech
   languages: cs-cz
   # Do not prompt or install self-signed cert into OS Trusted Root store

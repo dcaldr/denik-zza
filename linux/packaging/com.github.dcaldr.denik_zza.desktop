@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Deník ZZA
+Comment=Medical records for camp healthcare workers
+Exec=denik_zza
+Icon=com.github.dcaldr.denik_zza
+Terminal=false
+Categories=Office;Utility;
+StartupWMClass=com.github.dcaldr.denik_zza

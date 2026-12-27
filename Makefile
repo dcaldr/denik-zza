@@ -67,13 +67,24 @@ help:
 	@echo   make linux-wsl          - Linux balicek pres WSL (pokud je dostupne)
 	@echo   make clean              - Vymaze zkompilovane vystupy i checkpointy
 
-# Generování aplikačních ikon (flutter_launcher_icons pro mobil/web + multi-res ICO pro Windows)
-icons:
+# Generování aplikačních ikon ze SVG: přegeneruje se jen při změně vstupů (make -B icons vynutí)
+ICON_SOURCES := assets/icon_creation/form_bandage_icon_proper_size_full.svg flutter_launcher_icons.yaml $(wildcard tool/*icon*.dart)
+ICON_STAMP := $(STATE_DIR)/icons.stamp
+
+$(ICON_STAMP): $(ICON_SOURCES)
+	@$(call MKDIR,$(STATE_DIR))
+	@echo === Generování ikon ===
+	@$(DART) run tool/export_icons.dart
 	@$(DART) run flutter_launcher_icons
+	@$(DART) run tool/generate_web_icons.dart
+	@$(DART) run tool/generate_linux_icons.dart
+	@$(DART) run tool/check_icon_masks.dart
+	@$(call TOUCH,$@)
+
+windows/runner/resources/app_icon.ico: $(ICON_STAMP)
 	@$(DART) run tool/generate_windows_icon.dart
 
-windows/runner/resources/app_icon.ico: assets/icon_creation/form_bandage_icon_full_big.png
-	@$(DART) run tool/generate_windows_icon.dart
+icons: $(ICON_STAMP) windows/runner/resources/app_icon.ico
 
 # 1. Quality Gates (Fail-Fast, ani tuk na analyzu, drift integrace)
 $(STATE_DIR)/quality_gates.stamp: $(LIB_SOURCES) $(TEST_SOURCES) pubspec.yaml
