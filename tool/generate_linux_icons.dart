@@ -8,7 +8,9 @@ void main() {
   const root = 'linux/packaging/icons/hicolor';
 
   for (final size in [16, 22, 24, 32, 48, 64, 96, 128, 256, 512]) {
-    final source = File('$sizesDir/icon_full_$size.png');
+    final source = File(size <= 64
+        ? 'assets/icon_creation/export/sizes-small/icon_small_$size.png'
+        : '$sizesDir/icon_full_$size.png');
     final dir = Directory('$root/${size}x$size/apps')..createSync(recursive: true);
     source.copySync('${dir.path}/$appId.png');
   }

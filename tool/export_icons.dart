@@ -3,16 +3,24 @@ import 'dart:io';
 /// Renders every icon file from the master SVG with Inkscape. Each size is
 /// drawn at its own pixel count instead of downscaled from one PNG.
 ///
-/// Variants change only the background visibility, the artwork scale, or the
-/// canvas padding. The artwork itself is never edited.
+/// Each platform gets the artwork scale its own safe area allows. The artwork
+/// itself is never edited; only its scale, outline and canvas change.
 void main() {
   const masterPath = 'assets/icon_creation/form_bandage_icon_proper_size_full.svg';
   const outDir = 'assets/icon_creation/export';
-  const androidArtScale = 1.45;
-  const sizes = [16, 22, 24, 32, 48, 64, 96, 128, 180, 256, 512];
+
+  // Scales are limited by each safe area (see tool/check_icon_masks.dart).
+  const androidScale = 1.6; // adaptive foreground, safe circle 0.899
+  const androidSquash = 0.88; // document 12% shorter, keeps the bottom-left corner inside the circle
+  const maskableScale = 1.3; // web maskable, safe circle 0.8
+  const fullScale = 1.36; // iOS, macOS, Play, web, legacy Android (no mask limit)
+  const tileScale = 1.7; // Windows, Linux, favicon: no mask, art fills the tile
+  const smallStroke = 1.2; // outline added for sizes 64 px and below
+  const smallSizes = [16, 22, 24, 32, 48, 64];
+  const largeSizes = [96, 128, 256, 512];
 
   final master = File(masterPath).readAsStringSync();
-  final full = _showBackground(master);
+  final full = _variant(master, fullScale, background: true);
   final inkscape = _findInkscape();
   if (inkscape == null) {
     final requiredOutputs = [
@@ -20,8 +28,12 @@ void main() {
       '$outDir/icon_foreground_432.png',
       '$outDir/icon_foreground_1024.png',
       '$outDir/icon_macos_1024.png',
+      '$outDir/icon_maskable_1024.png',
+      '$outDir/icon_maskable_art_1024.png',
+      '$outDir/icon_apple_180.png',
       '$outDir/icon_store_512.png',
-      for (final n in sizes) '$outDir/sizes/icon_full_$n.png',
+      for (final n in largeSizes) '$outDir/sizes/icon_full_$n.png',
+      for (final n in smallSizes) '$outDir/sizes-small/icon_small_$n.png',
     ];
     if (requiredOutputs.every((p) => File(p).existsSync())) {
       stdout.writeln(
@@ -38,25 +50,36 @@ void main() {
         (File('${tmp.path}/$name')..writeAsStringSync(content)).path;
 
     final fullSvg = write('full.svg', full);
-    final androidSvg = write('android.svg', _scaleArtwork(master, androidArtScale));
     final macosSvg = write('macos.svg', _macosCanvas(full));
+    final androidSvg = write('android.svg', _scaleArtwork(master, androidScale, squash: androidSquash));
+    final maskableSvg = write('maskable.svg', _variant(master, maskableScale, background: true));
+    final maskableArtSvg = write('maskable_art.svg', _variant(master, maskableScale));
+    final iosDarkSvg = write('ios_dark.svg', _variant(master, fullScale));
+    final tileSvg = write('tile.svg', _variant(master, tileScale, background: true));
+    final smallSvg = write(
+      'small.svg',
+      _variant(master, tileScale, background: true, stroke: smallStroke),
+    );
 
     Directory('$outDir/sizes').createSync(recursive: true);
+    Directory('$outDir/sizes-small').createSync(recursive: true);
     final jobs = <(String, String, int)>[
       (fullSvg, '$outDir/icon_full_1024.png', 1024),
       (androidSvg, '$outDir/icon_foreground_432.png', 432),
-      (masterPath, '$outDir/icon_foreground_1024.png', 1024),
+      (iosDarkSvg, '$outDir/icon_foreground_1024.png', 1024),
       (macosSvg, '$outDir/icon_macos_1024.png', 1024),
-      for (final n in sizes) (fullSvg, '$outDir/sizes/icon_full_$n.png', n),
+      (maskableSvg, '$outDir/icon_maskable_1024.png', 1024),
+      (maskableArtSvg, '$outDir/icon_maskable_art_1024.png', 1024),
+      (fullSvg, '$outDir/icon_apple_180.png', 180),
+      (fullSvg, '$outDir/icon_store_512.png', 512),
+      for (final n in largeSizes) (tileSvg, '$outDir/sizes/icon_full_$n.png', n),
+      for (final n in smallSizes) (smallSvg, '$outDir/sizes-small/icon_small_$n.png', n),
     ];
     for (final (svg, out, width) in jobs) {
       _export(inkscape, svg, out, width);
     }
 
-    File('$outDir/icon_store_512.png').writeAsBytesSync(
-      File('$outDir/sizes/icon_full_512.png').readAsBytesSync(),
-    );
-    File('$outDir/icon_full.svg').writeAsStringSync(full);
+    File('$outDir/icon_full.svg').writeAsStringSync(_variant(master, tileScale, background: true));
 
     Directory('$outDir/layers').createSync(recursive: true);
     File('$outDir/layers/icon_layer_background.svg')
@@ -65,6 +88,18 @@ void main() {
   } finally {
     tmp.deleteSync(recursive: true);
   }
+}
+
+/// Artwork at [scale], optionally on the blue background and with an outline.
+String _variant(
+  String master,
+  double scale, {
+  bool background = false,
+  double stroke = 0,
+}) {
+  var svg = stroke > 0 ? _thicken(master, stroke) : master;
+  svg = _scaleArtwork(svg, scale);
+  return background ? _showBackground(svg) : svg;
 }
 
 String _showBackground(String svg) {
@@ -79,8 +114,9 @@ String _showBackground(String svg) {
 String _hideArtwork(String svg) =>
     svg.replaceFirst('id="layer1"', 'id="layer1" style="display:none"');
 
-/// Scales the artwork group about the canvas centre (114.3 / 2).
-String _scaleArtwork(String svg, double scale) {
+/// Scales the artwork group about the canvas centre (114.3 / 2). [squash]
+/// scales the height on top of [scale].
+String _scaleArtwork(String svg, double scale, {double squash = 1}) {
   const centre = 114.3 / 2;
   final matrix = RegExp(r'id="layer1"\s+transform="matrix\(([^)]*)\)"');
   final match = matrix.firstMatch(svg);
@@ -90,12 +126,22 @@ String _scaleArtwork(String svg, double scale) {
   }
   final v = match.group(1)!.split(',').map(double.parse).toList();
   final a = v[0] * scale;
+  final d = a * squash;
   final e = centre * (1 - scale) + scale * v[4];
-  final f = centre * (1 - scale) + scale * v[5];
+  final f = centre * (1 - scale * squash) + scale * squash * v[5];
   return svg.replaceFirst(
     matrix,
-    'id="layer1" transform="matrix($a,0,0,$a,$e,$f)"',
+    'id="layer1" transform="matrix($a,0,0,$d,$e,$f)"',
   );
+}
+
+/// Adds an outline of the artwork colour, so strokes thicken and the bandage
+/// dots close up at small sizes.
+String _thicken(String svg, double width) {
+  final stroke = 'stroke:#f9f9f9;stroke-width:$width;stroke-linejoin:round';
+  return svg
+      .replaceFirst('stroke-width:0.420009', stroke)
+      .replaceFirst('stroke-width:0.181324', stroke);
 }
 
 /// Apple macOS grid: an 824 px rounded square with a 100 px transparent margin

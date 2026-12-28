@@ -2,27 +2,42 @@ import 'dart:io';
 import 'package:image/image.dart' as img;
 
 /// Writes the web icon set from the per-size renders: favicon.png (32),
-/// favicon.ico (16/32/48), favicon.svg and apple-touch-icon.png (180).
-/// Must run after flutter_launcher_icons, which overwrites favicon.png at 16 px.
+/// favicon.ico (16/32/48), favicon.svg, apple-touch-icon.png (180) and the
+/// maskable manifest icons (192/512, artwork at the maskable scale).
+/// Must run after flutter_launcher_icons, which overwrites these files.
 void main() {
-  const sizesDir = 'assets/icon_creation/export/sizes';
-  const svgPath = 'assets/icon_creation/export/icon_full.svg';
+  const smallDir = 'assets/icon_creation/export/sizes-small';
+  const exportDir = 'assets/icon_creation/export';
 
-  img.Image size(int px) {
-    final bytes = File('$sizesDir/icon_full_$px.png').readAsBytesSync();
-    final image = img.decodePng(bytes);
+  img.Image load(String path) {
+    final image = img.decodePng(File(path).readAsBytesSync());
     if (image == null) {
-      stderr.writeln('[ERROR] Could not decode $sizesDir/icon_full_$px.png');
+      stderr.writeln('[ERROR] Could not decode $path');
       exit(1);
     }
     return image;
   }
 
-  File('web/favicon.png').writeAsBytesSync(img.encodePng(size(32)));
+  img.Image small(int px) => load('$smallDir/icon_small_$px.png');
+
+  File('web/favicon.png').writeAsBytesSync(img.encodePng(small(32)));
   File('web/favicon.ico').writeAsBytesSync(
-    img.IcoEncoder().encodeImages([size(16), size(32), size(48)]),
+    img.IcoEncoder().encodeImages([small(16), small(32), small(48)]),
   );
-  File('web/favicon.svg').writeAsBytesSync(File(svgPath).readAsBytesSync());
-  File('web/apple-touch-icon.png').writeAsBytesSync(img.encodePng(size(180)));
-  stdout.writeln('[SUCCESS] web icons written (favicon.png/ico/svg, apple-touch-icon.png)');
+  File('web/favicon.svg').writeAsBytesSync(File('$exportDir/icon_full.svg').readAsBytesSync());
+  File('web/apple-touch-icon.png').writeAsBytesSync(
+    File('$exportDir/icon_apple_180.png').readAsBytesSync(),
+  );
+
+  final maskable = load('$exportDir/icon_maskable_1024.png');
+  for (final size in [192, 512]) {
+    final resized = img.copyResize(
+      maskable,
+      width: size,
+      height: size,
+      interpolation: img.Interpolation.average,
+    );
+    File('web/icons/Icon-maskable-$size.png').writeAsBytesSync(img.encodePng(resized));
+  }
+  stdout.writeln('[SUCCESS] web icons written (favicon, apple-touch, maskable)');
 }

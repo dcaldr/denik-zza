@@ -11,7 +11,9 @@ void main(List<String> args) {
 
   final layers = <img.Image>[];
   for (final size in standardSizes) {
-    final path = '$sizesDir/icon_full_$size.png';
+    final path = size <= 64
+        ? 'assets/icon_creation/export/sizes-small/icon_small_$size.png'
+        : '$sizesDir/icon_full_$size.png';
     final image = img.decodePng(File(path).readAsBytesSync());
     if (image == null) {
       stderr.writeln('[ERROR] Could not decode $path');

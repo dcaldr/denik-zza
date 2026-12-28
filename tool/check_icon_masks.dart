@@ -10,7 +10,7 @@ import 'icon_geometry.dart';
 void main() {
   final checks = <String, (String, double)>{
     'Android adaptive safe circle': ('assets/icon_creation/export/icon_foreground_432.png', androidSafeRatio()),
-    'web maskable 80% circle': ('assets/icon_creation/export/icon_foreground_1024.png', 0.8),
+    'web maskable 80% circle': ('assets/icon_creation/export/icon_maskable_art_1024.png', 0.8),
   };
 
   var failed = false;
