@@ -74,6 +74,7 @@ class TestDataBuilder {
     String prijmeni, {
     String pojistovna = 'VZP',
     String? rc,
+    int pohlavi = 1,
     DateTime? datumNarozeni,
     String? adresa,
     String? telefonRodice,
@@ -85,7 +86,7 @@ class TestDataBuilder {
     _participants[key] = TestParticipant(
       jmeno: jmeno,
       prijmeni: prijmeni,
-      pohlavi: 1,
+      pohlavi: pohlavi,
       datumNarozeni:
           (datumNarozeni ?? DateTime(2010, 1, 1)).toIso8601String().split('T').first,
       rodneCislo: rc ?? '0000000000',

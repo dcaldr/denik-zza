@@ -1561,6 +1561,7 @@ Future<void> runJurskyParkWorkflow({
     await printState.verifyPersonPrintedBadge('Franz Kafka', true);
 
     if (screenshotCallback != null) {
+      // Filename kept for backwards compatibility; captures expanded inline row.
       await screenshotCallback('16f_print_state_dialog', 'PrintStateManagementPage');
     }
 
@@ -1822,6 +1823,7 @@ Future<void> runJurskyParkWorkflow({
     await printCenter.verifyPageShown();
 
     if (screenshotCallback != null) {
+      // Filename kept for backwards compatibility; captures Print Center after bulk print.
       await screenshotCallback('17_print_center_empty', 'PrintCenterScreen');
     }
   });

@@ -141,7 +141,7 @@ Future<void> runProcessIntakeScenario({
 
     switch (i) {
       case 1: // P2 Božena
-        await intake.modifyNote('Poznámka intake: Dorazil včas');
+        await intake.modifyNote('Poznámka intake: Dorazila včas');
         if (onScreenshot != null) {
           await onScreenshot('11_intake_form_filled_showcase', 'NewIntakeFormImprovedScreen');
           // 11b: Capture document preview on the document view

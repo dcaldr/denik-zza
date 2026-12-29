@@ -134,7 +134,7 @@ void main() {
       final row = PersonPdfRecordRow(record).buildRow();
       final text = await _extractText(row);
 
-      expect(text, contains('38.50'));
+      expect(text, contains('38,5'));
       expect(text, contains('°C'));
     });
 

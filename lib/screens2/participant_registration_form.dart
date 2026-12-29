@@ -476,7 +476,8 @@ class ParticipantRegistrationFormState
             if (_lastAddedName != null) _buildSuccessMessage(),
             _buildGridView(columnCount, gap),
             const SizedBox(height: gap),
-            _buildTextField('poznamka', 'Poznámka', null,
+            _buildTextField(
+                'poznamka', 'Poznámka (interní – netiskne se)', null,
                 minLines: 2, maxLines: 7),
             const SizedBox(height: gap),
             _buildCheckboxSection(),
@@ -614,6 +615,49 @@ class ParticipantRegistrationFormState
   // Deprecated _buildFormContent removed - logic moved to build()
 
   Widget _buildGridView(int columnCount, double gap) {
+    if (columnCount == 2) {
+      // Narrow desktop / split view: keep 3 short ID fields on row 1,
+      // give longer fields (email, phone, insurance, address) balanced 2-col rows.
+      return Column(
+        children: [
+          _buildFormRow([
+            _buildTextField('jmeno', 'Jméno', 'Jméno je povinné pole'),
+            _buildTextField('prijmeni', 'Příjmení', 'Příjmení je povinné pole'),
+            _buildTextField('cisloPojisteni', 'Číslo Pojištěnce', null),
+          ], 3, gap),
+          SizedBox(height: gap),
+          _buildFormRow([
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                    flex: 2,
+                    child: CustomDatePicker(
+                        key: const Key(
+                            'ParticipantRegistrationForm_datumNarozeni_input'),
+                        controller: _controllers['datumNarozeni']!,
+                        labelText: 'Datum Narození')),
+                const SizedBox(width: AppSpacing.s),
+                Expanded(
+                    flex: 1, child: _buildTextField('pohlavi', 'Pohlaví', null)),
+              ],
+            ),
+            _buildTextField('jmenoRodice', 'Jméno rodiče', null),
+          ], 2, gap),
+          SizedBox(height: gap),
+          _buildFormRow([
+            _buildTextField('emailRodice', 'Email rodiče', null),
+            _buildTextField('telefonRodice', 'Telefon rodiče', null),
+          ], 2, gap),
+          SizedBox(height: gap),
+          _buildFormRow([
+            _buildTextField('zdravotniPojistovna', 'Zdravotní Pojišťovna', null),
+            _buildTextField('adresa', 'Adresa', null),
+          ], 2, gap),
+        ],
+      );
+    }
+
     return Column(
       children: [
         // Row 1: Basic identification
@@ -787,7 +831,7 @@ class ParticipantRegistrationFormState
       onEditingComplete: isGender ? _finalizeGenderDisplay : null,
       onTapOutside: isGender ? (_) => _finalizeGenderDisplay() : null,
       decoration: InputDecoration(
-        labelText: isRequired ? '$labelText *' : labelText,
+        labelText: isRequired ? '$labelText * (povinné)' : labelText,
         hintText: hintText,
         border: (maxLines != null && maxLines > 1) || minLines != null
             ? const OutlineInputBorder()

@@ -42,7 +42,7 @@ void main() {
   });
 
   group('Form Validation', () {
-    testWidgets('renders asterisk for required fields (Jméno *, Příjmení *)',
+    testWidgets('renders required marker for required fields (Jméno * (povinné), Příjmení * (povinné))',
         (tester) async {
       await tester.binding.setSurfaceSize(testSurfaceSize);
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -52,8 +52,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Jméno *'), findsOneWidget);
-      expect(find.text('Příjmení *'), findsOneWidget);
+      expect(find.text('Jméno * (povinné)'), findsOneWidget);
+      expect(find.text('Příjmení * (povinné)'), findsOneWidget);
       expect(find.text('Číslo Pojištěnce'), findsOneWidget);
     });
 

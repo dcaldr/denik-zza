@@ -204,10 +204,7 @@ class _NewIntakeFormImprovedState extends State<NewIntakeFormImproved> {
 
   @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
-    final formWidget = _createParticipantForm(
-      columnsOverride: width >= 1200 ? 3 : null,
-    );
+    final formWidget = _createParticipantForm();
 
     final personRow = ListenableBuilder(
       listenable: _controller,

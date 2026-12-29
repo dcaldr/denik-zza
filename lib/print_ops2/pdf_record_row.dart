@@ -1,6 +1,7 @@
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_zaznam.dart';
+import 'package:denik_zza/input/temperature_input.dart';
 import 'package:denik_zza/utils/date_format_utils.dart';
 import 'package:denik_zza/print_ops2/pdf_constants.dart';
 
@@ -53,7 +54,7 @@ class PersonPdfRecordRow extends PdfRecordRow {
               children: <pw.TextSpan>[
                 if (record.teplota != null)
                   pw.TextSpan(
-                    text: ' ${record.teplota!.toStringAsFixed(2)}°C',
+                    text: _formatTemperature(record.teplota!),
                     style: pw.TextStyle(
                         fontWeight: pw.FontWeight.bold, color: textColor),
                   ),
@@ -70,6 +71,16 @@ class PersonPdfRecordRow extends PdfRecordRow {
     );
 
     return rowContent;
+  }
+
+  /// Formats temperature with Czech comma and pads 1-decimal values with one
+  /// space so ' 37,7 °C ' and ' 37,71 °C' keep identical width in CourierPrime.
+  static String _formatTemperature(double temperature) {
+    final formatted = TemperatureInput.format(temperature).replaceAll(' ', '\u00A0');
+    final padded = formatted.contains(',') && formatted.split(',')[1].split('\u00A0')[0].length == 1
+        ? '$formatted '
+        : formatted;
+    return ' $padded';
   }
 }
 
