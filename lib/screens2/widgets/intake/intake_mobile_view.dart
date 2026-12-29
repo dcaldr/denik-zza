@@ -80,92 +80,89 @@ class IntakeMobileView extends StatelessWidget {
         Expanded(
           child: SafeArea(
             top: false,
-            child: Stack(
-            children: [
-              ScrollConfiguration(
-                behavior: MouseDragScrollBehavior(),
-                child: PageView(
-                  controller: pageController,
-                  scrollDirection: Axis.horizontal,
-                  children: [
-                    // Page 1: Form (vertically scrollable) — keep alive so
-                    // field data survives navigation to the document page.
-                    _KeepAlivePage(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.only(
-                          top: AppSpacing.s,
-                          bottom: 48,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            personRow,
-                            formWidget,
-                          ],
-                        ),
-                      ),
-                    ),
-                    // Page 2: File Viewer (full height)
-                    _KeepAlivePage(
-                      child: Column(
-                        children: [
-                          Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.only(top: AppSpacing.s),
-                              child: fileViewerWidget,
+            child: Column(
+              children: [
+                Expanded(
+                  child: ScrollConfiguration(
+                    behavior: MouseDragScrollBehavior(),
+                    child: PageView(
+                      controller: pageController,
+                      scrollDirection: Axis.horizontal,
+                      children: [
+                        // Page 1: Form (vertically scrollable) — keep alive so
+                        // field data survives navigation to the document page.
+                        _KeepAlivePage(
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.only(
+                              top: AppSpacing.s,
+                              bottom: AppSpacing.s,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                personRow,
+                                formWidget,
+                              ],
                             ),
                           ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              vertical: AppSpacing.s,
-                            ),
-                            child: Text(
-                              'Přejeďte zpět pro uložení',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: AppColors.greyText,
+                        ),
+                        // Page 2: File Viewer (full height)
+                        _KeepAlivePage(
+                          child: Column(
+                            children: [
+                              Expanded(
+                                child: Padding(
+                                  padding: const EdgeInsets.only(
+                                    top: AppSpacing.s,
+                                  ),
+                                  child: fileViewerWidget,
+                                ),
                               ),
-                            ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: AppSpacing.s,
+                                ),
+                                child: Text(
+                                  'Přejeďte zpět pro uložení',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.greyText,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
-              ),
-              // Left arrow button
-              Positioned(
-                left: 8,
-                bottom: 4,
-                child: IntakeArrowNavButton(
-                  key: const Key('Intake_prev_page'),
-                  icon: Icons.chevron_left,
-                  onPressed: _goToPreviousPage,
-                  tooltip: 'Předchozí stránka',
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.s,
+                    vertical: AppSpacing.xs,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      IntakeArrowNavButton(
+                        key: const Key('Intake_prev_page'),
+                        icon: Icons.chevron_left,
+                        onPressed: _goToPreviousPage,
+                        tooltip: 'Předchozí stránka',
+                      ),
+                      IntakePageIndicator(pageController: pageController),
+                      IntakeArrowNavButton(
+                        key: const Key('Intake_next_page'),
+                        icon: Icons.chevron_right,
+                        onPressed: _goToNextPage,
+                        tooltip: 'Další stránka',
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              // Right arrow button
-              Positioned(
-                right: 8,
-                bottom: 4,
-                child: IntakeArrowNavButton(
-                  key: const Key('Intake_next_page'),
-                  icon: Icons.chevron_right,
-                  onPressed: _goToNextPage,
-                  tooltip: 'Další stránka',
-                ),
-              ),
-              // Bottom clickable dots
-              Positioned(
-                bottom: 12,
-                left: 0,
-                right: 0,
-                child: Center(
-                  child: IntakePageIndicator(pageController: pageController),
-                ),
-              ),
-            ],
-          ),
+              ],
+            ),
           ),
         ),
       ],

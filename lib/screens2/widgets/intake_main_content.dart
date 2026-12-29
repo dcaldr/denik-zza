@@ -35,7 +35,6 @@ class IntakeMainContent extends StatefulWidget {
 }
 
 class _IntakeMainContentState extends State<IntakeMainContent> {
-  final ScrollController _formScrollController = ScrollController();
   final PageController _pageController = PageController();
 
   String? _cachedFilePath;
@@ -65,7 +64,6 @@ class _IntakeMainContentState extends State<IntakeMainContent> {
   @override
   void dispose() {
     _pageController.removeListener(_onPageChanged);
-    _formScrollController.dispose();
     _pageController.dispose();
     super.dispose();
   }
@@ -127,7 +125,6 @@ class _IntakeMainContentState extends State<IntakeMainContent> {
             formWidget: widget.participantRegistrationForm,
             fileViewerWidget: fileViewer,
             constraints: constraints,
-            formScrollController: _formScrollController,
           );
         },
       ),

@@ -149,43 +149,46 @@ class _CenterToastWidgetState extends State<_CenterToastWidget>
             opacity: _fadeAnimation,
             child: ScaleTransition(
               scale: _scaleAnimation,
-              child: Container(
-                key: const Key('CenterToast_container'),
-                padding: EdgeInsets.symmetric(
-                  horizontal: AppSpacing.xxl,
-                  vertical: AppSpacing.l,
-                ),
-                decoration: BoxDecoration(
-                  color: widget.backgroundColor,
-                  borderRadius: AppRadii.cardRadius,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.15),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      widget.icon,
-                      color: widget.iconColor,
-                      size: 28,
-                    ),
-                    SizedBox(width: AppSpacing.m),
-                    Flexible(
-                      child: Text(
-                        widget.message,
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.greyIcon,
+              child: Material(
+                type: MaterialType.transparency,
+                child: Container(
+                  key: const Key('CenterToast_container'),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: AppSpacing.xxl,
+                    vertical: AppSpacing.l,
+                  ),
+                  decoration: BoxDecoration(
+                    color: widget.backgroundColor,
+                    borderRadius: AppRadii.cardRadius,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.15),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        widget.icon,
+                        color: widget.iconColor,
+                        size: 28,
+                      ),
+                      SizedBox(width: AppSpacing.m),
+                      Flexible(
+                        child: Text(
+                          widget.message,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.greyIcon,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

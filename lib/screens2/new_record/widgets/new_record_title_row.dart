@@ -8,7 +8,6 @@ import 'package:denik_zza/design_system/tokens/app_spacing.dart';
 import 'package:denik_zza/design_system/tokens/app_typography.dart';
 
 class NewRecordTitleRow extends StatelessWidget {
-  final bool isCompact;
   final bool isNarrow;
   final bool isParticipantSelected;
   final TextEditingController titleController;
@@ -25,7 +24,6 @@ class NewRecordTitleRow extends StatelessWidget {
 
   const NewRecordTitleRow({
     super.key,
-    required this.isCompact,
     required this.isNarrow,
     required this.isParticipantSelected,
     required this.titleController,
@@ -111,7 +109,7 @@ class NewRecordTitleRow extends StatelessWidget {
   Widget _buildSubtleDivider() {
     return Container(
       width: 2,
-      height: isCompact ? 18 : 22,
+      height: 22,
       decoration: BoxDecoration(
         color: AppColors.greyBorderDark.withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(1),
@@ -126,7 +124,7 @@ class NewRecordTitleRow extends StatelessWidget {
       enabled: true,
       maxLines: 1,
       maxLength: 200,
-      style: (isCompact
+      style: (isNarrow
               ? AppTypography.desktopTextTheme.bodyMedium
               : AppTypography.desktopTextTheme.bodyLarge)
           ?.copyWith(
@@ -165,8 +163,8 @@ class NewRecordTitleRow extends StatelessWidget {
               BorderSide(color: AppColors.lightColorScheme.error, width: 2),
         ),
         contentPadding: EdgeInsets.symmetric(
-          horizontal: isCompact ? AppSpacing.m : AppSpacing.l,
-          vertical: isCompact ? AppSpacing.s : AppSpacing.m,
+          horizontal: isNarrow ? AppSpacing.m : AppSpacing.l,
+          vertical: isNarrow ? AppSpacing.s : AppSpacing.m,
         ),
         prefixIcon: Container(
           margin: const EdgeInsets.all(AppSpacing.s),
@@ -178,7 +176,7 @@ class NewRecordTitleRow extends StatelessWidget {
           child: Icon(
             Icons.title,
             color: AppColors.blueDark,
-            size: isCompact ? 16 : 18,
+            size: isNarrow ? 16 : 18,
           ),
         ),
         errorMaxLines: 1,
@@ -190,13 +188,13 @@ class NewRecordTitleRow extends StatelessWidget {
 
   Widget _buildTemperatureField(Color activeTextColor) {
     return SizedBox(
-      width: isCompact ? 112 : 132,
+      width: isNarrow ? 112 : 132,
       child: TextFormField(
         key: const Key('NewRecordPage_temperature_input'),
         controller: temperatureController,
         enabled: true,
         maxLines: 1,
-        style: (isCompact
+        style: (isNarrow
                 ? AppTypography.desktopTextTheme.bodyMedium
                 : AppTypography.desktopTextTheme.bodyLarge)
             ?.copyWith(
@@ -245,8 +243,8 @@ class NewRecordTitleRow extends StatelessWidget {
                 BorderSide(color: AppColors.lightColorScheme.error, width: 2),
           ),
           contentPadding: EdgeInsets.symmetric(
-            horizontal: isCompact ? AppSpacing.m : AppSpacing.l,
-            vertical: isCompact ? AppSpacing.s : AppSpacing.m,
+            horizontal: isNarrow ? AppSpacing.m : AppSpacing.l,
+            vertical: isNarrow ? AppSpacing.s : AppSpacing.m,
           ),
           prefixIcon: Container(
             margin: const EdgeInsets.all(AppSpacing.s),
@@ -258,7 +256,7 @@ class NewRecordTitleRow extends StatelessWidget {
             child: Icon(
               Icons.thermostat,
               color: AppColors.blueDark,
-              size: isCompact ? 16 : 18,
+              size: isNarrow ? 16 : 18,
             ),
           ),
           errorMaxLines: 1,
@@ -302,8 +300,8 @@ class NewRecordTitleRow extends StatelessWidget {
         borderRadius: AppRadii.containerRadius,
         child: Container(
           padding: EdgeInsets.symmetric(
-            horizontal: isCompact ? AppSpacing.s : AppSpacing.m,
-            vertical: isCompact ? AppSpacing.xs : AppSpacing.s,
+            horizontal: isNarrow ? AppSpacing.s : AppSpacing.m,
+            vertical: isNarrow ? AppSpacing.xs : AppSpacing.s,
           ),
           decoration: BoxDecoration(
             color: AppColors.blueBackground,
@@ -315,17 +313,17 @@ class NewRecordTitleRow extends StatelessWidget {
             children: [
               Icon(
                 Icons.access_time,
-                size: isCompact ? 14 : 16,
+                size: isNarrow ? 14 : 16,
                 color: AppColors.blueDark,
               ),
               const SizedBox(width: 6),
               ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: isCompact ? 100 : 140),
+                constraints: BoxConstraints(maxWidth: isNarrow ? 100 : 140),
                 child: Text(
                   dateTimeLabel,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: isCompact ? 11 : 12,
+                    fontSize: isNarrow ? 11 : 12,
                     fontWeight: FontWeight.w500,
                     color: AppColors.lightColorScheme.onSurface,
                   ),
@@ -338,7 +336,7 @@ class NewRecordTitleRow extends StatelessWidget {
                   onTap: onResetDateTime,
                   child: Icon(
                     Icons.refresh,
-                    size: isCompact ? 14 : 16,
+                    size: isNarrow ? 14 : 16,
                     color: AppColors.blueDark,
                   ),
                 ),

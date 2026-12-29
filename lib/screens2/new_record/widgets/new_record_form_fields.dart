@@ -4,7 +4,6 @@ import 'package:denik_zza/screens2/new_record/widgets/new_record_description_are
 import 'package:denik_zza/screens2/new_record/widgets/new_record_title_row.dart';
 
 class NewRecordFormFields extends StatelessWidget {
-  final bool isCompact;
   final bool isNarrow;
   final bool isParticipantSelected;
   final TextEditingController titleController;
@@ -25,7 +24,6 @@ class NewRecordFormFields extends StatelessWidget {
 
   const NewRecordFormFields({
     super.key,
-    required this.isCompact,
     required this.isNarrow,
     required this.isParticipantSelected,
     required this.titleController,
@@ -47,13 +45,12 @@ class NewRecordFormFields extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final titleSpacing = isCompact ? 12.0 : 16.0;
+    final titleSpacing = isNarrow ? 12.0 : 16.0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         NewRecordTitleRow(
-          isCompact: isCompact,
           isNarrow: isNarrow,
           isParticipantSelected: isParticipantSelected,
           titleController: titleController,
@@ -70,7 +67,6 @@ class NewRecordFormFields extends StatelessWidget {
         ),
         SizedBox(height: titleSpacing),
         NewRecordDescriptionArea(
-          isCompact: isCompact,
           isNarrow: isNarrow,
           isParticipantSelected: isParticipantSelected,
           descriptionController: descriptionController,

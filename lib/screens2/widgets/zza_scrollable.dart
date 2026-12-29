@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:denik_zza/design_system/tokens/app_colors.dart';
 import 'package:denik_zza/design_system/tokens/app_spacing.dart';
 
@@ -54,7 +55,7 @@ class _ZzaScrollableState extends State<ZzaScrollable> {
   @override
   void initState() {
     super.initState();
-    widget.controller.addListener(_updateScrollIndicator);
+    widget.controller.addListener(_scheduleScrollIndicatorUpdate);
     // Check initial state after first layout
     WidgetsBinding.instance
         .addPostFrameCallback((_) => _updateScrollIndicator());
@@ -62,7 +63,7 @@ class _ZzaScrollableState extends State<ZzaScrollable> {
 
   @override
   void dispose() {
-    widget.controller.removeListener(_updateScrollIndicator);
+    widget.controller.removeListener(_scheduleScrollIndicatorUpdate);
     super.dispose();
   }
 
@@ -70,16 +71,29 @@ class _ZzaScrollableState extends State<ZzaScrollable> {
   void didUpdateWidget(ZzaScrollable oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller != widget.controller) {
-      oldWidget.controller.removeListener(_updateScrollIndicator);
-      widget.controller.addListener(_updateScrollIndicator);
+      oldWidget.controller.removeListener(_scheduleScrollIndicatorUpdate);
+      widget.controller.addListener(_scheduleScrollIndicatorUpdate);
+      _scheduleScrollIndicatorUpdate();
+    }
+  }
+
+  void _scheduleScrollIndicatorUpdate() {
+    if (!mounted) return;
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => _updateScrollIndicator());
+    } else {
       _updateScrollIndicator();
     }
   }
 
   void _updateScrollIndicator() {
-    if (!widget.controller.hasClients) return;
+    if (!mounted || widget.controller.positions.length != 1) return;
 
     final position = widget.controller.position;
+    if (!position.hasContentDimensions) return;
+
     // Tolerance of 5 pixels
     final hasMoreBelow = position.pixels < position.maxScrollExtent - 5;
     final hasMoreAbove = position.pixels > 5;
@@ -111,10 +125,17 @@ class _ZzaScrollableState extends State<ZzaScrollable> {
     final fadeOpacity = widget.compactMode ? 0.75 : 0.95;
     final arrowSize = widget.compactMode ? 18.0 : 24.0;
 
-    return Stack(
-      children: [
-        // The Scrollable Content
-        widget.child,
+    return NotificationListener<ScrollMetricsNotification>(
+      onNotification: (notification) {
+        if (notification.depth == 0) {
+          _scheduleScrollIndicatorUpdate();
+        }
+        return false;
+      },
+      child: Stack(
+        children: [
+          // The Scrollable Content
+          widget.child,
 
         // Top Fade
         if (_hasMoreAbove)
@@ -198,7 +219,8 @@ class _ZzaScrollableState extends State<ZzaScrollable> {
               ),
             ),
           ),
-      ],
+        ],
+      ),
     );
   }
 }

@@ -5,6 +5,7 @@ import 'package:denik_zza/database/in_memory_structures_tmp/memory_omezeni.dart'
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
 import 'package:denik_zza/design_system/tokens/app_breakpoints.dart';
 import 'package:denik_zza/design_system/tokens/app_spacing.dart';
+import 'package:denik_zza/design_system/widgets/adaptive_fit_or_scroll.dart';
 import 'package:denik_zza/screens2/new_record/widgets/new_record_form_fields.dart';
 import 'package:denik_zza/screens2/new_record/widgets/new_record_health_info.dart';
 import 'package:denik_zza/screens2/new_record/widgets/new_record_header_section.dart';
@@ -12,9 +13,8 @@ import 'package:denik_zza/screens2/new_record/widgets/new_record_history_section
 import 'package:denik_zza/screens2/new_record/widgets/new_record_action_buttons.dart';
 
 class NewRecordBodyLayout extends StatelessWidget {
-  final bool isCompact;
   final bool isNarrow;
-  final bool shouldUsePageScroll;
+  final bool showInlineActionButtons;
   final double spacing;
   final String participantSubtitle;
   final bool hasParticipant;
@@ -58,9 +58,8 @@ class NewRecordBodyLayout extends StatelessWidget {
 
   const NewRecordBodyLayout({
     super.key,
-    required this.isCompact,
     required this.isNarrow,
-    required this.shouldUsePageScroll,
+    this.showInlineActionButtons = false,
     required this.spacing,
     required this.participantSubtitle,
     required this.hasParticipant,
@@ -106,7 +105,6 @@ class NewRecordBodyLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final formFields = NewRecordFormFields(
-      isCompact: isCompact,
       isNarrow: isNarrow,
       isParticipantSelected: isParticipantSelected,
       titleController: titleController,
@@ -135,7 +133,6 @@ class NewRecordBodyLayout extends StatelessWidget {
         : null;
 
     final headerSection = NewRecordHeaderSection(
-      isCompact: isCompact,
       isNarrow: isNarrow,
       hasParticipant: hasParticipant,
       hasUnsavedChanges: hasUnsavedChanges,
@@ -154,8 +151,8 @@ class NewRecordBodyLayout extends StatelessWidget {
     );
 
     final historySection = NewRecordHistorySection(
-      isCompact: isCompact,
-      isExpanded: !shouldUsePageScroll,
+      isCompact: isNarrow,
+      isExpanded: !isNarrow,
       recordCount: recordCount,
       historyHeaderKey: historyHeaderKey,
       selectedParticipant: selectedParticipant,
@@ -180,65 +177,57 @@ class NewRecordBodyLayout extends StatelessWidget {
       ),
     );
 
-    if (shouldUsePageScroll) {
-      return Padding(
+    if (isNarrow) {
+      return SingleChildScrollView(
         padding: AppSpacing.screenPadding,
-        child: SingleChildScrollView(
-          physics: const ClampingScrollPhysics(),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              headerSection,
+        physics: const ClampingScrollPhysics(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            headerSection,
+            SizedBox(height: spacing),
+            historySection,
+            SizedBox(height: spacing),
+            formSection,
+            if (showInlineActionButtons) ...[
               SizedBox(height: spacing),
-              historySection,
-              SizedBox(height: spacing),
-              formSection,
-              if (isNarrow) ...[
-                SizedBox(height: spacing),
-                SafeArea(
-                  top: false,
-                  child: NewRecordActionButtons(
-                    isCompact: isCompact,
-                    isNarrow: true,
-                    isSaving: isSaving,
-                    onSave: onSave,
-                    onCancel: onCancel,
-                  ),
+              SafeArea(
+                top: false,
+                child: NewRecordActionButtons(
+                  isNarrow: true,
+                  isSaving: isSaving,
+                  onSave: onSave,
+                  onCancel: onCancel,
                 ),
-              ],
+              ),
             ],
-          ),
+          ],
         ),
       );
     }
 
-    // Desktop flex mode: history takes space for ~3-4 records minimum (even when empty/few items)
-    // and grows as needed when more records exist until hitting available screen space (no page scroll).
-    final minHistoryHeight = AppBreakpoints.getListHeight(
-      context,
-      itemCount: 3,
-      peekRatio: 0.5,
-      dense: true,
-    );
+    // Desktop single-tree 1-pass layout: fits header + history + form in the
+    // viewport without page scrolling whenever history has room for its header
+    // plus at least ~1.25 dense rows; seamlessly scrolls only the excess on
+    // tight windows or high textScaleFactor without losing TextField focus.
+    final textScaler = MediaQuery.textScalerOf(context);
+    final minHistoryHeight = textScaler.scale(12.0) +
+        AppSpacing.l +
+        AppBreakpoints.getListHeight(
+          context,
+          itemCount: 1,
+          peekRatio: 0.25,
+          dense: true,
+        );
 
-    return Padding(
+    return AdaptiveFitOrScroll(
+      top: headerSection,
+      middle: historySection,
+      bottom: formSection,
+      minMiddleHeight: minHistoryHeight,
+      middleFit: FlexFit.loose,
+      spacing: spacing,
       padding: AppSpacing.screenPadding,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          headerSection,
-          SizedBox(height: spacing),
-          Flexible(
-            fit: FlexFit.loose,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: minHistoryHeight),
-              child: historySection,
-            ),
-          ),
-          SizedBox(height: spacing),
-          formSection,
-        ],
-      ),
     );
   }
 }

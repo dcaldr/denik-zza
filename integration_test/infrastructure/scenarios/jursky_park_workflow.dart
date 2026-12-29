@@ -1134,7 +1134,7 @@ Future<void> runJurskyParkWorkflow({
     await boundedSettle(tester);
 
     // Compact badge check
-    newRecord.verifyTemperatureBadgeInHistory(
+    await newRecord.verifyTemperatureBadgeInHistory(
       recordId: uchoRecord.idZaznamu,
       expectedText: '37,5 °C',
       expanded: false,
@@ -1143,7 +1143,7 @@ Future<void> runJurskyParkWorkflow({
     // Expand record -> verify expanded badge
     await newRecord.tap(newRecord.findKey('NewRecordHistory_toggle_${uchoRecord.idZaznamu}'));
     await boundedSettle(tester);
-    newRecord.verifyTemperatureBadgeInHistory(
+    await newRecord.verifyTemperatureBadgeInHistory(
       recordId: uchoRecord.idZaznamu,
       expectedText: '37,5 °C',
       expanded: true,
@@ -1159,7 +1159,7 @@ Future<void> runJurskyParkWorkflow({
     await boundedSettle(tester);
 
     // Compact badge check
-    newRecord.verifyTemperatureBadgeInHistory(
+    await newRecord.verifyTemperatureBadgeInHistory(
       recordId: dvorakRecord.idZaznamu,
       expectedText: '38,5 °C',
       expanded: false,
@@ -1168,7 +1168,7 @@ Future<void> runJurskyParkWorkflow({
     // Expand record -> verify expanded badge
     await newRecord.tap(newRecord.findKey('NewRecordHistory_toggle_${dvorakRecord.idZaznamu}'));
     await boundedSettle(tester);
-    newRecord.verifyTemperatureBadgeInHistory(
+    await newRecord.verifyTemperatureBadgeInHistory(
       recordId: dvorakRecord.idZaznamu,
       expectedText: '38,5 °C',
       expanded: true,

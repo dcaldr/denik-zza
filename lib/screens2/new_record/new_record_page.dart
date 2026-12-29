@@ -561,8 +561,20 @@ class NewRecordPageState extends State<NewRecordPage> {
   @override
   Widget build(BuildContext context) {
     final screenSize = MediaQuery.sizeOf(context);
-    final isCompact = AppBreakpoints.isCompactHeight(screenSize.height);
     final isNarrow = AppBreakpoints.isMobile(screenSize.width);
+    final isKeyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
+    // Sticky action bar decision (ref: docs/mobile-form-action-bar-guidelines.md).
+    // Kept inline so the rationale survives even if docs are pruned post-release:
+    // - Desktop (!isNarrow): always keep sticky bottomNavigationBar (Row layout).
+    // - Mobile (isNarrow) + keyboard closed (viewInsets.bottom == 0): sticky
+    //   bottomNavigationBar with SafeArea(top: false) so Save/Close stay reachable
+    //   without scrolling past history records.
+    // - Mobile (isNarrow) + keyboard open (viewInsets.bottom > 0): hide sticky bar
+    //   and render actions inline at the end of SingleChildScrollView so the
+    //   stacked Column buttons don't eat ~130-140dp of the IME viewport.
+    // - For long read-only reference history on other mobile forms, prefer an
+    //   accordion/expansion panel or bottom sheet instead of a height cap.
+    final showStickyActionBar = !isNarrow || !isKeyboardVisible;
     return PopScope(
       canPop: !_hasUnsavedChanges,
       onPopInvokedWithResult: (didPop, _) async {
@@ -597,44 +609,38 @@ class NewRecordPageState extends State<NewRecordPage> {
         // Removed disabled edit button and placeholder info button for cleaner interface
       ),
       drawer: const AppDrawer(),
-      bottomNavigationBar: isNarrow
-          ? null
-          : SafeArea(
+      bottomNavigationBar: showStickyActionBar
+          ? SafeArea(
               top: false,
               child: Padding(
-                padding: const EdgeInsets.only(
-                  left: AppSpacing.xl,
-                  right: AppSpacing.xl,
-                  bottom: AppSpacing.xl,
+                padding: EdgeInsets.only(
+                  left: isNarrow ? AppSpacing.m : AppSpacing.xl,
+                  right: isNarrow ? AppSpacing.m : AppSpacing.xl,
+                  top: isNarrow ? AppSpacing.xs : 0,
+                  bottom: isNarrow ? AppSpacing.s : AppSpacing.xl,
                 ),
                 child: NewRecordActionButtons(
-                  isCompact: isCompact,
-                  isNarrow: false,
+                  isNarrow: isNarrow,
                   isSaving: _isSaving,
                   onSave: _selectedParticipant == null ? null : _saveRecord,
                   onCancel: _cancelAndReturn,
                 ),
               ),
-            ),
+            )
+          : null,
 
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final spacing = isCompact
+      body: Builder(
+        builder: (context) {
+          final spacing = isNarrow
               ? NewRecordLayoutConfig.spacingCompact
               : NewRecordLayoutConfig.spacingRegular;
-
-          // On desktop, switch to page scroll if the window height is compact (<= 700px),
-          // or if the available body height cannot fit the column's intrinsic minimum (~530px).
-          final shouldUsePageScroll =
-              isNarrow || isCompact || constraints.maxHeight < 530.0;
 
           final participantSubtitle = _selectedParticipant != null
               ? '${_selectedParticipant!.jmeno} ${_selectedParticipant!.prijmeni}${_formatAge()}${_formatBirthdateInline()}'
               : 'Vyberte účastníka...';
           return NewRecordBodyLayout(
-            isCompact: isCompact,
             isNarrow: isNarrow,
-            shouldUsePageScroll: shouldUsePageScroll,
+            showInlineActionButtons: !showStickyActionBar,
             spacing: spacing,
             participantSubtitle: participantSubtitle,
             hasParticipant: _selectedParticipant != null,

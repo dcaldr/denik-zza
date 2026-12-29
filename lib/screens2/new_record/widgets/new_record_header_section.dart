@@ -8,7 +8,6 @@ import 'package:denik_zza/screens2/widgets/birthday_badge.dart';
 import 'package:denik_zza/screens2/widgets/person_autocomplete.dart';
 
 class NewRecordHeaderSection extends StatelessWidget {
-  final bool isCompact;
   final bool isNarrow;
   final bool hasParticipant;
   final bool hasUnsavedChanges;
@@ -29,7 +28,6 @@ class NewRecordHeaderSection extends StatelessWidget {
 
   const NewRecordHeaderSection({
     super.key,
-    required this.isCompact,
     required this.isNarrow,
     required this.hasParticipant,
     required this.hasUnsavedChanges,
@@ -68,7 +66,7 @@ class NewRecordHeaderSection extends StatelessWidget {
           child: Icon(
             hasParticipant ? Icons.person : Icons.person_search,
             color: Theme.of(context).colorScheme.primary,
-            size: isCompact ? 18 : 20,
+            size: isNarrow ? 18 : 20,
           ),
         ),
       ),
@@ -82,7 +80,7 @@ class NewRecordHeaderSection extends StatelessWidget {
             participantTitle,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: isCompact ? 12 : 13,
+              fontSize: isNarrow ? 12 : 13,
               fontWeight: FontWeight.w500,
               color: AppColors.blueText,
             ),
@@ -128,7 +126,7 @@ class NewRecordHeaderSection extends StatelessWidget {
 
     final nameTextSpan = TextSpan(
       style: TextStyle(
-        fontSize: isCompact ? 14 : 15,
+        fontSize: isNarrow ? 14 : 15,
         fontWeight: FontWeight.bold,
         color: hasParticipant ? AppColors.greyIcon : AppColors.greyText,
       ),

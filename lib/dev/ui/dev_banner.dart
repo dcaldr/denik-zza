@@ -89,18 +89,33 @@ class DevBannerWrapper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // Let child screens receive real viewInsets.bottom (e.g. IME detection).
+      resizeToAvoidBottomInset: false,
       body: LayoutBuilder(
         builder: (context, constraints) {
+          final topPadding = MediaQuery.paddingOf(context).top;
           // Guard against tight constraints (e.g. startup/resize transients)
-          // preventing RenderFlex overflow if height < banner height (~30px)
-          if (constraints.maxHeight < 50) {
+          // preventing RenderFlex overflow if height < status bar + banner height.
+          if (constraints.maxHeight < 50 + topPadding) {
             return child;
           }
 
           return Column(
             children: [
-              DevBanner(message: message, icon: icon),
-              Expanded(child: child),
+              ColoredBox(
+                color: Colors.orange,
+                child: SafeArea(
+                  bottom: false,
+                  child: DevBanner(message: message, icon: icon),
+                ),
+              ),
+              Expanded(
+                child: MediaQuery.removePadding(
+                  context: context,
+                  removeTop: true,
+                  child: child,
+                ),
+              ),
             ],
           );
         },

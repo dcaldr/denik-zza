@@ -80,17 +80,33 @@ class _RestrictionsWidgetState extends State<RestrictionsWidget> {
     if (!mounted) {
       return;
     }
+    final previousLength = _logic.items.length;
     setState(() {
       _logic.addItem(name);
       _controller.clear();
       _autocompleteController?.clear(); // Also clear visible TextField
       _ghostSuffix = ''; // Clear ghost on add
     });
-    // Auto-scroll to bottom so newly added item is visible
+    final wasAdded = _logic.items.length > previousLength;
+    // Scroll to the newly added item at the bottom, or reveal an existing
+    // duplicate entry when addItem deduplicated it.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients && mounted) {
+        final maxExtent = _scrollController.position.maxScrollExtent;
+        double targetOffset = maxExtent;
+        if (!wasAdded && _logic.items.isNotEmpty) {
+          final normalized = name.trim().toLowerCase();
+          final existingIndex = _logic.items
+              .indexWhere((e) => e.trim().toLowerCase() == normalized);
+          if (existingIndex == 0) {
+            targetOffset = 0.0;
+          } else if (existingIndex > 0 && _logic.items.length > 1) {
+            targetOffset =
+                maxExtent * (existingIndex / (_logic.items.length - 1));
+          }
+        }
         _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent,
+          targetOffset.clamp(0.0, maxExtent),
           duration: const Duration(milliseconds: 200),
           curve: Curves.easeOut,
         );
@@ -119,17 +135,16 @@ class _RestrictionsWidgetState extends State<RestrictionsWidget> {
 
   @override
   Widget build(BuildContext context) {
-    // Determine the minimum height based on screen size
-    final screenHeight = MediaQuery.sizeOf(context).height;
-    final isBrief = screenHeight < 800;
-    // 2.2 items for compact (ensure peek + fit 720p), 2.7 for tall
-    final targetItems = isBrief ? 2.2 : 2.7;
-    final minListHeight =
-        AppBreakpoints.getListHeight(context, itemCount: 1) * targetItems;
+    final unboundedListHeight = AppBreakpoints.getListHeight(
+      context,
+      itemCount: 2,
+      peekRatio: 0.5,
+      dense: true,
+    );
 
     // Structure depends on whether parent provides bounded height
     // BOUNDED: Column(max) fills parent, Flexible list fills remaining (groups components at top)
-    // UNBOUNDED: Column(min) shrink-wraps, fixed height list
+    // UNBOUNDED: Column(min) shrink-wraps, typography-scaled fixed height list
     return Column(
       mainAxisSize: widget.isBounded ? MainAxisSize.max : MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -142,18 +157,14 @@ class _RestrictionsWidgetState extends State<RestrictionsWidget> {
         ),
         const SizedBox(height: AppSpacing.xs),
 
-        // List: Flexible with ConstrainedBox if bounded, SizedBox if unbounded
+        // List: Flexible (no forced minHeight) in bounded mode to avoid overflow
+        // on tight desktop windows; typography-scaled SizedBox in unbounded mode.
         if (widget.isBounded)
           Flexible(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: minListHeight,
-              ),
-              child: _buildListContent(shrinkWrap: true),
-            ),
+            child: _buildListContent(shrinkWrap: true),
           )
         else
-          _buildBoundedList(minListHeight),
+          _buildBoundedList(unboundedListHeight),
 
         // Input area
         Padding(

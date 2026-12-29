@@ -4,7 +4,6 @@ import 'package:denik_zza/design_system/tokens/app_radii.dart';
 import 'package:denik_zza/design_system/tokens/app_spacing.dart';
 
 class NewRecordActionButtons extends StatelessWidget {
-  final bool isCompact;
   final bool isNarrow;
   final bool isSaving;
   final VoidCallback? onSave;
@@ -12,7 +11,6 @@ class NewRecordActionButtons extends StatelessWidget {
 
   const NewRecordActionButtons({
     super.key,
-    required this.isCompact,
     required this.isNarrow,
     required this.isSaving,
     required this.onSave,
@@ -90,8 +88,8 @@ class NewRecordActionButtons extends StatelessWidget {
         foregroundColor: AppColors.greyIcon,
         side: BorderSide(color: AppColors.greyTextLight, width: 1.5),
         padding: EdgeInsets.symmetric(
-          vertical: isCompact ? 12 : 14,
-          horizontal: isCompact ? 12 : 16,
+          vertical: isNarrow ? 12 : 14,
+          horizontal: isNarrow ? 12 : 16,
         ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8.0),
@@ -99,12 +97,12 @@ class NewRecordActionButtons extends StatelessWidget {
       ),
       icon: Icon(
         Icons.close,
-        size: isCompact ? 16 : 18,
+        size: isNarrow ? 16 : 18,
       ),
       label: Text(
         'Zavřít',
         style: TextStyle(
-          fontSize: isCompact ? 13 : 14,
+          fontSize: isNarrow ? 13 : 14,
           fontWeight: FontWeight.w500,
         ),
       ),

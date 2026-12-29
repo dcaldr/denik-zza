@@ -306,16 +306,31 @@ class NewRecordRobot extends BaseRobot {
     }
   }
 
-  /// Verifies temperature badge text in history list.
-  void verifyTemperatureBadgeInHistory({
+  /// Verifies temperature badge text in history list, scrolling the history
+  /// list if the record is outside the currently visible bounded viewport.
+  Future<void> verifyTemperatureBadgeInHistory({
     required int recordId,
     required String expectedText,
     bool expanded = false,
-  }) {
+  }) async {
     final keyName = expanded
         ? 'RecordListItem_expandedTemperatureBadge_$recordId'
         : 'RecordListItem_temperatureBadge_$recordId';
     final badge = findKey(keyName);
+    if (badge.evaluate().isEmpty) {
+      final historyListScrollable = find.descendant(
+        of: find.byType(ListView),
+        matching: find.byType(Scrollable),
+      );
+      if (historyListScrollable.evaluate().isNotEmpty) {
+        await tester.scrollUntilVisible(
+          badge,
+          80.0,
+          scrollable: historyListScrollable.first,
+        );
+        await pumpSettleOrTimeout();
+      }
+    }
     expect(badge, findsOneWidget,
         reason: 'Temperature badge $keyName should be visible in history');
     expect(

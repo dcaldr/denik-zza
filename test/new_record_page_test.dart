@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:denik_zza/dev/ui/dev_banner.dart';
 import 'package:denik_zza/screens2/new_record/new_record_page.dart';
+import 'package:denik_zza/screens2/new_record/widgets/new_record_action_buttons.dart';
 import 'package:denik_zza/database/in_memory_structures_tmp/memory_osoba.dart';
+import 'package:denik_zza/database/in_memory_structures_tmp/memory_zaznam.dart';
 import 'package:denik_zza/database/database_wrapper.dart';
 import 'setup_templates/hardcoded_setup.dart';
 import 'utils/widget_test_helpers.dart';
@@ -449,5 +452,181 @@ void main() {
     // Note: Time-first picker behavior cannot be tested in widget tests
     // as showTimePicker/showDatePicker are framework dialogs.
     // Manual testing confirms time picker appears first, then date picker.
+
+    group('Responsive Action Bar & IME -', () {
+      testWidgets(
+          '411x914 keyboard closed: sticky action buttons visible without scrolling including with expanded history record',
+          (WidgetTester tester) async {
+        setTestViewport(tester, size: const Size(411, 914));
+        const double gestureBarInset = 24.0;
+        tester.view.padding = const FakeViewPadding(bottom: gestureBarInset);
+        final participant = testPersons.first;
+        final db = DatabaseWrapper.getDatabase();
+        for (int i = 1; i <= 4; i++) {
+          await db.addZaznam(MemoryZaznam.fullNamed(
+            nazev: 'Úraz $i',
+            popis: 'Podrobný popis ošetření úrazu číslo $i s delším textem.',
+            idPacient: participant.id,
+            idZaznamu: -1,
+            casZaznamu: DateTime(2026, 7, 10, 9 + i, 0),
+            isPrinted: false,
+            idAuthor: 1,
+            poznamka: null,
+            teplota: null,
+            obrazekPath: null,
+          ));
+        }
+
+        await tester.pumpWidget(createWidgetWithParticipant(participant));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+
+        // Sticky bar is active and buttons are not duplicated
+        final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+        expect(scaffold.bottomNavigationBar, isNotNull);
+
+        final saveFinder = find.byKey(const Key('NewRecordPage_save_button'));
+        final cancelFinder =
+            find.byKey(const Key('NewRecordPage_cancel_button'));
+        expect(saveFinder, findsOneWidget);
+        expect(cancelFinder, findsOneWidget);
+
+        // Both buttons must be completely inside the viewport and above gesture bar without scrolling
+        const double maxSafeBottom = 914.0 - gestureBarInset;
+        expect(tester.getRect(saveFinder).bottom,
+            lessThanOrEqualTo(maxSafeBottom));
+        expect(tester.getRect(cancelFinder).bottom,
+            lessThanOrEqualTo(maxSafeBottom));
+
+        // Expand one history record and verify sticky buttons remain visible
+        final firstRecord = find.text('Úraz 1');
+        expect(firstRecord, findsOneWidget);
+        await tester.tap(firstRecord);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(tester.getRect(saveFinder).bottom,
+            lessThanOrEqualTo(maxSafeBottom));
+        expect(tester.getRect(cancelFinder).bottom,
+            lessThanOrEqualTo(maxSafeBottom));
+      });
+
+      testWidgets(
+          '411x500 keyboard open: hides sticky bar and keeps save button reachable inline',
+          (WidgetTester tester) async {
+        setTestViewport(tester, size: const Size(411, 500));
+        tester.view.viewInsets = const FakeViewPadding(bottom: 240);
+
+        final participant = testPersons.first;
+        await tester.pumpWidget(createWidgetWithParticipant(participant));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+
+        // Sticky bar must be hidden when soft keyboard is visible on narrow screens
+        final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+        expect(scaffold.bottomNavigationBar, isNull);
+
+        // Save & cancel buttons must exist exactly once (inline) and save must be reachable above IME
+        final saveFinder = find.byKey(const Key('NewRecordPage_save_button'));
+        final cancelFinder =
+            find.byKey(const Key('NewRecordPage_cancel_button'));
+        expect(saveFinder, findsOneWidget);
+        expect(cancelFinder, findsOneWidget);
+        await tester.ensureVisible(saveFinder);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        final saveRect = tester.getRect(saveFinder);
+        expect(saveRect.top, greaterThanOrEqualTo(0.0));
+        expect(saveRect.bottom, lessThanOrEqualTo(500.0 - 240.0));
+      });
+
+      testWidgets(
+          '411x500 keyboard open inside DevBannerWrapper: hides sticky bar and keeps save button reachable inline',
+          (WidgetTester tester) async {
+        setTestViewport(tester, size: const Size(411, 500));
+        tester.view.viewInsets = const FakeViewPadding(bottom: 240);
+
+        final participant = testPersons.first;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: DevBannerWrapper(
+              message: 'Test banner',
+              child: NewRecordPage(participant: participant),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+
+        // Inner NewRecordPage Scaffold must still receive viewInsets.bottom > 0
+        final innerScaffold = tester.widget<Scaffold>(
+          find.descendant(
+            of: find.byType(NewRecordPage),
+            matching: find.byType(Scaffold),
+          ),
+        );
+        expect(innerScaffold.bottomNavigationBar, isNull);
+
+        final saveFinder = find.byKey(const Key('NewRecordPage_save_button'));
+        expect(saveFinder, findsOneWidget);
+        await tester.ensureVisible(saveFinder);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(tester.getRect(saveFinder).bottom, lessThanOrEqualTo(500.0 - 240.0));
+      });
+
+      testWidgets('360x640 with textScaleFactor 1.3: no overflow',
+          (WidgetTester tester) async {
+        setTestViewport(tester, size: const Size(360, 640));
+
+        final participant = testPersons.first;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: MediaQuery(
+              data: const MediaQueryData(
+                size: Size(360, 640),
+                textScaler: TextScaler.linear(1.3),
+              ),
+              child: NewRecordPage(participant: participant),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        final saveFinder = find.byKey(const Key('NewRecordPage_save_button'));
+        final cancelFinder =
+            find.byKey(const Key('NewRecordPage_cancel_button'));
+        expect(saveFinder, findsOneWidget);
+        expect(cancelFinder, findsOneWidget);
+        expect(tester.getRect(saveFinder).bottom, lessThanOrEqualTo(640.0));
+        expect(tester.getRect(cancelFinder).bottom, lessThanOrEqualTo(640.0));
+      });
+
+      testWidgets('1280x720 desktop: sticky bar unchanged with Row layout',
+          (WidgetTester tester) async {
+        setTestViewport(tester, size: const Size(1280, 720));
+
+        final participant = testPersons.first;
+        await tester.pumpWidget(createWidgetWithParticipant(participant));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+
+        final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+        expect(scaffold.bottomNavigationBar, isNotNull);
+
+        final saveFinder = find.byKey(const Key('NewRecordPage_save_button'));
+        expect(saveFinder, findsOneWidget);
+        expect(tester.getRect(saveFinder).bottom, lessThanOrEqualTo(720.0));
+
+        final actionButtons = tester.widget<NewRecordActionButtons>(
+          find.byType(NewRecordActionButtons),
+        );
+        expect(actionButtons.isNarrow, isFalse);
+      });
+    });
   });
 }

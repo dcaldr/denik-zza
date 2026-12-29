@@ -552,7 +552,7 @@ void main() {
           await eventDetail.tapAddParticipant();
 
           final formReady = await dashboard.waitForKey(
-            'ParticipantRegistrationForm_submit_button',
+            'ParticipantRegistrationPage_submit_button',
             timeout: const Duration(seconds: 5),
           );
           expect(formReady, isTrue,

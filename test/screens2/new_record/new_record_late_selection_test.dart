@@ -573,9 +573,9 @@ void main() {
         final historySection = find.byType(NewRecordHistorySection);
         expect(historySection, findsOneWidget);
         final sectionSize = tester.getSize(historySection);
-        // Minimum height for ~3-4 items (approx 120-160px), not huge (>250px) and not tiny (<100px)
-        expect(sectionSize.height, greaterThanOrEqualTo(110.0),
-            reason: 'Empty history placeholder must reserve space for ~3-4 records');
+        // Compact empty placeholder shrink-wraps its content without reserving empty rows
+        expect(sectionSize.height, greaterThan(40.0),
+            reason: 'Empty history placeholder must remain visible');
         expect(sectionSize.height, lessThan(180.0),
             reason: 'Empty history placeholder must not hog the entire screen');
 
@@ -626,11 +626,11 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Check history section height with 1 item (should hold the ~3-4 item minimum height)
+        // Check history section height with 1 item (compact shrink-wrap, grows as more records arrive)
         final historySection = find.byType(NewRecordHistorySection);
         expect(historySection, findsOneWidget);
         final heightWith1 = tester.getSize(historySection).height;
-        expect(heightWith1, greaterThanOrEqualTo(110.0));
+        expect(heightWith1, greaterThan(40.0));
         expect(heightWith1, lessThan(180.0));
 
         // 2. Add 9 more records (total 10 items)

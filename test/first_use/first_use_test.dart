@@ -255,7 +255,7 @@ void main() {
           'Test');
 
       final saveButton =
-          find.byKey(const Key('ParticipantRegistrationForm_submit_button'));
+          find.byKey(const Key('ParticipantRegistrationPage_submit_button'));
         await tester.ensureVisible(saveButton);
       await tester.tap(saveButton);
 

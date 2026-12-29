@@ -10,7 +10,6 @@ void main() {
         child: SizedBox(
           width: width,
           child: NewRecordActionButtons(
-            isCompact: false,
             isNarrow: isNarrow,
             isSaving: false,
             onSave: () {},
@@ -51,7 +50,6 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: NewRecordActionButtons(
-          isCompact: false,
           isNarrow: true,
           isSaving: false,
           onSave: () => saveCalls++,

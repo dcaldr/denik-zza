@@ -26,10 +26,6 @@ class AppBreakpoints {
   static const double tablet = 900.0;
   static const double desktop = 1200.0;
 
-  /// Height below which the app should switch to a compact (scrollable) layout.
-  /// Adjusted to 700.0 so default 720p screens do not trigger unnecessary scrolling.
-  static const double compactHeight = 700.0;
-
   // Default Window Dimensions (Windows Runner)
   // Matches windows/runner/main.cpp - "flutter run" size
   static const double flutterRunWindowWidth = 1280.0;
@@ -50,9 +46,6 @@ class AppBreakpoints {
 
   /// True if width is in desktop range (≥900px).
   static bool isDesktop(double width) => width >= tablet;
-
-  /// True if height indicates a compact vertical layout.
-  static bool isCompactHeight(double height) => height <= compactHeight;
 
   /// True if device should use touch-friendly UI (larger targets, spacing).
   ///
@@ -103,10 +96,14 @@ class AppBreakpoints {
   }
 
   /// Item height based on typography (not hardcoded pixels).
+  /// Scales with [MediaQuery.textScalerOf] so accessibility text sizes never overflow.
   /// Dense mode for compact lists, regular for spacious lists.
   static double getItemHeight(BuildContext context, {bool dense = true}) {
-    final fontSize = Theme.of(context).textTheme.bodyMedium?.fontSize ?? 14.0;
-    return dense ? fontSize * 2.8 : fontSize * 3.5;
+    final baseFontSize =
+        Theme.of(context).textTheme.bodyMedium?.fontSize ?? 14.0;
+    final scaledFontSize =
+        MediaQuery.textScalerOf(context).scale(baseFontSize);
+    return dense ? scaledFontSize * 2.8 : scaledFontSize * 3.5;
   }
 
   /// Responsive gap that adapts to screen width.

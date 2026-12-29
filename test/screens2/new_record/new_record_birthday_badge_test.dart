@@ -52,7 +52,6 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: NewRecordHeaderSection(
-              isCompact: false,
               isNarrow: false,
               hasParticipant: true,
               hasUnsavedChanges: false,
@@ -93,7 +92,6 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: NewRecordHeaderSection(
-              isCompact: false,
               isNarrow: false,
               hasParticipant: true,
               hasUnsavedChanges: false,

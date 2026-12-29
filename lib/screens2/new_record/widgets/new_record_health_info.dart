@@ -20,7 +20,6 @@ class NewRecordHealthInfo extends StatelessWidget {
     required this.isNarrow,
     required this.omezeniList,
     required this.lekyList,
-    bool? isCompact,
   });
 
   @override

@@ -17,23 +17,32 @@ void main() {
     await HardcodedTestSetup.setupTestData();
   });
 
+  double outerMaxScrollExtent(WidgetTester tester) {
+    final outerScrollFinder =
+        find.byKey(const Key('ParticipantRegistrationPage_scrollable'));
+    expect(outerScrollFinder, findsOneWidget);
+    final scrollableState = tester.state<ScrollableState>(
+      find
+          .descendant(
+            of: outerScrollFinder,
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    return scrollableState.position.maxScrollExtent;
+  }
+
   group('ParticipantRegistrationPage Responsive Tests', () {
-    testWidgets('Desktop (900px): Button is visible and page is pumped',
+    testWidgets('Desktop (900px): Button is visible and fits without scrolling',
         (WidgetTester tester) async {
-      // 1. Set Desktop Size
       setTestViewport(tester, size: const Size(1200, 900));
 
       await tester
           .pumpWidget(const MaterialApp(home: ParticipantRegistrationPage()));
       await tester.pumpAndSettle();
 
-      // 2. Assertions
-      // Wrapper should NOT be a ScrollView (Fit to Screen)
-      // We expect a Column with Expanded form
-      expect(find.byType(SingleChildScrollView), findsNothing);
-      expect(find.byType(CustomScrollView), findsNothing);
+      expect(outerMaxScrollExtent(tester), equals(0.0));
 
-      // Button should be visible (Page level button)
       final buttonFinder =
           find.byKey(const Key('ParticipantRegistrationPage_submit_button'));
       expect(buttonFinder, findsOneWidget);
@@ -51,81 +60,104 @@ void main() {
     });
 
     testWidgets(
-        'Compact (600px - Mobile Limit): Button is accessible via scroll',
+        'Tight height (1200x479): Scrolls smoothly and button stays reachable',
         (WidgetTester tester) async {
-      // 1. Set Critical "dead zone" Size (just at the limit or below)
-      // Breakpoint is 600. So 599 should trigger scroll.
+      setTestViewport(tester, size: const Size(1200, 479));
+
+      await tester
+          .pumpWidget(const MaterialApp(home: ParticipantRegistrationPage()));
+      await tester.pumpAndSettle();
+
+      expect(outerMaxScrollExtent(tester), greaterThan(0.0));
+
+      final buttonFinder =
+          find.byKey(const Key('ParticipantRegistrationPage_submit_button'));
+
+      await tester.scrollUntilVisible(
+        buttonFinder,
+        200.0,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const Key('ParticipantRegistrationPage_scrollable')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+
+      expect(buttonFinder, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'Medium height (1200x599): No overflow and button remains accessible',
+        (WidgetTester tester) async {
       setTestViewport(tester, size: const Size(1200, 599));
 
       await tester
           .pumpWidget(const MaterialApp(home: ParticipantRegistrationPage()));
       await tester.pumpAndSettle();
 
-      // 2. Assertions
-      // Should be wrapped in SingleChildScrollView now
-      expect(find.byType(SingleChildScrollView), findsOneWidget);
-
-      // In scrollable mode, the FORM renders its own button (not Page)
-      // Key: ParticipantRegistrationForm_submit_button (not Page)
-      final buttonFinder =
-          find.byKey(const Key('ParticipantRegistrationForm_submit_button'));
-
-      // Attempt to scroll to it
-      await tester.scrollUntilVisible(
-        buttonFinder,
-        500.0,
-        scrollable: find.byType(Scrollable).first,
+      expect(
+        find.byKey(const Key('ParticipantRegistrationPage_submit_button')),
+        findsOneWidget,
       );
-
-      expect(buttonFinder, findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
-    // UPDATED TEST: Verify default window size (1280x720) fits WITHOUT SCROLLING
     testWidgets(
-        'Default Windows Size (1280x720): Fits Without Scrolling',
+        'Default Windows Size (1280x720 & 1280x681 client): Fits Without Scrolling',
         (WidgetTester tester) async {
-      // 1. Set Default Windows Size
-      setTestViewport(tester, size: const Size(1280, 720));
+      setTestViewport(tester, size: const Size(1280, 681));
 
       await tester
           .pumpWidget(const MaterialApp(home: ParticipantRegistrationPage()));
       await tester.pumpAndSettle();
 
-      // 2. Expect No ScrollView (Fit to Screen) because 720 > 700 (Compact Height Breakpoint)
-      expect(find.byType(SingleChildScrollView), findsNothing);
-      expect(find.byType(CustomScrollView), findsNothing);
+      expect(outerMaxScrollExtent(tester), equals(0.0));
+      expect(tester.takeException(), isNull);
     });
 
-    // NEW TEST: Verify Tall Window (1280x900) fits WITHOUT SCROLLING
     testWidgets(
-        'Tall Windows Size (1280x900): Uses Standard Mode (No Scroll)',
+        'Tall Windows Size (1280x900): Fits Without Scrolling',
         (WidgetTester tester) async {
-      // 1. Set Tall Windows Size
       setTestViewport(tester, size: const Size(1280, 900));
 
       await tester
           .pumpWidget(const MaterialApp(home: ParticipantRegistrationPage()));
       await tester.pumpAndSettle();
 
-      // 2. Expect No ScrollView (Fit to Screen)
-      expect(find.byType(SingleChildScrollView), findsNothing);
-      expect(find.byType(CustomScrollView), findsNothing);
+      expect(outerMaxScrollExtent(tester), equals(0.0));
     });
-    
-    // Laptop Size (1366x768): Fits Without Scrolling (712px height > 700px threshold)
+
     testWidgets(
         'Laptop Size (1366x768): Fits Without Scrolling',
         (WidgetTester tester) async {
-      // 1. Set Laptop Size
       setTestViewport(tester, size: const Size(1366, 768));
 
       await tester
           .pumpWidget(const MaterialApp(home: ParticipantRegistrationPage()));
       await tester.pumpAndSettle();
 
-      // 2. Expect no ScrollView (Fit to Screen) because 712 > 700 (Compact Height Breakpoint)
-      expect(find.byType(SingleChildScrollView), findsNothing);
-      expect(find.byType(CustomScrollView), findsNothing);
+      expect(outerMaxScrollExtent(tester), equals(0.0));
+    });
+
+    testWidgets(
+        'Accessibility textScaleFactor 2.0 on desktop: No overflow',
+        (WidgetTester tester) async {
+      setTestViewport(tester, size: const Size(1280, 720));
+
+      await tester.pumpWidget(
+        const MediaQuery(
+          data: MediaQueryData(
+            size: Size(1280, 720),
+            textScaler: TextScaler.linear(2.0),
+          ),
+          child: MaterialApp(home: ParticipantRegistrationPage()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
     });
   });
 }

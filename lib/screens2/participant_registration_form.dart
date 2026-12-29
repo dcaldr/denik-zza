@@ -16,9 +16,9 @@ import 'package:denik_zza/design_system/tokens/app_colors.dart';
 import 'package:denik_zza/design_system/tokens/app_typography.dart';
 import 'package:denik_zza/design_system/tokens/app_breakpoints.dart';
 import 'package:denik_zza/design_system/tokens/app_radii.dart';
+import 'package:denik_zza/design_system/widgets/adaptive_fit_or_scroll.dart';
 import 'package:denik_zza/design_system/widgets/center_toast.dart';
 import 'package:denik_zza/screens2/widgets/memory_restriction_widget.dart';
-import 'package:denik_zza/screens2/widgets/zza_scrollable.dart';
 import 'package:denik_zza/screens2/widgets/intake/intake_dialogs.dart';
 import 'package:denik_zza/utils/app_logger.dart';
 
@@ -36,6 +36,20 @@ class ParticipantRegistrationForm extends StatefulWidget {
   final MemoryOmezeniLogic? omezeniLogic;
   final MemoryLekLogic? lekLogic;
 
+  /// Optional footer widget rendered at the bottom of the form in bounded mode
+  /// (e.g. Page submit button). Falls back to the built-in submit button when
+  /// [footer] is null and [enableStickyFooter] is false.
+  final Widget? footer;
+
+  /// Optional outer padding applied inside [AdaptiveFitOrScroll] in bounded mode.
+  final EdgeInsetsGeometry? contentPadding;
+
+  /// Optional key forwarded to [AdaptiveFitOrScroll.scrollViewKey].
+  final Key? scrollViewKey;
+
+  /// Keyboard dismiss behavior forwarded to [AdaptiveFitOrScroll].
+  final ScrollViewKeyboardDismissBehavior keyboardDismissBehavior;
+
   const ParticipantRegistrationForm({
     super.key,
     this.osoba,
@@ -47,6 +61,10 @@ class ParticipantRegistrationForm extends StatefulWidget {
     this.columnsOverride,
     this.omezeniLogic,
     this.lekLogic,
+    this.footer,
+    this.contentPadding,
+    this.scrollViewKey,
+    this.keyboardDismissBehavior = ScrollViewKeyboardDismissBehavior.manual,
   });
 
   @override
@@ -439,75 +457,111 @@ class ParticipantRegistrationFormState
         //    We use width for this decision, consistent with AppBreakpoints
         final isMobile = AppBreakpoints.isMobile(width);
 
-        final gap = AppSpacing.getFormRowGap(context);
+        const gap = AppSpacing.s;
         final theme = Theme.of(context);
         final localTheme = theme.copyWith(
           inputDecorationTheme: theme.inputDecorationTheme.copyWith(
             isDense: true,
-            contentPadding: AppSpacing.getFormFieldPadding(context),
+            contentPadding: const EdgeInsets.symmetric(
+              vertical: AppSpacing.s,
+              horizontal: AppSpacing.m,
+            ),
           ),
         );
 
+        final topFields = Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (_lastAddedName != null) _buildSuccessMessage(),
+            _buildGridView(columnCount, gap),
+            const SizedBox(height: gap),
+            _buildTextField('poznamka', 'Poznámka', null,
+                minLines: 2, maxLines: 7),
+            const SizedBox(height: gap),
+            _buildCheckboxSection(),
+          ],
+        );
+
+        final Widget? resolvedFooter = widget.footer ??
+            (!widget.enableStickyFooter
+                ? Center(
+                    child: FilledButton(
+                      key: const Key(
+                          'ParticipantRegistrationForm_submit_button'),
+                      onPressed: _submitForm,
+                      child: Text(widget.osoba == null
+                          ? 'Registrovat'
+                          : 'Uložit změny'),
+                    ),
+                  )
+                : null);
+
+        final effectivePadding = widget.contentPadding ??
+            (isMobile
+                ? AppSpacing.containerPadding
+                : const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.l,
+                    vertical: AppSpacing.s,
+                  ));
+
         // 4. Build Content
+        if (constraints.hasBoundedHeight) {
+          final textScaler = MediaQuery.textScalerOf(context);
+          final singlePanelMin = textScaler.scale(14.0) * 1.4 +
+              56.0 +
+              AppSpacing.s +
+              AppBreakpoints.getListHeight(
+                context,
+                itemCount: 2,
+                peekRatio: 0.25,
+                dense: true,
+              );
+          final minMiddleHeight = isMobile
+              ? (2 * singlePanelMin + AppSpacing.s)
+              : singlePanelMin;
+
+          return Theme(
+            data: localTheme,
+            child: Form(
+              key: _formKey,
+              child: AdaptiveFitOrScroll(
+                top: topFields,
+                middle: _buildRestrictionsSection(
+                  isNarrow: isMobile,
+                  isBounded: true,
+                ),
+                bottom: resolvedFooter,
+                minMiddleHeight: minMiddleHeight,
+                middleFit: FlexFit.tight,
+                spacing: AppSpacing.xs,
+                padding: effectivePadding,
+                scrollViewKey: widget.scrollViewKey,
+                keyboardDismissBehavior: widget.keyboardDismissBehavior,
+              ),
+            ),
+          );
+        }
+
         return Padding(
-          padding: isMobile
-              ? AppSpacing.containerPadding
-              : const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          padding: effectivePadding,
           child: Theme(
             data: localTheme,
             child: Form(
               key: _formKey,
               child: Column(
-                mainAxisSize: constraints.hasBoundedHeight
-                    ? MainAxisSize.max
-                    : MainAxisSize.min, // Shrink wrap content if unbounded
+                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (_lastAddedName != null) _buildSuccessMessage(),
-                  _buildGridView(columnCount, gap),
-                  SizedBox(height: gap),
-                  _buildTextField('poznamka', 'Poznámka', null,
-                      minLines: 2, maxLines: 7),
-                  SizedBox(height: gap),
-                  _buildCheckboxSection(),
+                  topFields,
                   const SizedBox(height: AppSpacing.xs),
-
-                  // RESTRICTIONS SECTION
-                  // In clean architecture, we simply render them.
-                  // The PARENT determines if this stretches (SliverFillRemaining) or flows.
-                  // But RestrictionsWidget needs to know if it should be 'bounded' (Expanded) or 'unbounded'.
-                  // If we are in "Footer Mode" (Desktop/SliverFillRemaining), the parent passes bounded constraints.
-                  // If we are in "Mobile Mode" (SliverToBoxAdapter), the parent passes unbounded constraints.
-                  // However, RestrictionsWidget logic relies on `isBounded` flag.
-                  // We can infer this from constraints.hasBoundedHeight.
-                  if (constraints.hasBoundedHeight)
-                    Expanded(
-                      child: _buildRestrictionsSection(
-                        isNarrow: isMobile,
-                        isBounded: true,
-                      ),
-                    )
-                  else
-                    _buildRestrictionsSection(
-                      isNarrow: isMobile,
-                      isBounded: false,
-                    ),
-
-                  // STICKY FOOTER LOGIC
-                  // The Button is handled by the Page via SliverFillRemaining.
-                  // We ONLY render the button here if sticky footer is DISABLED (legacy/embedded mode).
-                  if (!widget.enableStickyFooter) ...[
+                  _buildRestrictionsSection(
+                    isNarrow: isMobile,
+                    isBounded: false,
+                  ),
+                  if (resolvedFooter != null) ...[
                     const SizedBox(height: AppSpacing.xs),
-                    Center(
-                      child: FilledButton(
-                        key: const Key(
-                            'ParticipantRegistrationForm_submit_button'),
-                        onPressed: _submitForm,
-                        child: Text(widget.osoba == null
-                            ? 'Registrovat'
-                            : 'Uložit změny'),
-                      ),
-                    ),
+                    resolvedFooter,
                   ],
                 ],
               ),
@@ -918,14 +972,6 @@ class _ParticipantRegistrationPageState
     extends State<ParticipantRegistrationPage> {
   final GlobalKey<ParticipantRegistrationFormState> _formKey =
       GlobalKey<ParticipantRegistrationFormState>();
-  final ScrollController _scrollController =
-      ScrollController(); // Added for ZzaScrollable
-
-  @override
-  void dispose() {
-    _scrollController.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -976,74 +1022,30 @@ class _ParticipantRegistrationPageState
           ],
         ),
         drawer: canPop ? null : const AppDrawer(),
-        body: LayoutBuilder(
-          builder: (context, constraints) {
-            final _ = constraints.maxWidth; // Reserved for future responsive use
-            final screenHeight = MediaQuery.sizeOf(context).height;
-
-            // Layout: Scrollable if short height OR mobile width (1 column forces height stretch)
-            final useScrollableLayout =
-                AppBreakpoints.isCompactHeight(screenHeight) ||
-                constraints.maxWidth < AppBreakpoints.mobile;
-
-            // Form widget without local theme override (inherits global ZzaTheme)
-            final formWidget = ParticipantRegistrationForm(
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: AppBreakpoints.contentMaxWidth,
+            ),
+            child: ParticipantRegistrationForm(
               key: _formKey,
-              enableStickyFooter: !useScrollableLayout,
-            );
-
-            if (useScrollableLayout) {
-              // Scrollable layout (mobile/laptop)
-              // Form handles its own button (with correct 'Registrovat'/'Uložit změny' text)
-              return ZzaScrollable(
-                controller: _scrollController,
-                child: SingleChildScrollView(
-                  key: const Key('ParticipantRegistrationPage_scrollable'),
-                  controller: _scrollController,
-                  keyboardDismissBehavior:
-                      ScrollViewKeyboardDismissBehavior.onDrag,
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        maxWidth: AppBreakpoints.contentMaxWidth,
-                      ),
-                      child: Padding(
-                        padding: AppSpacing.screenPadding,
-                        child: formWidget,
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            }
-
-            // Fixed layout (desktop with sticky footer)
-            return Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: AppBreakpoints.contentMaxWidth,
-                ),
-                child: Padding(
-                  padding: AppSpacing.screenPadding,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(child: formWidget),
-                      const SizedBox(height: 16),
-                      Align(
-                        alignment: Alignment.bottomCenter,
-                        child: FilledButton(
-                          key: const Key('ParticipantRegistrationPage_submit_button'),
-                          onPressed: () => _formKey.currentState?._submitForm(),
-                          child: const Text('Registrovat'),
-                        ),
-                      ),
-                    ],
+              enableStickyFooter: true,
+              contentPadding: AppSpacing.screenPadding,
+              scrollViewKey: const Key('ParticipantRegistrationPage_scrollable'),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              footer: Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.m),
+                child: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: FilledButton(
+                    key: const Key('ParticipantRegistrationPage_submit_button'),
+                    onPressed: () => _formKey.currentState?._submitForm(),
+                    child: const Text('Registrovat'),
                   ),
                 ),
               ),
-            );
-          },
+            ),
+          ),
         ),
       ),
     );

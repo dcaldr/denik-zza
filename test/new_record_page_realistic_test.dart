@@ -264,15 +264,20 @@ void main() {
         await tester.pumpAndSettle();
 
         // 6. Revert the note back to original value
-        final noteIcon2 = find.byKey(const Key('NewRecordPage_poznamka_icon'));
-        await tester.tap(noteIcon2);
-        await tester.pumpAndSettle();
-        await tester.enterText(
-          find.byKey(const Key('NewRecordPage_poznamka_bottomsheet_input')),
-          'Původní poznámka',
-        );
-        await tester.tap(find.byKey(const Key('NewRecordPage_poznamka_bottomsheet_save')));
-        await tester.pumpAndSettle();
+        if (tester.any(noteField)) {
+          await tester.enterText(noteField, 'Původní poznámka');
+          await tester.pumpAndSettle();
+        } else {
+          final noteIcon2 = find.byKey(const Key('NewRecordPage_poznamka_icon'));
+          await tester.tap(noteIcon2);
+          await tester.pumpAndSettle();
+          await tester.enterText(
+            find.byKey(const Key('NewRecordPage_poznamka_bottomsheet_input')),
+            'Původní poznámka',
+          );
+          await tester.tap(find.byKey(const Key('NewRecordPage_poznamka_bottomsheet_save')));
+          await tester.pumpAndSettle();
+        }
 
         // 7. Unsaved changes badge must disappear when reverted to original
         expect(find.text('Neuloženo'), findsNothing);
