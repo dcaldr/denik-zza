@@ -44,7 +44,10 @@ else
     TEST_REPORTER := failures-only
 endif
 
-.PHONY: help check check-available clean release release-available release-test manifest icons \
+# Zákaz paralelního běhu (make -j): chrání sdílené .dart_tool/, Gradle build/app/ a interaktivní prompt hesla pro MSIX
+.NOTPARALLEL:
+
+.PHONY: help check check-available check-keys clean release release-available release-test manifest icons \
         bench-e2e-windows bench-e2e-android bench-e2e-linux \
         windows-all windows-inno windows-msix windows-zip \
         android-all android-apk android-aab web linux-wsl linux-all
@@ -54,6 +57,7 @@ help:
 	@echo   make check              - Staticka analyza + Drift + testy (inkrementalni)
 	@echo   make check VERBOSE=1    - Plny vystup testu
 	@echo   make check-available    - Overi kody a vypise stav vsech dostupnych toolchainu
+	@echo   make check-keys         - Overi platnost podpisovych klicu a hesel (MSIX + Android)
 	@echo   make icons              - Vygeneruje ikony pro vsechny platformy (vcetne multi-res Windows ICO)
 	@echo   make release            - Sestavi vsechny lokalne dostupne platformy + manifest
 	@echo   make release-test       - Testovaci pruchod celeho releasu bez hesel (TEST_ONLY_*)
@@ -105,6 +109,10 @@ check: $(STATE_DIR)/quality_gates.stamp
 # Rychlá inspekce dostupných cílových formátů a stavu toolchainů
 check-available:
 	@$(DART) run tool/release.dart check-available
+
+# Kontrola existence a platnosti hesel podpisových klíčů (MSIX + Android)
+check-keys:
+	@$(DART) run tool/release.dart check-keys
 
 
 
@@ -228,14 +236,15 @@ endif
 	@$(MAKE) manifest
 	@echo [SUCCESS] Release uspesne dokoncen v dist/
 
-release: release-available
+release:
+	@$(DART) run tool/release.dart release
 
 release-test:
 	@echo === TEST-ONLY RELEASE BUILD (bez produkcnich certifikatu) ===
 ifeq ($(OS),Windows_NT)
-	@set ALLOW_DEBUG_SIGNING=1&& set MSIX_ALLOW_TEST_CERT=1&& $(MAKE) clean release
+	@set ALLOW_DEBUG_SIGNING=1&& set MSIX_ALLOW_TEST_CERT=1&& $(MAKE) clean release-available
 else
-	@ALLOW_DEBUG_SIGNING=1 MSIX_ALLOW_TEST_CERT=1 $(MAKE) clean release
+	@ALLOW_DEBUG_SIGNING=1 MSIX_ALLOW_TEST_CERT=1 $(MAKE) clean release-available
 endif
 
 manifest:

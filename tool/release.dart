@@ -55,6 +55,15 @@ Future<void> main(List<String> args) async {
       await _checkAvailable(version);
       break;
 
+    case 'check-keys':
+      final verified = await _verifySigningKeys();
+      if (verified == null) exit(1);
+      break;
+
+    case 'release':
+      await _runRelease();
+      break;
+
     case 'manifest':
       await _generateManifest(version);
       break;
@@ -69,7 +78,7 @@ Future<void> main(List<String> args) async {
 
     default:
       stdout.writeln('Použití: dart run tool/release.dart <command> [arg]');
-      stdout.writeln('Příkazy: check-available, version-check, bench-e2e [windows|android|linux], sync-fixtures, clear-fixtures, package-inno, package-msix, package-zip, package-apk, package-aab, package-web, package-linux-wsl, manifest');
+      stdout.writeln('Příkazy: check-available, check-keys, release, version-check, bench-e2e [windows|android|linux], sync-fixtures, clear-fixtures, package-inno, package-msix, package-zip, package-apk, package-aab, package-web, package-linux-wsl, manifest');
       exit(1);
   }
 }
@@ -599,26 +608,161 @@ String _toWslPath(String windowsPath) {
   return normalized;
 }
 
-String? _promptMsixPassword(String certPath) {
-  if (!Platform.isWindows) return null;
-  try {
-    final res = Process.runSync(
-      'powershell',
-      [
-        '-NoProfile',
-        '-Command',
-        '\$p = Read-Host "Zadejte heslo pro MSIX PFX ($certPath)" -AsSecureString; '
-            r'$b = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($p); '
-            r'try { [Runtime.InteropServices.Marshal]::PtrToStringAuto($b) } finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($b) }',
-      ],
-    );
-    if (res.exitCode == 0) {
-      final value = (res.stdout as String).trim();
-      return value.isEmpty ? null : value;
+Future<void> _runRelease() async {
+  final keyEnv = await _verifySigningKeys();
+  if (keyEnv == null) {
+    exit(1);
+  }
+  final process = await Process.start(
+    'make',
+    ['release-available'],
+    mode: ProcessStartMode.inheritStdio,
+    environment: {
+      ...Platform.environment,
+      ...keyEnv,
+    },
+  );
+  exit(await process.exitCode);
+}
+
+/// Verifies available signing keys & passwords without leaking them.
+/// Returns a map of verified password env vars, or `null` if any check failed.
+Future<Map<String, String>?> _verifySigningKeys() async {
+  stdout.writeln('=== Kontrola podpisových klíčů a hesel ===');
+  var hasError = false;
+  final verifiedEnv = <String, String>{};
+
+  // 1. Windows MSIX (.pfx)
+  final msixCert = _resolveMsixCertificatePath();
+  if (msixCert == null) {
+    stdout.writeln('[CHYBÍ] Windows MSIX certifikát (windows/msix_cert.pfx nebo \$env:MSIX_CERT_PATH).');
+  } else {
+    stdout.writeln('-> Kontroluji Windows MSIX: $msixCert');
+    var msixPass = Platform.environment['MSIX_CERT_PASSWORD']?.trim();
+    if (msixPass == null || msixPass.isEmpty) {
+      msixPass = _promptMaskedPassword('   Zadejte heslo pro MSIX PFX (skrytý vstup)');
     }
-  } catch (_) {}
+    if (msixPass == null || msixPass.isEmpty) {
+      stderr.writeln('[CHYBA] MSIX heslo nebylo zadáno.');
+      hasError = true;
+    } else if (Platform.isWindows) {
+      final res = Process.runSync(
+        'powershell',
+        [
+          '-NoProfile',
+          '-Command',
+          r'$c = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2($env:__PFX_PATH, $env:__PFX_PASS); '
+              r'Write-Output ("OK|" + $c.NotAfter.ToString("yyyy-MM-dd")); $c.Dispose()',
+        ],
+        environment: {
+          ...Platform.environment,
+          '__PFX_PATH': msixCert,
+          '__PFX_PASS': msixPass,
+        },
+      );
+      if (res.exitCode == 0) {
+        final out = (res.stdout as String).trim();
+        final expiry = out.startsWith('OK|') ? out.substring(3) : 'neznámá';
+        stdout.writeln('[OK] MSIX certifikát a heslo jsou platné: $msixCert (platný do: $expiry)');
+        verifiedEnv['MSIX_CERT_PASSWORD'] = msixPass;
+      } else {
+        stderr.writeln('[CHYBA] Neplatné heslo nebo poškozený MSIX certifikát: $msixCert');
+        hasError = true;
+      }
+    } else {
+      stdout.writeln('[SKIP] Ověření hesla pro MSIX .pfx je podporováno na Windows ($msixCert nalezen).');
+    }
+  }
+
+  // 2. Android Keystore (.jks)
+  final keystore = _resolveAndroidKeystoreFile();
+  if (keystore == null) {
+    stdout.writeln('[CHYBÍ] Android keystore (android/upload-keystore.jks).');
+  } else {
+    stdout.writeln('-> Kontroluji Android keystore: ${keystore.path}');
+    var storePass = Platform.environment['KEYSTORE_PASSWORD']?.trim();
+    if (storePass == null || storePass.isEmpty) {
+      storePass = Platform.environment['ANDROID_KEYSTORE_PASSWORD']?.trim();
+    }
+    if (storePass == null || storePass.isEmpty) {
+      storePass = _readKeyProperty('storePassword');
+    }
+    if (storePass == null || storePass.isEmpty) {
+      storePass = _promptMaskedPassword('   Zadejte heslo pro Android keystore (skrytý vstup)');
+    }
+    if (storePass == null || storePass.isEmpty) {
+      stderr.writeln('[CHYBA] Heslo pro Android keystore nebylo zadáno.');
+      hasError = true;
+    } else {
+      final res = Process.runSync(
+        'keytool',
+        ['-list', '-keystore', keystore.path, '-storepass:env', '__KT_PASS'],
+        environment: {
+          ...Platform.environment,
+          '__KT_PASS': storePass,
+        },
+        runInShell: Platform.isWindows,
+      );
+      if (res.exitCode == 0) {
+        stdout.writeln('[OK] Android keystore a heslo jsou platné: ${keystore.path}');
+        verifiedEnv['KEYSTORE_PASSWORD'] = storePass;
+      } else {
+        stderr.writeln('[CHYBA] Neplatné heslo nebo nedostupný keytool pro Android keystore: ${keystore.path}');
+        hasError = true;
+      }
+    }
+  }
+
+  if (hasError) {
+    return null;
+  }
+  stdout.writeln('[OK] Všechny dostupné podpisové klíče prošly kontrolou.');
+  return verifiedEnv;
+}
+
+File? _resolveAndroidKeystoreFile() {
+  for (final p in ['android/upload-keystore.jks', 'android/app/upload-keystore.jks']) {
+    final f = File(p);
+    if (f.existsSync()) return f;
+  }
   return null;
 }
+
+String? _readKeyProperty(String key) {
+  final f = File('android/key.properties');
+  if (!f.existsSync()) return null;
+  for (final line in f.readAsLinesSync()) {
+    final trimmed = line.trim();
+    if (trimmed.isEmpty || trimmed.startsWith('#')) continue;
+    final idx = trimmed.indexOf('=');
+    if (idx <= 0) continue;
+    if (trimmed.substring(0, idx).trim() == key) {
+      final value = trimmed.substring(idx + 1).trim();
+      return value.isEmpty ? null : value;
+    }
+  }
+  return null;
+}
+
+String? _promptMaskedPassword(String prompt) {
+  if (!stdin.hasTerminal) return null;
+  stdout.write('$prompt: ');
+  try {
+    stdin.echoMode = false;
+    final value = stdin.readLineSync()?.trim();
+    return (value == null || value.isEmpty) ? null : value;
+  } catch (_) {
+    return null;
+  } finally {
+    try {
+      stdin.echoMode = true;
+    } catch (_) {}
+    stdout.writeln();
+  }
+}
+
+String? _promptMsixPassword(String certPath) =>
+    _promptMaskedPassword('Zadejte heslo pro MSIX PFX ($certPath)');
 
 String? _resolveMsixCertificatePath() {
   final envPath = Platform.environment['MSIX_CERT_PATH']?.trim();
