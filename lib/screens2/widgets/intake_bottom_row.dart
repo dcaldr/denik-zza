@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../database/in_memory_structures_tmp/memory_osoba.dart';
 import '../../design_system/tokens/app_breakpoints.dart';
+import '../../design_system/tokens/app_spacing.dart';
 import '../shared/intake_types.dart';
 import 'intake_action_buttons.dart';
 
@@ -31,13 +32,27 @@ class IntakeBottomRow extends StatelessWidget {
         if (isNarrow) {
           return SizedBox(
             width: constraints.maxWidth,
-            child: actionButtons,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.s,
+                vertical: AppSpacing.xs,
+              ),
+              child: actionButtons,
+            ),
           );
         }
 
         return Align(
           alignment: Alignment.bottomRight,
-          child: actionButtons,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.l,
+              AppSpacing.s,
+              AppSpacing.l,
+              AppSpacing.m,
+            ),
+            child: actionButtons,
+          ),
         );
       },
     );

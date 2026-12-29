@@ -187,7 +187,6 @@ class ScreenTracker {
         final winFile = winMap[name];
         final androidFile = androidMap[name];
         final winLen = winFile?.lengthSync();
-        final androidLen = androidFile?.lengthSync();
 
         final isDuplicate = winLen != null && lastWinLen != null && winLen == lastWinLen;
         if (winLen != null) lastWinLen = winLen;
@@ -211,7 +210,7 @@ class ScreenTracker {
 
         // Windows col
         buffer.writeln('      <div class="screen-col col-win">');
-        buffer.writeln('        <div class="col-legend"><span>Windows (Desktop)</span><span>${winLen != null ? "${(winLen / 1024).toStringAsFixed(1)} KB" : ""}</span></div>');
+        buffer.writeln('        <div class="col-legend"><span>Windows (Desktop)</span></div>');
         if (winFile != null) {
           final relPath = 'windows/$suiteName/${winFile.uri.pathSegments.last}';
           buffer.writeln('        <div class="img-box" onclick="showModal(\'$relPath\', \'$name (Windows Desktop)\')">');
@@ -224,7 +223,7 @@ class ScreenTracker {
 
         // Android col
         buffer.writeln('      <div class="screen-col col-android">');
-        buffer.writeln('        <div class="col-legend"><span>Android (Mobil)</span><span>${androidLen != null ? "${(androidLen / 1024).toStringAsFixed(1)} KB" : ""}</span></div>');
+        buffer.writeln('        <div class="col-legend"><span>Android (Mobil)</span></div>');
         if (androidFile != null) {
           final relPath = 'android/$suiteName/${androidFile.uri.pathSegments.last}';
           buffer.writeln('        <div class="img-box" onclick="showModal(\'$relPath\', \'$name (Android Mobil)\')">');

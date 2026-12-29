@@ -570,7 +570,7 @@ Future<void> runJurskyParkWorkflow({
       world.markArrived(i);
     }
     // P2 Božena (index 1): note added during intake
-    world.setNote(1, 'Poznámka intake: Dorazil včas');
+    world.setNote(1, 'Poznámka intake: Dorazila včas');
     // P3 Jan Hus (index 2): restriction added during intake
     world.addRestriction(
       2,

@@ -254,6 +254,66 @@ void main() {
       expect(badges[2].active, false, reason: 'step 2 not active');
       expect(badges[2].done, false, reason: 'step 2 not done');
     });
+
+    testWidgets('StepBadgeRow shows right-edge fade only while overflowing',
+        (tester) async {
+      Finder fadeOverlay() => find.descendant(
+            of: find.byType(StepBadgeRow),
+            matching: find.byWidgetPredicate(
+              (w) =>
+                  w is DecoratedBox &&
+                  w.decoration is BoxDecoration &&
+                  (w.decoration as BoxDecoration).gradient is LinearGradient,
+            ),
+          );
+
+      // Narrow viewport overflows -> fade visible initially, hidden at end
+      await tester.pumpWidget(BaseTestWidget(
+        child: const SizedBox(
+          width: 220,
+          child: StepBadgeRow(
+            stepLabels: [
+              'Vysvětlení',
+              'Příprava papírů',
+              'Testovací tisk',
+              'Vyhodnocení',
+            ],
+            currentStep: 0,
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+
+      expect(fadeOverlay(), findsOneWidget,
+          reason: 'fade should appear when badges overflow horizontally');
+
+      final scrollable = tester.state<ScrollableState>(
+        find.descendant(
+          of: find.byType(StepBadgeRow),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      scrollable.position.jumpTo(scrollable.position.maxScrollExtent);
+      await tester.pumpAndSettle();
+
+      expect(fadeOverlay(), findsNothing,
+          reason: 'fade should disappear once scrolled to the end');
+
+      // Wide viewport fits all badges -> no fade
+      await tester.pumpWidget(BaseTestWidget(
+        child: const SizedBox(
+          width: 1200,
+          child: StepBadgeRow(
+            stepLabels: ['A', 'B', 'C'],
+            currentStep: 0,
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+
+      expect(fadeOverlay(), findsNothing,
+          reason: 'fade should not appear when all badges fit');
+    });
   });
 
   group('StepContent', () {

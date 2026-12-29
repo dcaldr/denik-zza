@@ -59,12 +59,13 @@ class NewRecordTitleRow extends StatelessWidget {
         children: [
           titleAndTemperatureRow,
           const SizedBox(height: AppSpacing.s),
-          Wrap(
-            spacing: AppSpacing.s,
-            runSpacing: AppSpacing.s,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              _buildDateTimeChip(context),
+              Flexible(
+                child: _buildDateTimeChip(context),
+              ),
+              const SizedBox(width: AppSpacing.s),
               _buildPrintRow(context),
             ],
           ),
@@ -188,7 +189,7 @@ class NewRecordTitleRow extends StatelessWidget {
 
   Widget _buildTemperatureField(Color activeTextColor) {
     return SizedBox(
-      width: isNarrow ? 112 : 132,
+      width: 132,
       child: TextFormField(
         key: const Key('NewRecordPage_temperature_input'),
         controller: temperatureController,
@@ -243,7 +244,7 @@ class NewRecordTitleRow extends StatelessWidget {
                 BorderSide(color: AppColors.lightColorScheme.error, width: 2),
           ),
           contentPadding: EdgeInsets.symmetric(
-            horizontal: isNarrow ? AppSpacing.m : AppSpacing.l,
+            horizontal: isNarrow ? AppSpacing.s : AppSpacing.l,
             vertical: isNarrow ? AppSpacing.s : AppSpacing.m,
           ),
           prefixIcon: Container(
@@ -317,15 +318,17 @@ class NewRecordTitleRow extends StatelessWidget {
                 color: AppColors.blueDark,
               ),
               const SizedBox(width: 6),
-              ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: isNarrow ? 100 : 140),
-                child: Text(
-                  dateTimeLabel,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: isNarrow ? 11 : 12,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.lightColorScheme.onSurface,
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: isNarrow ? 150 : 140),
+                  child: Text(
+                    dateTimeLabel,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: isNarrow ? 11 : 12,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.lightColorScheme.onSurface,
+                    ),
                   ),
                 ),
               ),

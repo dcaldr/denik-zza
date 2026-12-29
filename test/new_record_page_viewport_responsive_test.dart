@@ -8,6 +8,7 @@ import 'package:denik_zza/dev/ui/dev_banner.dart';
 import 'package:denik_zza/screens2/new_record/new_record_page.dart';
 import 'package:denik_zza/screens2/new_record/widgets/new_record_action_buttons.dart';
 import 'package:denik_zza/screens2/new_record/widgets/new_record_history_section.dart';
+import 'package:denik_zza/screens2/new_record/widgets/new_record_title_row.dart';
 import 'package:denik_zza/screens2/widgets/record_list_widget.dart';
 import 'package:denik_zza/utils/app_logger.dart';
 
@@ -126,6 +127,63 @@ void main() {
 
       // They should sit on the same horizontal row (vertical differences less than 15px).
       expect((dateChipTopLeft.dy - printButtonTopLeft.dy).abs(), lessThan(15.0));
+    });
+
+    testWidgets(
+        'narrow NewRecordTitleRow keeps date chip with reset and all 3 icons on one row without overflow',
+        (tester) async {
+      final titleController = TextEditingController();
+      final temperatureController = TextEditingController();
+      addTearDown(titleController.dispose);
+      addTearDown(temperatureController.dispose);
+
+      // 360px screen minus 2 * 20px AppSpacing.screenPadding = 320px inner width
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 320,
+              child: NewRecordTitleRow(
+                isNarrow: true,
+                isParticipantSelected: true,
+                titleController: titleController,
+                temperatureController: temperatureController,
+                dateTimeLabel: 'Datum a čas (aktuální)',
+                onSelectDateTime: () {},
+                showDateTimeReset: true,
+                onResetDateTime: () {},
+                onPrintFull: () {},
+                onPrintAppend: () {},
+                zpusobilostButton: IconButton(
+                  key: const Key('NewRecordPage_zpusobilost_button'),
+                  icon: const Icon(Icons.description_outlined),
+                  iconSize: 20,
+                  onPressed: () {},
+                ),
+                titleValidator: null,
+                temperatureValidator: null,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      final chipDy =
+          tester.getCenter(find.byKey(const Key('datetime_change_button'))).dy;
+      final printDy = tester
+          .getCenter(find.byKey(const Key('NewRecordPage_print_full_button')))
+          .dy;
+      final zpusobilostDy = tester
+          .getCenter(find.byKey(const Key('NewRecordPage_zpusobilost_button')))
+          .dy;
+      expect((chipDy - printDy).abs(), lessThan(2.0));
+      expect((chipDy - zpusobilostDy).abs(), lessThan(2.0));
+      expect(
+        tester.getSize(find.byKey(const Key('NewRecordPage_temperature_input'))).width,
+        equals(132.0),
+      );
     });
 
     testWidgets('renders on short height window', (tester) async {
