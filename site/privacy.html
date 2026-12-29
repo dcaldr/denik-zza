@@ -23,13 +23,13 @@
 
     <h2 class="card__title" style="margin-top: 24px;">1. Neshromažďování dat</h2>
     <p class="card__text" style="margin-bottom: 12px;">
-      Aplikace <strong>Deník ZZA neshromažďuje, neodesílá ani nesdílí žádné osobní údaje</strong>.
+      V aktuální verzi aplikace <strong>Deník ZZA neshromažďuje, neodesílá ani nesdílí žádné osobní údaje</strong>.
     </p>
     <p class="card__text" style="margin-bottom: 12px;">
       Veškerá data vložená do aplikace (záznamy ze zdravotnického deníku, údaje o účastnících akce) jsou uložena <strong>výhradně lokálně v zařízení uživatele</strong> v lokální databázi. Vývojář aplikace k těmto datům nemá přístup.
     </p>
     <p class="card__text">
-      Aplikace nevyžaduje ani nevyužívá připojení k internetu a neobsahuje analytické nástroje, telemetrii, reklamní systémy ani sledovací knihovny třetích stran.
+      V aktuální verzi aplikace nevyžaduje ani nevyužívá připojení k internetu a neobsahuje analytické nástroje, telemetrii, reklamní systémy ani sledovací knihovny třetích stran. (Poznámka k <a href="#budouci-synchronizace">potenciální budoucí synchronizaci</a> níže.)
     </p>
 
     <h2 class="card__title" style="margin-top: 24px;">2. Bezpečnost zařízení a generovaná data</h2>
@@ -53,16 +53,16 @@
       Pokud jsou v operačním systému aktivní systémové zálohovací mechanismy (například automatické zálohování zařízení při přechodu na nový telefon, cloudové zálohování operačního systému nebo synchronizace uživatelských složek službami třetích stran), probíhá takový přenos výhradně na úrovni operačního systému mimo kontrolu aplikace. Vývojář za funkčnost, zabezpečení ani zásady zpracování těchto externích systémových nástrojů nenese odpovědnost.
     </p>
 
-    <h2 class="card__title" style="margin-top: 24px;">4. Plánovaná lokální synchronizace (P2P)</h2>
+    <h2 id="budouci-synchronizace" class="card__title" style="margin-top: 24px;">4. Možná budoucí synchronizace mezi zařízeními</h2>
     <p class="card__text" style="margin-bottom: 12px;">
-      V budoucích verzích může být představena volitelná možnost přímé synchronizace dat mezi více zařízeními uživatele v rámci lokální sítě.
+      V budoucích verzích může potenciálně vzniknout volitelná možnost synchronizace dat mezi více zařízeními uživatele.
     </p>
     <p class="card__text" style="margin-bottom: 12px;">
-      Tato funkce bude:
+      Pokud bude taková funkce zavedena, bude:
     </p>
     <ul class="card__text" style="padding-left: 20px;">
-      <li style="margin-bottom: 6px;"><strong>Ve výchozím stavu vypnutá (opt-in)</strong> – aktivuje ji pouze uživatel na vlastní žádost.</li>
-      <li><strong>Výhradně přímá (Peer-to-Peer)</strong> – komunikace bude probíhat napřímo mezi zařízeními v lokální síti. V současných plánech není plánován žádný centrální server ani cloud, přes který by data procházela.</li>
+      <li style="margin-bottom: 6px;"><strong>Ve výchozím stavu vypnutá (opt-in)</strong> – aktivuje ji pouze uživatel ručně na vlastní žádost.</li>
+      <li><strong>S jasně popsaným chováním</strong> – případné podmínky přenosu a ukládání dat budou před jejím zpřístupněním aktualizovány v tomto dokumentu.</li>
     </ul>
 
     <h2 class="card__title" style="margin-top: 24px;">5. Odstranění dat</h2>
