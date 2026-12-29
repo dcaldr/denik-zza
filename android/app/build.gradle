@@ -158,12 +158,12 @@ android {
         release {
             if (isReleaseRequested && !allowDebugSigning) {
                 if (releaseKeystore != null) {
-                    def storePassword = resolveKeystorePassword()
-                    if (storePassword != null) {
+                    def resolvedStorePassword = resolveKeystorePassword()
+                    if (resolvedStorePassword != null) {
                         storeFile releaseKeystore
-                        storePassword storePassword
-                        keyAlias resolveKeyAlias()
-                        keyPassword resolveKeyPassword(storePassword)
+                        storePassword = resolvedStorePassword
+                        keyAlias = resolveKeyAlias()
+                        keyPassword = resolveKeyPassword(resolvedStorePassword)
                         isReleaseSigningConfigured = true
                     } else {
                         throw new GradleException(

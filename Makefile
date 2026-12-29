@@ -99,8 +99,8 @@ $(STATE_DIR)/quality_gates.stamp: $(LIB_SOURCES) $(TEST_SOURCES) pubspec.yaml
 	@echo === [1/5] Quality Gates ===
 	@$(DART) run tool/release.dart version-check
 	flutter analyze --fatal-infos --fatal-warnings
-	flutter test test/drift_generated/schema_verification_test.dart
-	flutter test -r $(TEST_REPORTER) --fail-fast
+	flutter test --no-pub test/drift_generated/schema_verification_test.dart
+	flutter test --no-pub -r $(TEST_REPORTER) --fail-fast
 	@$(call TOUCH,$@)
 	@echo [OK] Quality gates prosly ciste.
 

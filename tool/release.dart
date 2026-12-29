@@ -516,8 +516,25 @@ Future<void> _generateManifest(_AppVersion version) async {
   final artifacts = <Map<String, dynamic>>[];
   final shaLines = <String>[];
 
+  final hasKeystore = _hasAndroidKeystore();
+  final allowDebugSigning = Platform.environment['ALLOW_DEBUG_SIGNING'] == '1';
+  final allowTestCert = Platform.environment['MSIX_ALLOW_TEST_CERT'] == '1';
+  final isTestBuild = allowDebugSigning || allowTestCert;
+
   final exts = ['.exe', '.msix', '.zip', '.apk', '.aab', '.tar.gz'];
-  final files = dist.listSync().whereType<File>().where((f) => exts.any((e) => f.path.toLowerCase().endsWith(e))).toList()
+  final versionToken = 'v${version.semver}';
+  final files = dist
+      .listSync()
+      .whereType<File>()
+      .where((f) {
+        final name = f.uri.pathSegments.last;
+        final lower = name.toLowerCase();
+        if (!exts.any(lower.endsWith)) return false;
+        if (!name.contains(versionToken)) return false;
+        if (!isTestBuild && name.startsWith('TEST_ONLY_')) return false;
+        return true;
+      })
+      .toList()
     ..sort((a, b) => a.path.compareTo(b.path));
 
   for (final f in files) {
@@ -531,17 +548,20 @@ Future<void> _generateManifest(_AppVersion version) async {
   File('dist/SHA256SUMS.txt').writeAsStringSync('${shaLines.join('\n')}\n');
 
   final metrics = <String, String>{};
+  final e2eMetrics = <String, dynamic>{};
   final metricsDir = Directory('dist/metrics');
   if (metricsDir.existsSync()) {
     for (final mf in metricsDir.listSync(recursive: true).whereType<File>()) {
-      metrics[mf.uri.pathSegments.last] = mf.path.replaceAll(r'\', '/');
+      final name = mf.uri.pathSegments.last;
+      metrics[name] = mf.path.replaceAll(r'\', '/');
+      if (name.startsWith('jursky_park_workflow_') && name.endsWith('.json')) {
+        try {
+          e2eMetrics[name] = jsonDecode(mf.readAsStringSync());
+        } catch (_) {}
+      }
     }
   }
 
-  final hasKeystore = _hasAndroidKeystore();
-  final allowDebugSigning = Platform.environment['ALLOW_DEBUG_SIGNING'] == '1';
-  final allowTestCert = Platform.environment['MSIX_ALLOW_TEST_CERT'] == '1';
-  final isTestBuild = allowDebugSigning || allowTestCert;
   final manifest = {
     'version': version.raw,
     'semver': version.semver,
@@ -551,6 +571,7 @@ Future<void> _generateManifest(_AppVersion version) async {
     'android_signing': (hasKeystore && !allowDebugSigning) ? 'release_upload_key' : 'DEBUG_FALLBACK_NOT_FOR_STORE',
     'artifacts': artifacts,
     'metrics': metrics,
+    'e2e_metrics': e2eMetrics,
   };
 
   File('dist/RELEASE_MANIFEST.json').writeAsStringSync(
@@ -613,6 +634,7 @@ Future<void> _runRelease() async {
   if (keyEnv == null) {
     exit(1);
   }
+  final sw = Stopwatch()..start();
   final process = await Process.start(
     'make',
     ['release-available'],
@@ -622,7 +644,19 @@ Future<void> _runRelease() async {
       ...keyEnv,
     },
   );
-  exit(await process.exitCode);
+  final code = await process.exitCode;
+  sw.stop();
+  final elapsed = sw.elapsed;
+  final formatted =
+      '${elapsed.inHours.toString().padLeft(2, '0')}:'
+      '${(elapsed.inMinutes % 60).toString().padLeft(2, '0')}:'
+      '${(elapsed.inSeconds % 60).toString().padLeft(2, '0')}';
+  stdout.writeln(
+    code == 0
+        ? '[OK] Celkový čas release: $formatted'
+        : '[CHYBA] Release skončil s kódem $code po čase: $formatted',
+  );
+  exit(code);
 }
 
 /// Verifies available signing keys & passwords without leaking them.

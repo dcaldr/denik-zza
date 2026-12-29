@@ -101,11 +101,18 @@ FutureOr<void> testExecutable(FutureOr<void> Function() testMain) async {
       // Guard database disposal with ownership check
       if (TeardownRegistry.instance.claimOwnership('database', TeardownScope.suiteLevel)) {
         try {
-          debugPrint('[flutter_test_config] Starting DatabaseWrapper.dispose()...');
+          final verboseTeardown =
+              const bool.fromEnvironment('VERBOSE_TEARDOWN') ||
+                  Platform.environment['VERBOSE'] == '1';
+          if (verboseTeardown) {
+            debugPrint('[flutter_test_config] Starting DatabaseWrapper.dispose()...');
+          }
           final stopwatch = Stopwatch()..start();
           await DatabaseWrapper.dispose().timeout(const Duration(seconds: 20));
           stopwatch.stop();
-          debugPrint('[flutter_test_config] DatabaseWrapper.dispose() completed in ${stopwatch.elapsedMilliseconds}ms');
+          if (verboseTeardown) {
+            debugPrint('[flutter_test_config] DatabaseWrapper.dispose() completed in ${stopwatch.elapsedMilliseconds}ms');
+          }
         } on TimeoutException {
           TeardownRegistry.instance.recordPhase('database_dispose_timeout', 'failed');
           // Dump teardown registry for debugging long-lived resources
